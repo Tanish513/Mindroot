@@ -27,11 +27,24 @@ const getTodayDateString = () => {
   return `${year}-${month}-${day}`;
 };
 
-const getDefaultTimeString = () => {
+const getTomorrowDateString = () => {
   const d = new Date();
-  let hour = d.getHours() + 1;
-  if (hour > 20 || hour < 8) hour = 9;
-  return `${String(hour).padStart(2, '0')}:00`;
+  d.setDate(d.getDate() + 1);
+  const year = d.getFullYear();
+  const month = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+};
+
+const getDefaultBookingDateTime = () => {
+  const d = new Date();
+  const currentHour = d.getHours();
+  // If evening or night (after 8 PM or before 8 AM), default to tomorrow at 10:00 AM
+  if (currentHour >= 20 || currentHour < 8) {
+    return { date: getTomorrowDateString(), time: '10:00' };
+  }
+  const nextHour = currentHour + 1;
+  return { date: getTodayDateString(), time: `${String(nextHour).padStart(2, '0')}:00` };
 };
 
 const isDateToday = (d: Date) => {
@@ -44,7 +57,7 @@ const isDateToday = (d: Date) => {
 export function Schedule() {
   const userTz = getUserTimezone();
   const tzAbbr = getTimezoneAbbreviation(userTz);
-  const [activeTab, setActiveTab] = useState<'confirmed' | 'pending' | 'completed'>('confirmed');
+  const [activeTab, setActiveTab] = useState<'confirmed' | 'pending' | 'completed' | 'cancelled'>('confirmed');
   const [viewMode, setViewMode] = useState<'week' | 'day' | 'month'>('week');
   const [weekLayout, setWeekLayout] = useState<'agenda' | 'grid'>('agenda');
   const [showViewDropdown, setShowViewDropdown] = useState(false);
@@ -64,6 +77,11 @@ export function Schedule() {
   // Session Notes Panel State & Counts
   const [sessionNoteCounts, setSessionNoteCounts] = useState<Record<string, number>>({});
   const [selectedSessionForNotes, setSelectedSessionForNotes] = useState<any | null>(null);
+
+  // Cancellation Modal State
+  const [sessionToCancel, setSessionToCancel] = useState<any | null>(null);
+  const [cancelReason, setCancelReason] = useState('');
+  const [isCancelling, setIsCancelling] = useState(false);
 
   const handleCopySessionLink = (sessionId: string) => {
     const link = `${window.location.origin}/live/${sessionId}`;
@@ -332,12 +350,16 @@ export function Schedule() {
     if (activeTab === 'completed') {
       return s.status === 'completed' || (s.status === 'confirmed' && isPast);
     }
+    if (activeTab === 'cancelled') {
+      return s.status === 'cancelled' || s.status === 'declined' || s.status === 'rejected';
+    }
     return s.status === activeTab;
   });
 
   const confirmedCount = userSessions.filter(s => (s.status === 'confirmed' || s.status === 'live') && !isPastSession(s)).length;
   const pendingCount = userSessions.filter(s => s.status === 'pending').length;
   const completedCount = userSessions.filter(s => s.status === 'completed' || (s.status === 'confirmed' && isPastSession(s))).length;
+  const cancelledCount = userSessions.filter(s => s.status === 'cancelled' || s.status === 'declined' || s.status === 'rejected').length;
 
   const filteredSessions = tabSessions.filter(s => {
     if (searchQuery.trim() === '') return true;
@@ -348,16 +370,28 @@ export function Schedule() {
     return titleMatch || peerMatch;
   });
 
-  const handleDeleteSession = async (id: string) => {
-    if (window.confirm('Are you sure you want to cancel this session?')) {
-      try {
-        await api.deleteSession(id);
-        setSessions(prev => prev.filter(s => s.id !== id));
-      } catch (err) {
-        console.error(err);
-      }
+  const handleCancelSessionPrompt = (session: any) => {
+    setSessionToCancel(session);
+    setCancelReason('');
+  };
+
+  const handleConfirmCancellation = async () => {
+    if (!sessionToCancel) return;
+    setIsCancelling(true);
+    try {
+      await api.cancelSession(sessionToCancel.id, cancelReason.trim() || 'Cancelled by participant');
+      setSessions(prev => prev.map(s => s.id === sessionToCancel.id ? { ...s, status: 'cancelled', cancellationReason: cancelReason.trim() || 'Cancelled by participant' } : s));
+      setSessionToCancel(null);
+      setCancelReason('');
+      await loadData();
+    } catch (err: any) {
+      console.error('Cancellation error:', err);
+      alert(err?.message || 'Failed to cancel session. Please try again.');
+    } finally {
+      setIsCancelling(false);
     }
   };
+
 
   const handlePayForSession = (session: any) => {
     const amountToPay = session.pricePerStudent || session.amount || session.teacher?.hourlyRate || 499;
@@ -384,8 +418,8 @@ export function Schedule() {
 
   // Check if a session lands on a given date and hour
   const getSessionForDateAndHour = useCallback((slotDate: Date, hour: number) => {
-    return userSessions.find(s => {
-      if (s.status === 'completed' || isPastSession(s)) return false;
+    const matchingSessions = userSessions.filter(s => {
+      if (s.status === 'completed' || s.status === 'declined' || s.status === 'rejected') return false;
       const sDate = new Date(s.scheduledAt);
 
       const formatter = new Intl.DateTimeFormat('en-US', {
@@ -421,6 +455,10 @@ export function Schedule() {
       const peerMatch = peerName?.toLowerCase().includes(query);
       return titleMatch || peerMatch;
     });
+
+    if (matchingSessions.length === 0) return undefined;
+    const active = matchingSessions.find(s => s.status === 'confirmed' || s.status === 'live' || s.status === 'pending');
+    return active || matchingSessions[0];
   }, [userSessions, userTz, currentUser?.id, searchQuery]);
 
   // Check if a session lands on a given day/hour of the active week
@@ -430,7 +468,7 @@ export function Schedule() {
     return getSessionForDateAndHour(slotDate, hour);
   }, [weekStart, getSessionForDateAndHour]);
 
-  // Get all active sessions for a given calendar day (used by month view)
+  // Get all active & cancelled sessions for a given calendar day
   const getSessionsForDay = useCallback((targetDate: Date) => {
     const formatter = new Intl.DateTimeFormat('en-US', {
       timeZone: userTz,
@@ -444,7 +482,7 @@ export function Schedule() {
     const tD = targetParts.find(p => p.type === 'day')?.value;
 
     return userSessions.filter(s => {
-      if (s.status === 'completed' || isPastSession(s)) return false;
+      if (s.status === 'completed' || s.status === 'declined' || s.status === 'rejected') return false;
       const sDate = new Date(s.scheduledAt);
       const sParts = formatter.formatToParts(sDate);
       const sY = sParts.find(p => p.type === 'year')?.value;
@@ -505,8 +543,9 @@ export function Schedule() {
   const [isBookingOpen, setIsBookingOpen] = useState(false);
   const [selectedPeerId, setSelectedPeerId] = useState('');
   const [selectedSkillId, setSelectedSkillId] = useState('');
-  const [bookingDate, setBookingDate] = useState(getTodayDateString());
-  const [bookingTime, setBookingTime] = useState(getDefaultTimeString());
+  const initialBookingSlot = getDefaultBookingDateTime();
+  const [bookingDate, setBookingDate] = useState(initialBookingSlot.date);
+  const [bookingTime, setBookingTime] = useState(initialBookingSlot.time);
   const [bookingCapacity, setBookingCapacity] = useState<number>(1);
   const [bookingTitle, setBookingTitle] = useState('');
   const [bookingError, setBookingError] = useState('');
@@ -581,8 +620,9 @@ export function Schedule() {
       setBookingDate(sDate.toISOString().split('T')[0]);
       setBookingTime(sDate.toTimeString().slice(0, 5));
     } else {
-      setBookingDate(getTodayDateString());
-      setBookingTime(getDefaultTimeString());
+      const slot = getDefaultBookingDateTime();
+      setBookingDate(slot.date);
+      setBookingTime(slot.time);
     }
 
     if (peerId) {
@@ -649,6 +689,10 @@ export function Schedule() {
       setBookingError('Invalid date/time.');
       return;
     }
+    if (scheduledAt.getTime() <= Date.now()) {
+      setBookingError('Cannot book a past time slot. Please choose an upcoming date and time.');
+      return;
+    }
     try {
       setBookingError('');
       setConflictData(null);
@@ -670,8 +714,9 @@ export function Schedule() {
       setBookingTitle('');
       setSelectedPeerId('');
       setSelectedSkillId('');
-      setBookingDate(getTodayDateString());
-      setBookingTime(getDefaultTimeString());
+      const resetSlot = getDefaultBookingDateTime();
+      setBookingDate(resetSlot.date);
+      setBookingTime(resetSlot.time);
       setBookingCapacity(1);
       setBookingError('');
       setConflictData(null);
@@ -706,27 +751,66 @@ export function Schedule() {
   const renderSessionBlock = (cellSession: any, hour: number) => {
     const isTeacher = cellSession.teacherId === currentUser?.id;
     const isLive = cellSession.status === 'live';
+    const isCancelled = cellSession.status === 'cancelled';
     return (
       <div
         className={clsx(
-          "h-[40px] my-auto mx-0.5 px-2 rounded-r-md flex flex-col justify-center overflow-hidden shadow-xs cursor-pointer hover:brightness-95 transition-all text-left border-l-[3px]",
-          isLive
-            ? "bg-red-50 dark:bg-red-950/40 text-red-900 dark:text-red-100 border-l-red-600 animate-pulse"
+          "relative h-[40px] my-auto mx-0.5 pl-2.5 pr-1.5 rounded-lg border flex items-center justify-between overflow-hidden shadow-xs cursor-pointer transition-all text-left group",
+          isCancelled
+            ? "bg-rose-500/[0.04] dark:bg-rose-950/20 border-dashed border-rose-500/30 text-muted opacity-85 hover:opacity-100"
+            : isLive
+            ? "bg-red-500/10 border-red-500/30 text-red-950 dark:text-red-100 ring-1 ring-red-500/20"
             : isTeacher
-            ? "bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-100 border-l-amber-500"
-            : "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 border-l-emerald-600"
+            ? "bg-amber-500/[0.08] border-amber-500/25 text-amber-950 dark:text-amber-100 hover:border-amber-500/40"
+            : "bg-emerald-500/[0.08] border-emerald-500/25 text-emerald-950 dark:text-emerald-100 hover:border-emerald-500/40"
         )}
-        title={`${cellSession.title} (${isTeacher ? 'Teaching' : 'Learning'})`}
+        title={`${cellSession.title} (${isCancelled ? 'Cancelled' : isTeacher ? 'Teaching' : 'Learning'})`}
       >
-        <div className="flex items-center gap-1 text-xs font-bold truncate leading-tight">
-          <span className="material-symbols-outlined text-[13px] shrink-0">
-            {isLive ? 'videocam' : isTeacher ? 'school' : 'menu_book'}
-          </span>
-          <span className="truncate">{cellSession.title}</span>
+        <div
+          className={clsx(
+            "absolute left-0 top-0 bottom-0 w-1",
+            isCancelled
+              ? "bg-rose-500"
+              : isLive
+              ? "bg-red-600 animate-pulse"
+              : isTeacher
+              ? "bg-amber-500"
+              : "bg-emerald-600"
+          )}
+        />
+        <div className="min-w-0 flex-1 flex flex-col justify-center">
+          <div className="flex items-center gap-1 text-xs font-bold truncate leading-tight">
+            <span className="material-symbols-outlined text-[12px] shrink-0">
+              {isCancelled ? 'event_busy' : isLive ? 'videocam' : isTeacher ? 'school' : 'menu_book'}
+            </span>
+            <span className={clsx("truncate", isCancelled && "line-through text-muted/90")}>
+              {cellSession.title}
+            </span>
+            {isCancelled && (
+              <span className="px-1 py-0.2 text-[9px] font-black uppercase rounded bg-rose-500/20 text-rose-600 dark:text-rose-400 shrink-0">
+                Cancelled
+              </span>
+            )}
+          </div>
+          <div className="text-[11px] font-medium text-muted truncate leading-tight mt-0.5">
+            {formatHour(hour)} • {isTeacher ? (cellSession.student?.name || 'Student') : (cellSession.teacher?.name || 'Mentor')}
+          </div>
         </div>
-        <div className="text-xs font-medium opacity-85 truncate leading-tight">
-          {formatHour(hour)} • {isTeacher ? (cellSession.student?.name || 'Student') : (cellSession.teacher?.name || 'Mentor')}
-        </div>
+        {!isCancelled && (
+          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity ml-1 shrink-0">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                handleCancelSessionPrompt(cellSession);
+              }}
+              className="p-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-600 dark:text-rose-400 transition cursor-pointer"
+              title="Cancel booked session"
+            >
+              <span className="material-symbols-outlined text-[13px]">close</span>
+            </button>
+          </div>
+        )}
       </div>
     );
   };
@@ -1047,7 +1131,7 @@ export function Schedule() {
                             className={clsx(
                               "relative h-[48px] transition-colors p-0.5 select-none",
                               isColToday ? "bg-primary/[0.05]" : "bg-transparent",
-                              !cellSession && "hover:bg-primary-tint/20 cursor-pointer"
+                              !cellSession && "hover:bg-primary/5 cursor-pointer"
                             )}
                           >
                             {/* Current Time Line */}
@@ -1094,7 +1178,7 @@ export function Schedule() {
                             setViewMode('day');
                           }}
                           className={clsx(
-                            "relative p-1.5 sm:p-2 border-r border-border/60 text-left flex flex-col justify-between transition-colors min-h-[68px] sm:min-h-[76px] cursor-pointer hover:bg-primary-tint/20 group focus:outline-none focus:ring-1 focus:ring-primary inset-ring-0",
+                            "relative p-1.5 sm:p-2 border-r border-border/60 text-left flex flex-col justify-between transition-colors min-h-[68px] sm:min-h-[76px] cursor-pointer hover:bg-primary/5 group focus:outline-none focus:ring-1 focus:ring-primary inset-ring-0",
                             (idx + 1) % 7 === 0 && "border-r-0",
                             item.isCurrentMonth ? "bg-surface text-text" : "bg-surface-2/30 text-muted/50",
                             isToday && "bg-primary/[0.05]"
@@ -1114,7 +1198,7 @@ export function Schedule() {
                               {item.date.getDate()}
                             </span>
                             {daySessions.length > 0 && (
-                              <span className="text-xs md:text-[10px] font-bold text-primary px-1 bg-primary/10 rounded-full">
+                              <span className="text-xs font-bold text-primary px-1 bg-primary/10 rounded-full">
                                 {daySessions.length}
                               </span>
                             )}
@@ -1125,19 +1209,20 @@ export function Schedule() {
                             {daySessions.slice(0, 3).map((s: any, sIdx: number) => {
                               const isTeacher = s.teacherId === currentUser?.id;
                               const isLive = s.status === 'live';
+                              const isCancelled = s.status === 'cancelled';
                               return (
                                 <span
                                   key={s.id || sIdx}
                                   className={clsx(
                                     "w-2 h-2 rounded-full shrink-0",
-                                    isLive ? "bg-red-500 animate-pulse" : isTeacher ? "bg-amber-500" : "bg-emerald-500"
+                                    isCancelled ? "bg-rose-500" : isLive ? "bg-red-500 animate-pulse" : isTeacher ? "bg-amber-500" : "bg-emerald-500"
                                   )}
-                                  title={`${s.title} (${isTeacher ? 'Teaching' : 'Learning'})`}
+                                  title={`${s.title} (${isCancelled ? 'Cancelled' : isTeacher ? 'Teaching' : 'Learning'})`}
                                 />
                               );
                             })}
                             {daySessions.length > 3 && (
-                              <span className="text-xs md:text-[9px] font-bold text-muted">+{daySessions.length - 3}</span>
+                              <span className="text-xs font-bold text-muted">+{daySessions.length - 3}</span>
                             )}
                           </div>
                         </button>
@@ -1193,9 +1278,9 @@ export function Schedule() {
                       <div className="p-2 bg-surface-2/20 flex flex-col items-center justify-between text-muted text-xs font-semibold py-4 select-none">
                         <div className="flex flex-col items-center gap-1 text-center">
                           <span className="material-symbols-outlined text-base text-primary">view_column</span>
-                          <span className="text-xs md:text-[10px] uppercase font-bold tracking-wider">{tzAbbr}</span>
+                          <span className="text-xs uppercase font-bold tracking-wider">{tzAbbr}</span>
                         </div>
-                        <div className="text-xs md:text-[10px] text-muted/70 text-center leading-tight">
+                        <div className="text-xs text-muted/70 text-center leading-tight">
                           Agenda
                         </div>
                       </div>
@@ -1220,6 +1305,7 @@ export function Schedule() {
                               {daySessions.map((s: any) => {
                                 const isTeacher = s.teacherId === currentUser?.id;
                                 const isLive = s.status === 'live';
+                                const isCancelled = s.status === 'cancelled';
                                 const sessionTime = new Date(s.scheduledAt).toLocaleTimeString('en-US', {
                                   timeZone: userTz,
                                   hour: 'numeric',
@@ -1229,44 +1315,172 @@ export function Schedule() {
                                 return (
                                   <div
                                     key={s.id}
-                                    onClick={() => {
-                                      if (s.status === 'confirmed' || s.status === 'live') {
-                                        navigate(`/live/${s.id}`);
-                                      } else {
-                                        setSelectedSessionForNotes(s);
-                                      }
-                                    }}
                                     className={clsx(
-                                      "p-2.5 rounded-lg border-l-4 shadow-xs cursor-pointer transition-all text-left group hover:shadow hover:scale-[1.01]",
-                                      isLive
-                                        ? "bg-red-50 dark:bg-red-950/40 text-red-900 dark:text-red-100 border-l-red-600 animate-pulse"
+                                      "relative rounded-xl border p-2.5 transition-all text-left group overflow-hidden shadow-xs",
+                                      isCancelled
+                                        ? "bg-rose-500/[0.04] dark:bg-rose-950/20 border-dashed border-rose-500/30 opacity-85 hover:opacity-100"
+                                        : isLive
+                                        ? "bg-red-500/[0.08] border-red-500/30 text-red-950 dark:text-red-100 ring-1 ring-red-500/20 hover:shadow-md"
                                         : isTeacher
-                                        ? "bg-amber-50 dark:bg-amber-950/40 text-amber-900 dark:text-amber-100 border-l-amber-500 hover:bg-amber-100/60"
-                                        : "bg-emerald-50 dark:bg-emerald-950/40 text-emerald-900 dark:text-emerald-100 border-l-emerald-600 hover:bg-emerald-100/60"
+                                        ? "bg-amber-500/[0.06] border-amber-500/25 text-amber-950 dark:text-amber-100 hover:border-amber-500/40 hover:shadow-md"
+                                        : "bg-emerald-500/[0.06] border-emerald-500/25 text-emerald-950 dark:text-emerald-100 hover:border-emerald-500/40 hover:shadow-md"
                                     )}
                                   >
-                                    <div className="flex items-center justify-between text-xs font-bold gap-1 mb-1">
-                                      <span className="truncate">{sessionTime}</span>
-                                      {isLive ? (
-                                        <span className="px-1.5 py-0.2 text-xs md:text-[9px] font-black uppercase rounded-full bg-red-600 text-white shrink-0">
-                                          LIVE
-                                        </span>
-                                      ) : (
-                                        <span className="text-xs md:text-[10px] font-medium text-muted shrink-0">
-                                          {s.durationMin || 60}m
-                                        </span>
+                                    {/* 100% straight vertical inset accent strip - zero curved border artifacts */}
+                                    <div
+                                      className={clsx(
+                                        "absolute left-0 top-0 bottom-0 w-1",
+                                        isCancelled
+                                          ? "bg-rose-500"
+                                          : isLive
+                                          ? "bg-red-600 animate-pulse"
+                                          : isTeacher
+                                          ? "bg-amber-500"
+                                          : "bg-emerald-600"
                                       )}
-                                    </div>
-                                    <div className="text-xs font-bold truncate text-text group-hover:text-primary transition-colors">
-                                      {s.title}
-                                    </div>
-                                    <div className="text-xs md:text-[11px] md:leading-[17.6px] font-medium text-muted truncate mt-0.5 flex items-center gap-1">
-                                      <span className="material-symbols-outlined text-[12px] shrink-0">
-                                        {isTeacher ? 'school' : 'menu_book'}
-                                      </span>
-                                      <span className="truncate">
-                                        {isTeacher ? (s.student?.name || 'Student') : (s.teacher?.name || 'Mentor')}
-                                      </span>
+                                    />
+
+                                    <div className="pl-1 flex flex-col gap-1.5">
+                                      {/* Header: Time chip & Duration/Live/Cancelled indicator */}
+                                      <div className="flex items-center justify-between gap-1 text-xs font-semibold">
+                                        <span className={clsx(
+                                          "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-bold text-[11px]",
+                                          isCancelled
+                                            ? "bg-rose-500/10 text-rose-700 dark:text-rose-300 line-through opacity-80"
+                                            : isLive
+                                            ? "bg-red-600/15 text-red-700 dark:text-red-300"
+                                            : isTeacher
+                                            ? "bg-amber-500/15 text-amber-800 dark:text-amber-200"
+                                            : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
+                                        )}>
+                                          <span className="material-symbols-outlined text-[12px]">schedule</span>
+                                          <span>{sessionTime}</span>
+                                        </span>
+
+                                        {isCancelled ? (
+                                          <span className="px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/20 shrink-0 flex items-center gap-1 select-none">
+                                            <span className="material-symbols-outlined text-[11px]">event_busy</span>
+                                            CANCELLED
+                                          </span>
+                                        ) : isLive ? (
+                                          <span className="px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-full bg-red-600 text-white shrink-0 animate-pulse flex items-center gap-1">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                                            LIVE
+                                          </span>
+                                        ) : (
+                                          <span className="text-[11px] font-medium text-muted bg-surface-2/60 px-1.5 py-0.5 rounded border border-border/40 shrink-0">
+                                            {s.durationMin || 60}m
+                                          </span>
+                                        )}
+                                      </div>
+
+                                      {/* Title */}
+                                      <div
+                                        onClick={() => {
+                                          if (s.status === 'confirmed' || s.status === 'live') {
+                                            navigate(`/live/${s.id}`);
+                                          } else {
+                                            setSelectedSessionForNotes(s);
+                                          }
+                                        }}
+                                        className={clsx(
+                                          "text-xs leading-snug line-clamp-2 cursor-pointer transition-colors",
+                                          isCancelled
+                                            ? "font-semibold text-muted line-through hover:text-text"
+                                            : "font-bold text-text group-hover:text-primary"
+                                        )}
+                                        title={isCancelled ? `Cancelled: ${s.title}` : s.title}
+                                      >
+                                        {s.title}
+                                      </div>
+
+                                      {/* Partner details & role */}
+                                      <div className="text-[11px] font-medium text-muted truncate flex items-center gap-1.5">
+                                        <span className={clsx(
+                                          "w-4 h-4 rounded-full flex items-center justify-center text-[10px] shrink-0 font-bold",
+                                          isCancelled
+                                            ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                                            : isTeacher
+                                            ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+                                            : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                        )}>
+                                          <span className="material-symbols-outlined text-[11px]">
+                                            {isTeacher ? 'school' : 'menu_book'}
+                                          </span>
+                                        </span>
+                                        <span className="truncate">
+                                          {isTeacher ? (s.student?.name || 'Student') : (s.teacher?.name || 'Mentor')}
+                                        </span>
+                                        <span className="text-[10px] font-semibold px-1 py-0.2 rounded bg-surface-2 text-muted uppercase shrink-0">
+                                          {isTeacher ? 'Teaching' : 'Learning'}
+                                        </span>
+                                      </div>
+
+                                      {/* Cancellation details or Action buttons */}
+                                      {isCancelled ? (
+                                        <div className="pt-1.5 mt-0.5 border-t border-rose-500/15 flex flex-col gap-1 text-[11px]">
+                                          {s.cancellationReason && (
+                                            <div className="text-muted/80 text-[10px] truncate flex items-center gap-1">
+                                              <span className="font-semibold text-rose-600 dark:text-rose-400">Reason:</span>
+                                              <span className="truncate">{s.cancellationReason}</span>
+                                            </div>
+                                          )}
+                                          <div className="flex items-center justify-between gap-1 pt-0.5">
+                                            {s.tokenRefunded ? (
+                                              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
+                                                <span className="material-symbols-outlined text-[11px]">check_circle</span>
+                                                Refunded
+                                              </span>
+                                            ) : (
+                                              <span className="text-[10px] font-medium text-muted">
+                                                Slot released
+                                              </span>
+                                            )}
+                                            <button
+                                              type="button"
+                                              onClick={() => setSelectedSessionForNotes(s)}
+                                              className="text-[10px] font-semibold text-primary hover:underline flex items-center gap-0.5 cursor-pointer"
+                                            >
+                                              <span className="material-symbols-outlined text-[11px]">edit_note</span>
+                                              Notes
+                                            </button>
+                                          </div>
+                                        </div>
+                                      ) : (
+                                        <div className="flex items-center gap-1.5 pt-1.5 mt-0.5 border-t border-border/50">
+                                          {(s.status === 'confirmed' || s.status === 'live') && (
+                                            <button
+                                              type="button"
+                                              onClick={(e) => {
+                                                e.stopPropagation();
+                                                navigate(`/live/${s.id}`);
+                                              }}
+                                              className={clsx(
+                                                "flex-1 py-1 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer shadow-2xs active:scale-95",
+                                                isLive
+                                                  ? "bg-red-600 hover:bg-red-700 text-white"
+                                                  : "bg-primary hover:bg-primary-hover text-white"
+                                              )}
+                                            >
+                                              <span className="material-symbols-outlined text-[13px]">videocam</span>
+                                              <span>{isLive ? 'Join' : 'Enter'}</span>
+                                            </button>
+                                          )}
+
+                                          <button
+                                            type="button"
+                                            onClick={(e) => {
+                                              e.stopPropagation();
+                                              handleCancelSessionPrompt(s);
+                                            }}
+                                            className="py-1 px-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-xs font-semibold flex items-center justify-center gap-0.5 transition-colors cursor-pointer active:scale-95"
+                                            title="Cancel booked session"
+                                          >
+                                            <span className="material-symbols-outlined text-[13px]">cancel</span>
+                                            <span>Cancel</span>
+                                          </button>
+                                        </div>
+                                      )}
                                     </div>
                                   </div>
                                 );
@@ -1308,7 +1522,7 @@ export function Schedule() {
                                   setBookingTime('14:00');
                                   setIsBookingOpen(true);
                                 }}
-                                className="w-full py-1 text-xs md:text-[11px] font-semibold text-muted hover:text-primary hover:bg-surface-2 rounded transition-colors flex items-center justify-center gap-1 cursor-pointer mt-2 min-h-[44px] sm:min-h-0"
+                                className="w-full py-1 text-xs font-semibold text-muted hover:text-primary hover:bg-surface-2 rounded transition-colors flex items-center justify-center gap-1 cursor-pointer mt-2 min-h-[44px] sm:min-h-0"
                               >
                                 <span className="material-symbols-outlined text-[13px]">add</span>
                                 Add
@@ -1357,7 +1571,7 @@ export function Schedule() {
                                 className={clsx(
                                   "relative h-[48px] border-r border-border/60 last:border-r-0 transition-colors p-0.5 select-none",
                                   isColToday ? "bg-primary/[0.05]" : "bg-transparent",
-                                  !cellSession && "hover:bg-primary-tint/20 cursor-pointer"
+                                  !cellSession && "hover:bg-primary/5 cursor-pointer"
                                 )}
                               >
                                 {/* Current Time Thin Red Line with Dot for Today */}
@@ -1390,15 +1604,15 @@ export function Schedule() {
             <div className="h-full bg-surface rounded-xl border border-border shadow-xs overflow-hidden flex flex-col">
               {/* Simple Underline Tabs: equal-width, 14px, weight 500, muted when inactive, primary green + 2px bottom border when active */}
               <div className="flex w-full border-b border-border/80 bg-surface shrink-0">
-                {(['confirmed', 'pending', 'completed'] as const).map(tab => {
-                  const count = tab === 'confirmed' ? confirmedCount : tab === 'pending' ? pendingCount : completedCount;
+                {(['confirmed', 'pending', 'completed', 'cancelled'] as const).map(tab => {
+                  const count = tab === 'confirmed' ? confirmedCount : tab === 'pending' ? pendingCount : tab === 'completed' ? completedCount : cancelledCount;
                   const isActive = activeTab === tab;
                   return (
                     <button
                       key={tab}
                       onClick={() => setActiveTab(tab)}
                       className={clsx(
-                        "flex-1 h-11 min-h-[44px] md:h-auto md:min-h-0 py-2.5 text-sm font-medium text-center transition-all cursor-pointer flex items-center justify-center gap-1.5 border-b-2",
+                        "flex-1 h-11 min-h-[44px] md:h-auto md:min-h-0 py-2.5 text-xs sm:text-sm font-medium text-center transition-all cursor-pointer flex items-center justify-center gap-1.5 border-b-2",
                         isActive
                           ? "text-primary border-primary font-semibold"
                           : "text-muted hover:text-text border-transparent"
@@ -1421,17 +1635,19 @@ export function Schedule() {
                 {filteredSessions.length === 0 ? (
                   <div className="py-6 px-4 flex flex-col items-center justify-center text-center">
                     <span className="material-symbols-outlined text-[32px] text-muted/70 mb-2 select-none" aria-hidden="true">
-                      {activeTab === 'confirmed' ? 'event_available' : activeTab === 'pending' ? 'hourglass_empty' : 'task_alt'}
+                      {activeTab === 'confirmed' ? 'event_available' : activeTab === 'pending' ? 'hourglass_empty' : activeTab === 'cancelled' ? 'event_busy' : 'task_alt'}
                     </span>
                     <h4 className="text-sm font-semibold text-text mb-1">
                       {activeTab === 'confirmed' && 'No confirmed sessions'}
                       {activeTab === 'pending' && 'No pending requests'}
                       {activeTab === 'completed' && 'No completed sessions yet'}
+                      {activeTab === 'cancelled' && 'No cancelled sessions'}
                     </h4>
                     <p className="text-[13px] text-muted mb-4 max-w-xs">
                       {activeTab === 'confirmed' && "Sessions you've confirmed will appear here"}
                       {activeTab === 'pending' && "Sessions waiting for approval will appear here"}
                       {activeTab === 'completed' && "Past completed sessions will appear here"}
+                      {activeTab === 'cancelled' && "Cancelled sessions and refund statuses will appear here"}
                     </p>
                     <Button
                       variant="outline"
@@ -1510,8 +1726,8 @@ export function Schedule() {
                                 </button>
                               )}
                               <StatusBadge
-                                status={session.status === 'confirmed' ? 'confirmed' : session.status === 'pending' ? 'pending' : session.status === 'live' ? 'live' : 'completed'}
-                                label={session.status}
+                                status={session.status === 'confirmed' ? 'confirmed' : session.status === 'pending' ? 'pending' : session.status === 'live' ? 'live' : session.status === 'cancelled' ? 'canceled' : 'completed'}
+                                label={session.status === 'cancelled' ? 'Cancelled' : session.status}
                                 size="sm"
                               />
                             </div>
@@ -1649,9 +1865,20 @@ export function Schedule() {
                                   </button>
                                 </div>
                               ) : (
-                                <div className="flex-1 py-1 px-2.5 bg-accent-tint text-accent-text border border-accent/20 rounded-lg text-xs font-semibold flex items-center justify-center gap-1">
-                                  <span className="material-symbols-outlined text-[15px] text-accent">hourglass_top</span>
-                                  <span>Pending Mentor Approval</span>
+                                <div className="flex-1 flex items-center gap-1.5">
+                                  <div className="flex-1 py-1 px-2.5 bg-accent-tint text-accent-text border border-accent/20 rounded-lg text-xs font-semibold flex items-center justify-center gap-1">
+                                    <span className="material-symbols-outlined text-[15px] text-accent">hourglass_top</span>
+                                    <span>Pending Mentor Approval</span>
+                                  </div>
+                                  <button
+                                    type="button"
+                                    onClick={() => handleCancelSessionPrompt(session)}
+                                    className="py-1 px-2.5 bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1 active:scale-95"
+                                    title="Cancel request"
+                                  >
+                                    <span className="material-symbols-outlined text-[14px]">close</span>
+                                    <span>Cancel</span>
+                                  </button>
                                 </div>
                               )
                             )
@@ -1700,12 +1927,33 @@ export function Schedule() {
                             </Button>
                           )}
 
-                          {session.status !== 'pending' && session.status !== 'completed' && (
-                            <Button variant="ghost" size="sm" className="py-1 px-2 font-medium text-xs text-muted hover:text-danger" onClick={() => handleDeleteSession(session.id)}>
-                              Cancel
+                          {session.status !== 'pending' && session.status !== 'completed' && session.status !== 'cancelled' && (
+                            <Button
+                              variant="ghost"
+                              size="sm"
+                              className="py-1 px-2.5 font-semibold text-xs text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 border border-rose-500/20 rounded-lg flex items-center gap-1 cursor-pointer transition-colors"
+                              onClick={() => handleCancelSessionPrompt(session)}
+                            >
+                              <span className="material-symbols-outlined text-[14px]">cancel</span>
+                              <span>Cancel</span>
                             </Button>
                           )}
                         </div>
+
+                        {session.status === 'cancelled' && (
+                          <div className="w-full mt-2 p-2.5 rounded-lg bg-rose-500/10 border border-rose-500/20 text-xs text-rose-700 dark:text-rose-300 flex items-start gap-1.5">
+                            <span className="material-symbols-outlined text-sm shrink-0 mt-0.5">info</span>
+                            <div className="flex-1">
+                              <span className="font-bold block">Session Cancelled</span>
+                              {session.cancellationReason && (
+                                <span className="text-muted block mt-0.5">Reason: {session.cancellationReason}</span>
+                              )}
+                              {session.tokenRefunded && (
+                                <span className="text-emerald-600 dark:text-emerald-400 font-semibold block mt-0.5">Held tokens refunded to student.</span>
+                              )}
+                            </div>
+                          </div>
+                        )}
                       </div>
                     );
                   })
@@ -1895,6 +2143,7 @@ export function Schedule() {
                   <label className="block text-xs font-bold text-text uppercase tracking-wider mb-1.5">Date</label>
                   <input
                     type="date"
+                    min={getTodayDateString()}
                     className="w-full rounded-xl border border-border bg-surface text-xs font-semibold text-text p-2 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                     value={bookingDate}
                     onChange={(e) => {
@@ -1957,6 +2206,139 @@ export function Schedule() {
                   <span>Book for ₹{calculateSeatPrice(selectedPeer, bookingCapacity)}</span>
                 )}
               </Button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Cancellation Confirmation Modal */}
+      {sessionToCancel && (
+        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
+          <div className="bg-surface border border-border rounded-2xl w-full max-w-md shadow-2xl relative overflow-hidden flex flex-col animate-in zoom-in-95 duration-150">
+            {/* Modal Header */}
+            <div className="p-5 pb-4 border-b border-border flex items-start justify-between bg-surface">
+              <div className="flex items-center gap-3">
+                <div className="w-10 h-10 rounded-full bg-rose-500/10 text-rose-600 dark:text-rose-400 flex items-center justify-center shrink-0">
+                  <span className="material-symbols-outlined text-2xl">event_busy</span>
+                </div>
+                <div>
+                  <h3 className="text-base font-bold text-text">Cancel Booked Session?</h3>
+                  <p className="text-xs text-muted mt-0.5">
+                    This will cancel the booking and release the slot.
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => {
+                  if (!isCancelling) {
+                    setSessionToCancel(null);
+                    setCancelReason('');
+                  }
+                }}
+                className="text-muted hover:text-text p-1 rounded-lg hover:bg-surface-2 transition cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-lg">close</span>
+              </button>
+            </div>
+
+            {/* Modal Body */}
+            <div className="p-5 space-y-4">
+              {/* Session Snapshot Card */}
+              <div className="p-3.5 rounded-xl border border-border bg-surface-2/40 flex flex-col gap-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-xs font-bold text-text truncate">
+                    {sessionToCancel.title || 'Peer Learning Lecture'}
+                  </span>
+                  <span className="text-[11px] font-semibold text-muted">
+                    {sessionToCancel.durationMin || 60}m
+                  </span>
+                </div>
+                <div className="flex items-center gap-3 text-xs text-muted font-medium">
+                  <span className="flex items-center gap-1">
+                    <span className="material-symbols-outlined text-xs">calendar_today</span>
+                    {sessionToCancel.scheduledAt
+                      ? new Date(sessionToCancel.scheduledAt).toLocaleDateString([], { month: 'short', day: 'numeric', year: 'numeric' })
+                      : 'Date'}
+                  </span>
+                  <span className="flex items-center gap-1">
+                    <span className="material-symbols-outlined text-xs">schedule</span>
+                    {sessionToCancel.scheduledAt
+                      ? new Date(sessionToCancel.scheduledAt).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+                      : 'Time'}
+                  </span>
+                </div>
+                <div className="text-xs text-muted flex items-center gap-1.5 pt-1 border-t border-border/50">
+                  <span className="material-symbols-outlined text-xs text-primary">person</span>
+                  <span>
+                    {sessionToCancel.teacherId === currentUser?.id
+                      ? `Student: ${sessionToCancel.student?.name || 'Learner'}`
+                      : `Mentor: ${sessionToCancel.teacher?.name || 'Mentor'}`}
+                  </span>
+                </div>
+              </div>
+
+              {/* Policy & Refund Information */}
+              <div className="p-3 rounded-xl bg-primary/5 border border-primary/20 flex items-start gap-2.5 text-xs">
+                <span className="material-symbols-outlined text-primary text-base shrink-0 mt-0.5">
+                  security_update_good
+                </span>
+                <div className="text-muted leading-relaxed">
+                  <span className="font-semibold text-text block mb-0.5">Cancellation Policy</span>
+                  {sessionToCancel.paymentId?.startsWith('tx-token') || sessionToCancel.currency === 'TOKENS' || sessionToCancel.paymentStatus === 'held'
+                    ? 'Any learning tokens held in escrow for this lecture will be automatically refunded to the student balance.'
+                    : sessionToCancel.utrNumber
+                    ? 'This session was settled via direct UPI. Mutually confirm the cancellation; our support team can assist if needed.'
+                    : 'The scheduled booking will be cancelled immediately and the timeslot will become available again.'}
+                </div>
+              </div>
+
+              {/* Optional Reason */}
+              <div>
+                <label className="block text-xs font-bold text-text mb-1.5">
+                  Reason for cancellation <span className="font-normal text-muted">(optional)</span>
+                </label>
+                <textarea
+                  value={cancelReason}
+                  onChange={(e) => setCancelReason(e.target.value)}
+                  placeholder="e.g., Unforeseen schedule conflict, illness, emergency..."
+                  className="w-full text-xs p-2.5 rounded-lg border border-border bg-surface text-text focus:outline-none focus:ring-1 focus:ring-primary placeholder:text-muted/60 resize-none h-20"
+                  disabled={isCancelling}
+                />
+              </div>
+            </div>
+
+            {/* Modal Actions */}
+            <div className="p-4 bg-surface-2/30 border-t border-border flex items-center justify-end gap-2.5">
+              <button
+                type="button"
+                onClick={() => {
+                  setSessionToCancel(null);
+                  setCancelReason('');
+                }}
+                disabled={isCancelling}
+                className="px-3.5 py-2 rounded-lg text-xs font-semibold text-text hover:bg-surface-2 transition cursor-pointer disabled:opacity-50"
+              >
+                Keep Session
+              </button>
+              <button
+                type="button"
+                onClick={handleConfirmCancellation}
+                disabled={isCancelling}
+                className="px-4 py-2 rounded-lg bg-rose-600 hover:bg-rose-700 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 disabled:opacity-50"
+              >
+                {isCancelling ? (
+                  <>
+                    <span className="material-symbols-outlined text-sm animate-spin">progress_activity</span>
+                    <span>Cancelling...</span>
+                  </>
+                ) : (
+                  <>
+                    <span className="material-symbols-outlined text-sm">cancel</span>
+                    <span>Confirm Cancellation</span>
+                  </>
+                )}
+              </button>
             </div>
           </div>
         </div>

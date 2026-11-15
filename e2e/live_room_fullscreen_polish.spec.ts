@@ -89,7 +89,7 @@ test.describe('P5.19 Live Room Fullscreen & Gallery Polish', () => {
     await galleryBtn.click();
 
     // Click Simulate 3 Students
-    const simBtn = page.locator('button:has-text("+ Simulate 3 Students")');
+    const simBtn = page.locator('button:has-text("+ Simulate 3 Students")').first();
     if (await simBtn.isVisible().catch(() => false)) {
       await simBtn.click();
       await page.waitForTimeout(500);

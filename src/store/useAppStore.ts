@@ -187,8 +187,11 @@ export const useAppStore = create<AppState>((set) => ({
   setCurrentUser: (user) => set((state) => {
     if (user) {
       setAuthItem('mindroot_current_user', user);
-      if (user.id && typeof window !== 'undefined' && !getAuthItem('mindroot_auth_token')) {
-        setAuthItem('mindroot_auth_token', `dev-token-${user.id}`);
+      if (user.id && typeof window !== 'undefined') {
+        const existingToken = getAuthItem('mindroot_auth_token');
+        if (!existingToken || (existingToken.startsWith('dev-token-') && existingToken !== `dev-token-${user.id}`)) {
+          setAuthItem('mindroot_auth_token', `dev-token-${user.id}`);
+        }
       }
       updateSocketAuth();
       api.syncNetworkUser(user);

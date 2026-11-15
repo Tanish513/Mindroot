@@ -521,11 +521,29 @@ export interface NewReviewInput {
   chips: string[];
 }
 
+const isJwtExpired = (token: string): boolean => {
+  if (!token || token.startsWith('dev-token-')) return false;
+  try {
+    const parts = token.split('.');
+    if (parts.length === 3) {
+      const payload = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+      if (payload.exp && typeof payload.exp === 'number') {
+        return payload.exp * 1000 < Date.now();
+      }
+    }
+  } catch {}
+  return false;
+};
+
 const getHeaders = () => {
   const headers: Record<string, string> = {
     'Content-Type': 'application/json'
   };
   let token = typeof window !== 'undefined' ? getAuthItem('mindroot_auth_token') : null;
+  if (token && isJwtExpired(token)) {
+    removeAuthItem('mindroot_auth_token');
+    token = null;
+  }
   if (!token && typeof window !== 'undefined') {
     try {
       const storedUser = getAuthItem('mindroot_current_user');
@@ -642,7 +660,6 @@ export const api = {
       if (token && user.id && !user.id.startsWith('peer-')) {
         api.updateUser(user.id, {
           name: user.name,
-          role: user.role,
           hourlyRate: user.hourlyRate,
           batchPricing: user.batchPricing,
           bio: user.bio,
@@ -1336,6 +1353,10 @@ export const api = {
     return api.patchSession(id, { status: 'cancelled' });
   },
 
+  cancelSession: async (id: string, reason?: string) => {
+    return api.patchSession(id, { status: 'cancelled', cancellationReason: reason, reason });
+  },
+
   joinGroupSession: async (sessionId: string, studentData?: any) => {
     let updatedSession: any = null;
     try {
@@ -1621,18 +1642,32 @@ export const api = {
       } catch {}
 
       const email = payload.email || 'google.user@gmail.com';
+      const cleanEmail = String(email).trim().toLowerCase();
       const name = payload.name || email.split('@')[0];
       const avatar = payload.picture || `https://lh3.googleusercontent.com/a/default-user=s120-c`;
 
-      const user = {
+      const isAlreadyOnboarded = Boolean(cleanEmail && typeof window !== 'undefined' && localStorage.getItem(`mindroot_onboarded_${cleanEmail}`) === 'true');
+      
+      let existingPeer: any = null;
+      try {
+        const storedPeers = typeof window !== 'undefined' ? localStorage.getItem('mindroot_known_peers') : null;
+        if (storedPeers) {
+          const list = JSON.parse(storedPeers);
+          if (Array.isArray(list)) {
+            existingPeer = list.find((p: any) => p.email && p.email.toLowerCase() === cleanEmail);
+          }
+        }
+      } catch {}
+
+      const user = existingPeer || {
         id: 'user-' + Date.now(),
         name,
-        email,
+        email: cleanEmail,
         avatar,
         role: 'both',
         tokenBalance: 50,
         trustScore: 5.0,
-        hourlyRate: 10,
+        hourlyRate: 499,
         skillsTaught: ['Web Development'],
         skillsLearned: ['Python'],
         userSkills: [
@@ -1642,7 +1677,12 @@ export const api = {
       };
       setAuthItem('mindroot_auth_token', 'dev-token-' + user.id);
       setAuthItem('mindroot_current_user', user);
-      authRes = { success: true, user, token: 'dev-token-' + user.id, isNewUser: true };
+      authRes = { 
+        success: true, 
+        user, 
+        token: 'dev-token-' + user.id, 
+        isNewUser: !isAlreadyOnboarded && !existingPeer 
+      };
     }
 
     try {

@@ -26,13 +26,13 @@ export class ErrorBoundary extends Component<Props, State> {
   public render() {
     if (this.state.hasError) {
       return (
-        <div className="min-h-[400px] flex items-center justify-center p-6 bg-background">
-          <div className="bg-surface p-8 rounded-3xl border border-outline-variant shadow-elevation-3 max-w-md w-full text-center">
-            <div className="w-16 h-16 rounded-2xl bg-alert-rose-container text-on-alert-rose-container flex items-center justify-center mx-auto mb-4 border border-alert-rose/20">
-              <span className="material-symbols-outlined text-3xl">warning</span>
+        <div className="min-h-[400px] flex items-center justify-center p-6 bg-bg text-text">
+          <div className="bg-surface p-7 rounded-2xl border border-border shadow-sm max-w-md w-full text-center">
+            <div className="w-12 h-12 rounded-xl bg-danger/10 text-danger flex items-center justify-center mx-auto mb-3 border border-danger/20">
+              <span className="material-symbols-outlined text-2xl">warning</span>
             </div>
-            <h3 className="text-xl font-extrabold text-on-surface mb-2">Something went wrong</h3>
-            <p className="text-xs text-on-surface-variant mb-6 font-medium leading-relaxed">
+            <h3 className="text-lg font-bold text-text mb-1">Something went wrong</h3>
+            <p className="text-xs text-muted mb-5 font-normal leading-relaxed">
               {this.state.error?.message || 'A temporary error occurred while rendering this page.'}
             </p>
             <button
@@ -40,7 +40,7 @@ export class ErrorBoundary extends Component<Props, State> {
                 this.setState({ hasError: false, error: null });
                 window.location.reload();
               }}
-              className="w-full py-3 px-6 bg-primary hover:bg-primary-hover text-on-primary font-extrabold text-sm rounded-xl transition-all shadow-elevation-1 active:scale-95"
+              className="w-full py-2.5 px-4 bg-primary hover:bg-primary-hover text-on-primary font-bold text-xs rounded-xl transition-all shadow-xs active:scale-98 cursor-pointer"
             >
               Reload Page
             </button>

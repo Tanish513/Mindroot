@@ -56,43 +56,45 @@ export default function ResetPassword() {
   };
 
   return (
-    <div className="min-h-screen bg-background text-on-background flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 transition-colors duration-200">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div className="inline-flex items-center justify-center h-14 w-14 rounded-2xl bg-primary-container text-on-primary-container mb-4 shadow-elevation-1">
+    <div className="min-h-screen bg-bg text-text flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 select-none">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-2">
+        <div className="inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-primary-tint text-primary border border-primary/20 shadow-xs">
           <span className="material-symbols-outlined text-2xl">key</span>
         </div>
-        <h2 className="text-2xl font-black tracking-tight text-on-surface">Set new password</h2>
-        <p className="mt-2 text-xs font-semibold text-on-surface-variant max-w-xs mx-auto">
-          Please enter your new password below. Must be at least 6 characters.
+        <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-text">Set new password</h1>
+        <p className="text-xs text-muted max-w-xs mx-auto leading-relaxed">
+          Please enter your new password below. It must be at least 6 characters.
         </p>
       </div>
 
-      <div className="mt-8 sm:mx-auto sm:w-full sm:max-w-md">
-        <div className="bg-surface border border-outline-variant rounded-3xl p-6 sm:p-8 shadow-elevation-2">
+      <div className="mt-6 sm:mx-auto sm:w-full sm:max-w-md">
+        <div className="bg-surface border border-border rounded-2xl p-6 sm:p-8 shadow-xs">
           {success ? (
             <div className="space-y-4 text-center">
-              <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-teaching-emerald-container text-on-teaching-emerald-container">
+              <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-primary-tint text-primary-text border border-primary/20">
                 <span className="material-symbols-outlined text-2xl">check_circle</span>
               </div>
-              <h3 className="text-base font-extrabold text-on-surface">Password Reset Successful!</h3>
-              <p className="text-xs text-on-surface-variant font-medium">
+              <h2 className="text-base font-bold text-text">Password Reset Successful!</h2>
+              <p className="text-xs text-muted font-normal">
                 Your password has been updated. Redirecting you to sign in...
               </p>
               <button
+                type="button"
                 onClick={() => navigate('/login')}
-                className="w-full mt-2 py-2.5 px-4 bg-primary text-on-primary rounded-xl text-xs font-bold transition-all shadow-elevation-1"
+                className="w-full mt-2 py-2.5 px-4 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer min-h-[40px]"
               >
                 Sign In Now
               </button>
             </div>
           ) : !token ? (
             <div className="space-y-4 text-center">
-              <div className="bg-alert-rose-container text-on-alert-rose-container border border-alert-rose/20 rounded-2xl p-4 text-xs font-bold">
+              <div className="bg-danger/10 text-danger border border-danger/20 rounded-xl p-3.5 text-xs font-semibold">
                 Invalid or missing reset token. Please request a new password reset link.
               </div>
               <button
+                type="button"
                 onClick={() => navigate('/forgot-password')}
-                className="w-full py-2.5 px-4 bg-primary text-on-primary rounded-xl text-xs font-bold transition-all shadow-elevation-1"
+                className="w-full py-2.5 px-4 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold transition-all shadow-xs cursor-pointer min-h-[40px]"
               >
                 Request Password Reset
               </button>
@@ -100,16 +102,16 @@ export default function ResetPassword() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="bg-alert-rose-container border border-alert-rose/20 text-on-alert-rose-container rounded-xl p-3.5 text-xs font-semibold flex items-center gap-2 shadow-elevation-1">
+                <div className="bg-danger/10 border border-danger/20 text-danger rounded-xl p-3 text-xs font-semibold flex items-center gap-2">
                   <span className="material-symbols-outlined text-base shrink-0">error</span>
                   <span>{error}</span>
                 </div>
               )}
 
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-on-surface">New Password</label>
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-text">New Password</label>
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3.5 top-3 text-on-surface-variant text-lg">lock</span>
+                  <span className="material-symbols-outlined absolute left-3 top-2.5 text-muted text-lg">lock</span>
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
@@ -117,22 +119,22 @@ export default function ResetPassword() {
                     placeholder="Enter new password (min 6 chars)..."
                     value={newPassword}
                     onChange={e => setNewPassword(e.target.value)}
-                    className="w-full pl-11 pr-11 py-2.5 bg-surface rounded-xl border border-outline-variant text-sm font-medium text-on-surface placeholder:text-neutral-subtle outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-elevation-1 transition-all"
+                    className="w-full pl-9 pr-10 py-2.5 bg-surface rounded-xl border border-border text-xs font-medium text-text placeholder:text-muted outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3.5 top-2.5 text-on-surface-variant hover:text-on-surface transition-colors"
+                    className="absolute right-3 top-2.5 text-muted hover:text-text transition-colors cursor-pointer"
                   >
-                    <span className="material-symbols-outlined text-lg">{showPassword ? 'visibility_off' : 'visibility'}</span>
+                    <span className="material-symbols-outlined text-base">{showPassword ? 'visibility_off' : 'visibility'}</span>
                   </button>
                 </div>
               </div>
 
-              <div className="space-y-1.5">
-                <label className="block text-xs font-bold text-on-surface">Confirm New Password</label>
+              <div className="space-y-1">
+                <label className="block text-xs font-semibold text-text">Confirm New Password</label>
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3.5 top-3 text-on-surface-variant text-lg">lock_reset</span>
+                  <span className="material-symbols-outlined absolute left-3 top-2.5 text-muted text-lg">lock_reset</span>
                   <input
                     type={showPassword ? 'text' : 'password'}
                     required
@@ -140,7 +142,7 @@ export default function ResetPassword() {
                     placeholder="Re-enter new password..."
                     value={confirmPassword}
                     onChange={e => setConfirmPassword(e.target.value)}
-                    className="w-full pl-11 pr-11 py-2.5 bg-surface rounded-xl border border-outline-variant text-sm font-medium text-on-surface placeholder:text-neutral-subtle outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 shadow-elevation-1 transition-all"
+                    className="w-full pl-9 pr-10 py-2.5 bg-surface rounded-xl border border-border text-xs font-medium text-text placeholder:text-muted outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                   />
                 </div>
               </div>
@@ -148,7 +150,7 @@ export default function ResetPassword() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-3 px-4 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-extrabold shadow-elevation-1 flex items-center justify-center gap-2 transition-all disabled:opacity-50"
+                className="w-full py-2.5 px-4 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer min-h-[40px]"
               >
                 {loading ? (
                   <>

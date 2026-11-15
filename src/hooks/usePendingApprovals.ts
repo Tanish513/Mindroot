@@ -4,7 +4,8 @@ import {
   api, 
   onSessionRequestCreated, 
   onSessionStatusUpdated, 
-  onSessionsUpdated 
+  onSessionsUpdated,
+  getAuthItem
 } from '../lib/api';
 
 export function usePendingApprovals() {
@@ -14,7 +15,8 @@ export function usePendingApprovals() {
   const currentUser = useAppStore(state => state.currentUser);
 
   const fetchPending = useCallback(async () => {
-    if (!currentUser?.id) {
+    const token = typeof window !== 'undefined' ? getAuthItem('mindroot_auth_token') : null;
+    if (!currentUser?.id || !token) {
       setPendingCount(0);
       setPendingSessions([]);
       return;

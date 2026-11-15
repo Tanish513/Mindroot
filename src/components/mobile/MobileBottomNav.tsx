@@ -19,6 +19,13 @@ export function MobileBottomNav({ onOpenMenu, isMenuOpen = false }: MobileBottom
   const location = useLocation();
   const notifications = useAppStore(state => state.notifications);
   const unreadCount = notifications.filter(n => !n.read).length;
+  const role = useAppStore(state => state.role);
+  const loginRole = useAppStore(state => state.loginRole);
+  const currentUser = useAppStore(state => state.currentUser);
+  const canSwitchRole = loginRole === 'both' || currentUser?.role === 'both';
+  const activeRole = canSwitchRole
+    ? role
+    : (currentUser?.role === 'teacher' || loginRole === 'teacher' ? 'teacher' : 'student');
 
   const navItems: NavItem[] = [
     {
@@ -27,12 +34,19 @@ export function MobileBottomNav({ onOpenMenu, isMenuOpen = false }: MobileBottom
       icon: 'dashboard',
       activePaths: ['/dashboard', '/'],
     },
-    {
-      path: '/marketplace',
-      label: 'Find',
-      icon: 'search',
-      activePaths: ['/marketplace', '/match-finder'],
-    },
+    activeRole === 'teacher'
+      ? {
+          path: '/teacher',
+          label: 'Portal',
+          icon: 'school',
+          activePaths: ['/teacher', '/teacher-portal'],
+        }
+      : {
+          path: '/marketplace',
+          label: 'Find',
+          icon: 'search',
+          activePaths: ['/marketplace', '/match-finder'],
+        },
     {
       path: '/schedule',
       label: 'Schedule',

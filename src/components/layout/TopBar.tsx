@@ -20,6 +20,7 @@ const COMMON_SKILLS = [
 const NAVIGATION_PAGES = [
   { label: 'My Profile', icon: 'person', path: '/profile', desc: 'Edit bio, skills portfolio, and rate' },
   { label: 'Marketplace & Mentors', icon: 'storefront', path: '/marketplace', desc: 'Find peer mentors and group cohorts' },
+  { label: 'Teacher Portal & Hub', icon: 'school', path: '/teacher', desc: 'Manage teaching schedule, slots, and bookings' },
   { label: 'Schedule & Bookings', icon: 'calendar_month', path: '/schedule', desc: 'View calendar and upcoming classes' },
   { label: 'Match Finder', icon: 'handshake', path: '/match-finder', desc: 'AI skill barter and exchange matches' },
   { label: 'Messages & Chat', icon: 'chat', path: '/messages', desc: 'Direct chat with peers and mentors' },
@@ -178,6 +179,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
         tokenBalance: 250,
         rewardPoints: 120
       };
+      setAuthItem('mindroot_auth_token', `dev-token-${student.id}`);
       setCurrentUser(student);
       setAuthItem('mindroot_user_id', student.id);
       setAuthItem('mindroot_user_name', student.name);
@@ -198,6 +200,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
         officialIdStatus: 'verified',
         upiId: 'priya.sharma@okaxis'
       };
+      setAuthItem('mindroot_auth_token', `dev-token-${teacher.id}`);
       setCurrentUser(teacher);
       setAuthItem('mindroot_user_id', teacher.id);
       setAuthItem('mindroot_user_name', teacher.name);
@@ -212,6 +215,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
         trustScore: 5.0,
         tokenBalance: 9999
       };
+      setAuthItem('mindroot_auth_token', `dev-token-${admin.id}`);
       setCurrentUser(admin);
       setAuthItem('mindroot_user_id', admin.id);
       setAuthItem('mindroot_user_name', admin.name);
@@ -273,6 +277,8 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
 
   const handleSelectResult = (path: string) => {
     setIsSearchFocused(false);
+    setIsMobileSearchOpen(false);
+    setSearchQuery('');
     navigate(path);
   };
 
@@ -280,6 +286,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
     e.preventDefault();
     if (query) {
       setIsSearchFocused(false);
+      setIsMobileSearchOpen(false);
       navigate(`/marketplace?q=${encodeURIComponent(query)}`);
     }
   };
@@ -437,6 +444,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                         {matchingPeers.map(peer => (
                           <div
                             key={peer.id}
+                            data-testid={`search-result-peer-${peer.id}`}
                             onClick={() => handleSelectResult(`/marketplace?peer=${peer.id}`)}
                             className="flex items-center justify-between p-2 rounded-xl hover:bg-surface-2 cursor-pointer transition-colors"
                           >

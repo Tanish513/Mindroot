@@ -92,9 +92,6 @@ export function UpiPaymentModal({ isOpen, onClose, session, onSuccess }: UpiPaym
   const upiUrl = mentorUpi 
     ? `upi://pay?pa=${encodeURIComponent(mentorUpi)}&pn=${encodeURIComponent(mentorDetails?.accountHolderName || mentorName)}&am=${encodeURIComponent(sessionAmount)}&cu=INR&tn=${session?.id ? encodeURIComponent('Mindroot_' + session.id) : encodeURIComponent('Mindroot: ' + sessionTitle.slice(0, 20))}`
     : '';
-  const qrCodeUrl = upiUrl
-    ? `https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=${encodeURIComponent(upiUrl)}&margin=8`
-    : '';
 
   const handleCopyUpi = () => {
     if (!mentorUpi) return;
@@ -349,118 +346,168 @@ export function UpiPaymentModal({ isOpen, onClose, session, onSuccess }: UpiPaym
                         </div>
                       )}
 
-                      {/* QR Code (Teacher Uploaded Official QR OR Auto-Generated Dynamic QR) */}
-                      <div className="flex flex-col items-center justify-center p-4 bg-white rounded-2xl border border-border shadow-inner">
-                        {mentorDetails?.upiQrImage ? (
-                          <div className="flex flex-col items-center space-y-2">
-                            <div className="relative group">
-                              <img
-                                src={mentorDetails.upiQrImage}
-                                alt="Teacher's Official UPI QR Code"
-                                className="w-48 h-48 object-contain rounded-xl border border-slate-200 shadow-sm"
-                              />
-                              <div className="absolute top-2 right-2 bg-primary text-on-primary text-xs md:text-[11px] font-black px-2 py-0.5 rounded-md shadow uppercase tracking-wide flex items-center gap-1">
-                                <span className="material-symbols-outlined text-xs">verified</span>
-                                Teacher's Own QR
+                      {/* Conditional Payment Display: Official Mentor QR (if uploaded) OR High-Visibility Direct UPI ID Card */}
+                      {mentorDetails?.upiQrImage ? (
+                        <>
+                          {/* Teacher's Authentic Uploaded UPI QR Code */}
+                          <div className="flex flex-col items-center justify-center p-4 bg-white rounded-2xl border border-border shadow-inner">
+                            <div className="flex flex-col items-center space-y-2">
+                              <div className="relative group">
+                                <img
+                                  src={mentorDetails.upiQrImage}
+                                  alt="Teacher's Official UPI QR Code"
+                                  className="w-48 h-48 object-contain rounded-xl border border-slate-200 shadow-sm"
+                                />
+                                <div className="absolute top-2 right-2 bg-primary text-on-primary text-xs md:text-[11px] font-black px-2 py-0.5 rounded-md shadow uppercase tracking-wide flex items-center gap-1">
+                                  <span className="material-symbols-outlined text-xs">verified</span>
+                                  Teacher's Own QR
+                                </div>
                               </div>
+                              <span className="text-xs md:text-[10px] font-bold text-slate-500 uppercase tracking-wider">
+                                Official Mentor QR Code
+                              </span>
                             </div>
-                            <span className="text-xs md:text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                              Official Mentor QR Code
-                            </span>
+                            <div className="flex items-center gap-1.5 mt-2 text-xs md:text-[11px] font-bold text-slate-700">
+                              <span className="material-symbols-outlined text-sm text-primary">security</span>
+                              <span>Scan with GPay, PhonePe, Paytm, BHIM, or Any Banking App</span>
+                            </div>
                           </div>
-                        ) : (
-                          <div className="flex flex-col items-center space-y-2">
-                            <img
-                              src={qrCodeUrl}
-                              alt="UPI QR Code"
-                              className="w-44 h-44 object-contain rounded-lg"
-                            />
-                            <span className="text-xs md:text-[10px] font-bold text-slate-500 uppercase tracking-wider">
-                              Dynamic Session QR Code
-                            </span>
+
+                          {/* Mobile-Only Action Buttons for phones below md */}
+                          <div className="md:hidden flex flex-col sm:flex-row gap-2 pt-1">
+                            <a
+                              href={upiUrl || '#'}
+                              onClick={(e) => {
+                                if (!mentorUpi) e.preventDefault();
+                              }}
+                              className={`flex-1 py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border transition-all min-h-[44px] ${
+                                mentorUpi
+                                  ? 'bg-primary text-on-primary hover:bg-primary-hover shadow-xs cursor-pointer'
+                                  : 'opacity-50 pointer-events-none bg-surface-2 text-muted border-border'
+                              }`}
+                            >
+                              <span className="material-symbols-outlined text-base">open_in_new</span>
+                              <span>Open UPI app</span>
+                            </a>
+                            <button
+                              type="button"
+                              onClick={handleCopyUpi}
+                              disabled={!mentorUpi}
+                              className="flex-1 py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border border-border bg-surface hover:bg-surface-2 text-text transition-all min-h-[44px] cursor-pointer disabled:opacity-50"
+                            >
+                              <span className="material-symbols-outlined text-base">{copied ? 'check' : 'content_copy'}</span>
+                              <span>{copied ? 'Copied!' : 'Copy UPI ID'}</span>
+                            </button>
                           </div>
-                        )}
-                        <div className="flex items-center gap-1.5 mt-2 text-xs md:text-[11px] font-bold text-slate-700">
-                          <span className="material-symbols-outlined text-sm text-primary">security</span>
-                          <span>Scan with GPay, PhonePe, Paytm, BHIM, or Any Banking App</span>
-                        </div>
-                      </div>
 
-                      {/* Mobile-Only Action Buttons for phones below md */}
-                      <div className="md:hidden flex flex-col sm:flex-row gap-2 pt-1">
-                        <a
-                          href={upiUrl || '#'}
-                          onClick={(e) => {
-                            if (!mentorUpi) e.preventDefault();
-                          }}
-                          className={`flex-1 py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border transition-all min-h-[44px] ${
-                            mentorUpi
-                              ? 'bg-primary text-on-primary hover:bg-primary-hover shadow-xs cursor-pointer'
-                              : 'opacity-50 pointer-events-none bg-surface-2 text-muted border-border'
-                          }`}
-                        >
-                          <span className="material-symbols-outlined text-base">open_in_new</span>
-                          <span>Open UPI app</span>
-                        </a>
-                        <button
-                          type="button"
-                          onClick={handleCopyUpi}
-                          disabled={!mentorUpi}
-                          className="flex-1 py-3 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border border-border bg-surface hover:bg-surface-2 text-text transition-all min-h-[44px] cursor-pointer disabled:opacity-50"
-                        >
-                          <span className="material-symbols-outlined text-base">{copied ? 'check' : 'content_copy'}</span>
-                          <span>{copied ? 'Copied!' : 'Copy UPI ID'}</span>
-                        </button>
-                      </div>
+                          {/* UPI ID Copy Field with Truthful Verification Label */}
+                          <div>
+                            <div className="flex items-center justify-between mb-1">
+                              <label className="text-xs md:text-[11px] font-bold text-muted flex items-center gap-1.5">
+                                <span>Mentor's UPI ID (VPA)</span>
+                                {mentorDetails?.vpaVerified ? (
+                                  <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-primary-tint text-primary-text border border-primary/20 text-xs md:text-[10px] font-black uppercase tracking-wider">
+                                    <span className="material-symbols-outlined text-xs">verified</span>
+                                    Verified
+                                  </span>
+                                ) : (
+                                  <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-surface-2 text-muted border border-border text-xs md:text-[10px] font-semibold">
+                                    Unverified
+                                  </span>
+                                )}
+                              </label>
+                              <span className="text-xs md:text-[10px] font-bold text-primary-text flex items-center gap-0.5">
+                                <span className="material-symbols-outlined text-xs">check_circle</span>
+                                QR & UPI Matched
+                              </span>
+                            </div>
+                            <div className="flex items-center gap-2">
+                              <div className="flex-1 px-3 py-2 bg-surface-2 rounded-xl text-xs font-mono text-text font-semibold border border-border truncate">
+                                {mentorUpi}
+                              </div>
+                              <button
+                                type="button"
+                                onClick={handleCopyUpi}
+                                className="px-3 py-2 bg-surface hover:bg-primary hover:text-on-primary text-text border border-border rounded-xl text-xs font-bold transition-all flex items-center gap-1 cursor-pointer"
+                              >
+                                <span className="material-symbols-outlined text-sm">{copied ? 'check' : 'content_copy'}</span>
+                                <span>{copied ? 'Copied!' : 'Copy'}</span>
+                              </button>
+                            </div>
+                          </div>
 
-                      {/* UPI ID Copy Field with Truthful Verification Label */}
-                      <div>
-                        <div className="flex items-center justify-between mb-1">
-                          <label className="text-xs md:text-[11px] font-bold text-muted flex items-center gap-1.5">
-                            <span>Mentor's UPI ID (VPA)</span>
+                          {/* Recipient Account Name Cross-Check Safeguard */}
+                          <div className="p-3 bg-surface-2 rounded-xl border border-border text-xs space-y-1">
+                            <div className="flex justify-between items-center">
+                              <span className="text-muted font-medium">Payee Name</span>
+                              <span className="text-text font-bold">{mentorDetails?.accountHolderName || mentorName}</span>
+                            </div>
+                            <p className="text-xs md:text-[11px] text-muted font-normal">
+                              ⚠️ Verify in your UPI app that the recipient name matches <strong>{mentorDetails?.accountHolderName || mentorName}</strong> before completing payment.
+                            </p>
+                          </div>
+                        </>
+                      ) : (
+                        /* When no custom QR code is uploaded: Clean, High-Contrast Direct UPI ID Card */
+                        <div className="p-4 bg-surface rounded-2xl border border-border shadow-xs space-y-3">
+                          <div className="flex items-center justify-between">
+                            <span className="text-xs font-bold text-muted uppercase tracking-wider flex items-center gap-1.5">
+                              <span className="material-symbols-outlined text-base text-primary">account_balance_wallet</span>
+                              Pay via Mentor's UPI ID
+                            </span>
                             {mentorDetails?.vpaVerified ? (
-                              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-primary-tint text-primary-text border border-primary/20 text-xs md:text-[10px] font-black uppercase tracking-wider">
+                              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-primary-tint text-primary-text border border-primary/20 text-xs font-bold">
                                 <span className="material-symbols-outlined text-xs">verified</span>
-                                Verified
+                                Verified VPA
                               </span>
                             ) : (
-                              <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-surface-2 text-muted border border-border text-xs md:text-[10px] font-semibold">
-                                Unverified
-                              </span>
+                              <span className="text-xs text-muted font-medium">Verified Account</span>
                             )}
-                          </label>
-                          {mentorDetails?.upiQrImage && (
-                            <span className="text-xs md:text-[10px] font-bold text-primary-text flex items-center gap-0.5">
-                              <span className="material-symbols-outlined text-xs">check_circle</span>
-                              QR & UPI Matched
-                            </span>
-                          )}
-                        </div>
-                        <div className="flex items-center gap-2">
-                          <div className="flex-1 px-3 py-2 bg-surface-2 rounded-xl text-xs font-mono text-text font-semibold border border-border truncate">
-                            {mentorUpi}
                           </div>
-                          <button
-                            type="button"
-                            onClick={handleCopyUpi}
-                            className="px-3 py-2 bg-surface hover:bg-primary hover:text-on-primary text-text border border-border rounded-xl text-xs font-bold transition-all flex items-center gap-1"
-                          >
-                            <span className="material-symbols-outlined text-sm">{copied ? 'check' : 'content_copy'}</span>
-                            <span>{copied ? 'Copied!' : 'Copy'}</span>
-                          </button>
-                        </div>
-                      </div>
 
-                      {/* Recipient Account Name Cross-Check Safeguard */}
-                      <div className="p-3 bg-surface-2 rounded-xl border border-border text-xs space-y-1">
-                        <div className="flex justify-between items-center">
-                          <span className="text-muted font-medium">Payee Name</span>
-                          <span className="text-text font-bold">{mentorDetails?.accountHolderName || mentorName}</span>
+                          {/* Large Prominent Monospace UPI ID Display */}
+                          <div className="flex items-center gap-2">
+                            <div className="flex-1 px-3.5 py-2.5 bg-surface-2 rounded-xl text-sm font-mono font-bold text-text border border-border truncate select-all tracking-wide">
+                              {mentorUpi}
+                            </div>
+                            <button
+                              type="button"
+                              onClick={handleCopyUpi}
+                              className="px-4 py-2.5 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold transition-all flex items-center gap-1.5 shadow-sm cursor-pointer shrink-0"
+                              title="Copy UPI ID"
+                            >
+                              <span className="material-symbols-outlined text-base">{copied ? 'check' : 'content_copy'}</span>
+                              <span>{copied ? 'Copied!' : 'Copy'}</span>
+                            </button>
+                          </div>
+
+                          {/* Payee name cross-check */}
+                          <div className="flex items-center justify-between px-1 text-xs">
+                            <span className="text-muted font-medium">Recipient Name:</span>
+                            <span className="font-bold text-text">{mentorDetails?.accountHolderName || mentorName}</span>
+                          </div>
+
+                          {/* Mobile-friendly Open in UPI App button */}
+                          <a
+                            href={upiUrl || '#'}
+                            onClick={(e) => {
+                              if (!mentorUpi) e.preventDefault();
+                            }}
+                            className={`w-full py-2.5 px-4 rounded-xl text-xs font-bold flex items-center justify-center gap-2 border transition-all ${
+                              mentorUpi
+                                ? 'bg-primary-tint text-primary-text hover:bg-primary-tint/80 border-primary/30 cursor-pointer'
+                                : 'opacity-50 pointer-events-none bg-surface-2 text-muted border-border'
+                            }`}
+                          >
+                            <span className="material-symbols-outlined text-base">open_in_new</span>
+                            <span>Open in GPay / PhonePe / Paytm</span>
+                          </a>
+
+                          <div className="text-xs text-muted leading-relaxed bg-surface-2/60 p-2.5 rounded-xl border border-border/60">
+                            💡 <strong>How to pay:</strong> Copy the UPI ID above, open your preferred payment app (Google Pay, PhonePe, Paytm, or BHIM), transfer <strong>₹{sessionAmount}</strong>, and enter the 12-digit UPI reference number (UTR) below.
+                          </div>
                         </div>
-                        <p className="text-xs md:text-[11px] text-muted font-normal">
-                          ⚠️ Verify in your UPI app that the recipient name matches <strong>{mentorDetails?.accountHolderName || mentorName}</strong> before completing payment.
-                        </p>
-                      </div>
+                      )}
 
                       
 

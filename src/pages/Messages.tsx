@@ -249,7 +249,7 @@ export function Messages() {
           <div className="w-80 shrink-0 bg-surface border border-border rounded-2xl overflow-hidden flex flex-col shadow-xs">
             <div className="p-4 border-b border-border bg-surface-2 flex items-center justify-between shrink-0">
               <h2 className="font-bold text-sm text-text">Conversations</h2>
-              <span className="text-[11px] font-semibold text-muted bg-surface px-2 py-0.5 rounded-md border border-border">
+              <span className="text-xs font-semibold text-muted bg-surface px-2 py-0.5 rounded-md border border-border">
                 {filteredPeers.length}
               </span>
             </div>
@@ -263,7 +263,7 @@ export function Messages() {
                     onClick={() => setActivePeerId(peer.id)}
                     className={`w-full flex items-center gap-3 p-3.5 text-left transition-all cursor-pointer ${
                       activePeerId === peer.id 
-                        ? 'bg-primary-tint/60 border-l-4 border-l-primary text-text font-bold' 
+                        ? 'bg-primary/10 border-l-4 border-l-primary text-primary font-bold' 
                         : 'hover:bg-surface-2 text-muted'
                     }`}
                   >
@@ -279,10 +279,10 @@ export function Messages() {
                       <div className="flex justify-between items-center mb-0.5">
                         <span className="text-xs font-bold truncate text-text">{peer.name}</span>
                         {peer.hourlyRate && (
-                          <span className="text-[10px] text-primary font-bold">₹{peer.hourlyRate}/hr</span>
+                          <span className="text-xs text-primary font-bold">₹{peer.hourlyRate}/hr</span>
                         )}
                       </div>
-                      <p className="text-[11px] text-muted truncate font-normal">{getPeerLastMessage(peer.id)}</p>
+                      <p className="text-xs text-muted truncate font-normal">{getPeerLastMessage(peer.id)}</p>
                     </div>
                   </button>
                 ))
@@ -311,7 +311,7 @@ export function Messages() {
                           <span className="material-symbols-outlined text-primary text-sm" title="Verified Peer">verified</span>
                         )}
                       </h3>
-                      <span className="text-[11px] text-muted flex items-center gap-1 font-medium">
+                      <span className="text-xs text-muted flex items-center gap-1 font-medium">
                         <span className="w-1.5 h-1.5 rounded-full bg-primary inline-block" />
                         ₹{activePeer.hourlyRate || 499}/hr • Available for Mentoring
                       </span>
@@ -371,13 +371,13 @@ export function Messages() {
                           }`}>
                             <p>{msg.text}</p>
                             {isSending && (
-                              <span className="inline-flex items-center gap-1 text-[10px] text-on-primary/80 font-normal mt-1">
+                              <span className="inline-flex items-center gap-1 text-xs text-on-primary/80 font-normal mt-1">
                                 <span className="material-symbols-outlined text-xs animate-spin">schedule</span> Sending...
                               </span>
                             )}
                           </div>
                           {isFailed && (
-                            <div className="flex items-center gap-2 mt-1 text-[11px] font-bold text-danger">
+                            <div className="flex items-center gap-2 mt-1 text-xs font-bold text-danger">
                               <span className="flex items-center gap-0.5">
                                 <span className="material-symbols-outlined text-xs">error</span> Failed to send
                               </span>

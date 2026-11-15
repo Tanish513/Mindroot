@@ -25,8 +25,8 @@ const LiveRoom = lazy(() => import('./pages/LiveRoom').then(m => ({ default: m.L
 const Notes = lazy(() => import('./pages/Notes').then(m => ({ default: m.Notes })));
 
 const SuspenseFallback = (
-  <div className="flex items-center justify-center min-h-[400px] text-on-surface-variant text-xs font-bold">
-    <div className="flex items-center gap-2 bg-surface px-4 py-2.5 rounded-xl border border-outline-variant shadow-elevation-1">
+  <div className="flex items-center justify-center min-h-[400px] text-muted text-xs font-semibold">
+    <div className="flex items-center gap-2.5 bg-surface px-4 py-2.5 rounded-xl border border-border shadow-xs">
       <span className="w-3.5 h-3.5 border-2 border-primary border-t-transparent rounded-full animate-spin" />
       <span>Loading module...</span>
     </div>
@@ -84,11 +84,11 @@ function App() {
             <Route path="/reset-password" element={<ResetPassword />} />
             <Route path="/verify-email" element={<VerifyEmail />} />
             
-            {/* Student Protected Routes */}
+            {/* Core Protected Routes (Accessible by both Students and Teachers) */}
             <Route 
               path="/dashboard" 
               element={
-                <ProtectedRoute allowedRoles={['student']}>
+                <ProtectedRoute allowedRoles={['student', 'teacher']}>
                   <Dashboard />
                 </ProtectedRoute>
               } 
@@ -96,7 +96,7 @@ function App() {
             <Route 
               path="/marketplace" 
               element={
-                <ProtectedRoute allowedRoles={['student']}>
+                <ProtectedRoute allowedRoles={['student', 'teacher']}>
                   <Marketplace />
                 </ProtectedRoute>
               } 
@@ -104,7 +104,7 @@ function App() {
             <Route 
               path="/match-finder" 
               element={
-                <ProtectedRoute allowedRoles={['student']}>
+                <ProtectedRoute allowedRoles={['student', 'teacher']}>
                   <MatchFinder />
                 </ProtectedRoute>
               } 
@@ -112,7 +112,7 @@ function App() {
             <Route 
               path="/rewards" 
               element={
-                <ProtectedRoute allowedRoles={['student']}>
+                <ProtectedRoute allowedRoles={['student', 'teacher']}>
                   <Rewards />
                 </ProtectedRoute>
               } 

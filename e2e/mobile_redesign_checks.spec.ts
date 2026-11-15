@@ -265,9 +265,9 @@ test.describe('Mobile Redesign Acceptance Suite (P5.23, P5.25 & P5.26)', () => {
 
       // Scroll to bottom and verify page container bottom padding clears nav and AI button (>= 80px)
       await page.evaluate(() => {
+        window.scrollTo(0, document.body.scrollHeight);
         const main = document.querySelector('main');
         if (main) main.scrollTo(0, main.scrollHeight);
-        else window.scrollTo(0, document.body.scrollHeight);
       });
       await page.waitForTimeout(300);
 
@@ -484,7 +484,8 @@ test.describe('Mobile Redesign Acceptance Suite (P5.23, P5.25 & P5.26)', () => {
 
     // 1. Dashboard density: Header <= 52px, Bottom nav <= 56px, checklist step above fold
     await page.goto('/dashboard', { waitUntil: 'domcontentloaded' });
-    await page.waitForTimeout(600);
+    await page.waitForSelector('h3:has-text("Get started")', { timeout: 15000 });
+    await page.waitForTimeout(200);
 
     const dashboardMetrics = await page.evaluate(() => {
       const header = document.querySelector('header');

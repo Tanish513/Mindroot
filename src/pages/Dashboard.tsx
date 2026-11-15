@@ -1,7 +1,7 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
 import { Button } from '../components/ui/Button';
 import { useAppStore } from '../store/useAppStore';
-import { api, onSessionsUpdated, onTransactionsUpdated, onPeersUpdated, getSessionApproverId } from '../lib/api';
+import { api, onSessionsUpdated, onTransactionsUpdated, onPeersUpdated, getSessionApproverId, getAuthItem } from '../lib/api';
 import { useNavigate } from 'react-router-dom';
 import { SessionNotesPanel } from '../components/notes/SessionNotesPanel';
 import { DashboardHeroHeader } from '../components/dashboard/DashboardHeroHeader';
@@ -44,15 +44,19 @@ export function Dashboard() {
   const [selectedSessionForNotes, setSelectedSessionForNotes] = useState<any | null>(null);
 
   const loadData = () => {
-    if (!currentUser) {
-      api.getMe().then(setCurrentUser).catch(console.error);
+    const token = typeof window !== 'undefined' ? getAuthItem('mindroot_auth_token') : null;
+    if (!currentUser && token) {
+      api.getMe().then(setCurrentUser).catch(() => {});
     }
-    api.getSessions().then(setSessions).catch(console.error);
+    api.getSessions().then(setSessions).catch(() => {});
     api.getPeers().then(data => {
       console.log('[DASHBOARD] getPeers loaded count:', Array.isArray(data) ? data.length : typeof data);
       setPeers(data);
     }).catch(err => console.error('[DASHBOARD] getPeers error:', err));
-    api.getTransactions().then(setTransactions).catch(console.error);
+
+    if (currentUser?.id || token) {
+      api.getTransactions().then(setTransactions).catch(() => {});
+    }
 
     // Fetch notes to compute session notes counts
     api.getNotes().then((notesData: any[]) => {
@@ -402,7 +406,7 @@ export function Dashboard() {
     return result;
   }, [currentUser, peers, recommendedPeerMatch, peerReviewsMap]);
 
-  if (!currentUser) return <div className="p-8 text-center text-on-surface-variant font-bold animate-pulse text-sm">Loading dashboard...</div>;
+  if (!currentUser) return <div className="p-8 text-center text-muted font-bold animate-pulse text-sm">Loading dashboard...</div>;
 
   const isBothRole = loginRole === 'both' || currentUser?.role === 'both';
   const isTeacherRole = role === 'teacher' || (!isBothRole && (loginRole === 'teacher' || currentUser?.role === 'teacher'));

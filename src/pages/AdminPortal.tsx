@@ -295,68 +295,68 @@ export function AdminPortal() {
       )}
 
       {/* Main Section Navigation Tabs */}
-      <div className="flex items-center justify-between border-b border-border pb-4">
-        <div className="flex items-center gap-2">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 border-b border-border pb-4">
+        <div className="flex items-center gap-1.5 bg-surface-2 p-1.5 rounded-xl border border-border overflow-x-auto">
           <button
             onClick={() => setActiveSection('users')}
-            className={`px-4 py-2.5 rounded-xl font-extrabold text-sm transition-all ${
+            className={`px-4 py-2 min-h-[44px] rounded-lg font-semibold text-xs md:text-sm whitespace-nowrap transition-all flex items-center gap-2 ${
               activeSection === 'users'
-                ? 'bg-primary text-white shadow-xs'
-                : 'text-muted hover:bg-surface-2 hover:text-text'
+                ? 'bg-surface text-text shadow-sm'
+                : 'text-muted hover:text-text'
             }`}
           >
-            <span className="material-symbols-outlined text-lg align-middle mr-2">manage_accounts</span>
-            User Profiles ({users.length})
+            <span className="material-symbols-outlined text-base">manage_accounts</span>
+            <span>User Profiles ({users.length})</span>
           </button>
 
           <button
             onClick={() => setActiveSection('sessions')}
-            className={`px-4 py-2.5 rounded-xl font-extrabold text-sm transition-all ${
+            className={`px-4 py-2 min-h-[44px] rounded-lg font-semibold text-xs md:text-sm whitespace-nowrap transition-all flex items-center gap-2 ${
               activeSection === 'sessions'
-                ? 'bg-primary text-white shadow-xs'
-                : 'text-muted hover:bg-surface-2 hover:text-text'
+                ? 'bg-surface text-text shadow-sm'
+                : 'text-muted hover:text-text'
             }`}
           >
-            <span className="material-symbols-outlined text-lg align-middle mr-2">event_available</span>
-            Session Ledger ({sessions.length})
+            <span className="material-symbols-outlined text-base">event_available</span>
+            <span>Session Ledger ({sessions.length})</span>
           </button>
 
           <button
             onClick={() => setActiveSection('disputes')}
-            className={`px-4 py-2.5 rounded-xl font-extrabold text-sm transition-all ${
+            className={`px-4 py-2 min-h-[44px] rounded-lg font-semibold text-xs md:text-sm whitespace-nowrap transition-all flex items-center gap-2 ${
               activeSection === 'disputes'
-                ? 'bg-primary text-white shadow-xs'
-                : 'text-muted hover:bg-surface-2 hover:text-text'
+                ? 'bg-surface text-text shadow-sm'
+                : 'text-muted hover:text-text'
             }`}
           >
-            <span className="material-symbols-outlined text-lg align-middle mr-2">gavel</span>
-            Payment Disputes ({disputes.length})
+            <span className="material-symbols-outlined text-base">gavel</span>
+            <span>Payment Disputes ({disputes.length})</span>
           </button>
 
           <button
             onClick={() => setActiveSection('analytics')}
-            className={`px-4 py-2.5 rounded-xl font-extrabold text-sm transition-all ${
+            className={`px-4 py-2 min-h-[44px] rounded-lg font-semibold text-xs md:text-sm whitespace-nowrap transition-all flex items-center gap-2 ${
               activeSection === 'analytics'
-                ? 'bg-primary text-white shadow-xs'
-                : 'text-muted hover:bg-surface-2 hover:text-text'
+                ? 'bg-surface text-text shadow-sm'
+                : 'text-muted hover:text-text'
             }`}
           >
-            <span className="material-symbols-outlined text-lg align-middle mr-2">analytics</span>
-            System Analytics
+            <span className="material-symbols-outlined text-base">analytics</span>
+            <span>System Analytics</span>
           </button>
         </div>
 
         {activeSection === 'users' && (
           <div className="flex items-center gap-3">
             {/* Search Input */}
-            <div className="relative w-64">
-              <span className="material-symbols-outlined absolute left-3 top-2.5 text-muted text-lg">search</span>
+            <div className="relative w-full sm:w-64">
+              <span className="material-symbols-outlined absolute left-3 top-2.5 text-muted text-base">search</span>
               <input
                 type="text"
                 placeholder="Search user, ID or skill..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className="w-full pl-9 pr-3 py-2 bg-surface border border-border rounded-xl text-xs font-bold text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                className="w-full pl-9 pr-3 py-2 bg-surface border border-border rounded-xl text-xs font-medium text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[40px]"
               />
             </div>
 
@@ -364,7 +364,7 @@ export function AdminPortal() {
             <select
               value={roleFilter}
               onChange={(e) => setRoleFilter(e.target.value as any)}
-              className="bg-surface border border-border rounded-xl text-xs font-bold text-text px-3 py-2 outline-none focus:border-primary"
+              className="bg-surface border border-border rounded-xl text-xs font-semibold text-text px-3 py-2 outline-none focus:border-primary min-h-[40px]"
             >
               <option value="all">All Roles</option>
               <option value="student">Student</option>
@@ -393,7 +393,7 @@ export function AdminPortal() {
             <div className="overflow-x-auto custom-scrollbar">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-surface-2/60 border-b border-border text-[11px] font-black uppercase text-muted tracking-wider">
+                  <tr className="bg-surface-2 border-b border-border text-xs font-semibold uppercase text-muted tracking-wider">
                     <th className="py-3.5 px-5">User Profile</th>
                     <th className="py-3.5 px-4">User ID & Password</th>
                     <th className="py-3.5 px-4">Role Perspective</th>
@@ -403,20 +403,20 @@ export function AdminPortal() {
                     <th className="py-3.5 px-5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant text-xs font-medium">
+                <tbody className="divide-y divide-border text-xs font-normal">
                   {filteredUsers.map((u, i) => {
                     return (
-                      <tr key={u.id || i} className="hover:bg-surface-2 transition-colors">
+                      <tr key={u.id || i} className="hover:bg-surface-2/60 transition-colors">
                         <td className="py-3.5 px-5">
                           <div className="flex items-center gap-3">
                             <img
                               src={u.avatar || `https://i.pravatar.cc/150?img=${i + 10}`}
                               alt={u.name}
-                              className="w-9 h-9 rounded-full object-cover ring-2 ring-outline-variant"
+                              className="w-9 h-9 rounded-full object-cover ring-1 ring-border"
                             />
                             <div>
-                              <p className="font-black text-text text-sm">{u.name}</p>
-                              <p className="text-[11px] text-muted font-medium">{u.email || u.id}</p>
+                              <p className="font-semibold text-text text-sm">{u.name}</p>
+                              <p className="text-xs text-muted font-normal">{u.email || u.id}</p>
                             </div>
                           </div>
                         </td>
@@ -424,17 +424,17 @@ export function AdminPortal() {
                         <td className="py-3.5 px-4 font-mono text-xs">
                           <div className="space-y-1">
                             <div className="flex items-center gap-1.5 text-text">
-                              <span className="text-[10px] font-bold uppercase text-muted">ID:</span>
-                              <span className="font-bold text-text select-all">{u.id}</span>
+                              <span className="text-xs font-semibold uppercase text-muted">ID:</span>
+                              <span className="font-semibold text-text select-all">{u.id}</span>
                             </div>
                             <div className="flex items-center gap-1.5 text-text">
-                              <span className="text-[10px] font-bold uppercase text-muted">PWD:</span>
-                              <span className="font-mono text-primary font-bold bg-primary-tint border border-primary/20 px-2 py-0.5 rounded text-[11px] select-all">
+                              <span className="text-xs font-semibold uppercase text-muted">PWD:</span>
+                              <span className="font-mono text-primary font-semibold bg-primary/10 border border-primary/20 px-2 py-0.5 rounded text-xs select-all">
                                 ••••••••
                               </span>
                               <button
                                 onClick={() => handleEditPassword(u)}
-                                className="text-muted hover:text-primary p-0.5 transition-colors hover:scale-110 ml-0.5"
+                                className="text-muted hover:text-primary p-0.5 transition-colors ml-0.5"
                                 title="Edit password for this user"
                               >
                                 <span className="material-symbols-outlined text-sm">edit</span>
@@ -444,45 +444,44 @@ export function AdminPortal() {
                         </td>
 
                         <td className="py-3.5 px-4">
-                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-black capitalize ${
-                            u.role === 'admin' ? 'bg-accent-tint text-accent-text border border-accent/25' :
-                            u.role === 'teacher' ? 'bg-primary-tint text-primary-text border border-primary/20' :
-                            'bg-primary-tint text-primary-text border border-primary/20'
+                          <span className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold capitalize ${
+                            u.role === 'admin' ? 'bg-accent/10 text-accent border border-accent/20' :
+                            'bg-primary/10 text-primary border border-primary/20'
                           }`}>
-                            <span className="material-symbols-outlined text-[14px]">
+                            <span className="material-symbols-outlined text-sm">
                               {u.role === 'admin' ? 'admin_panel_settings' : u.role === 'teacher' ? 'workspace_premium' : u.role === 'both' ? 'swap_horiz' : 'school'}
                             </span>
                             {u.role || 'both'}
                           </span>
                           {(u.officialIdStatus === 'verified' || u.officialIdDocument) && (
-                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded bg-primary-tint text-primary-text text-[9px] font-black uppercase mt-1">
-                              <span className="material-symbols-outlined text-[10px] text-primary">verified_user</span>
+                            <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded bg-primary/10 text-primary text-xs font-semibold uppercase mt-1">
+                              <span className="material-symbols-outlined text-xs text-primary">verified_user</span>
                               {u.officialIdStatus === 'verified' ? 'ID Verified' : 'ID Pending'}
                             </span>
                           )}
                         </td>
 
                       <td className="py-3.5 px-4">
-                        <div className="flex items-center gap-1 font-black text-text">
+                        <div className="flex items-center gap-1 font-semibold text-text">
                           <span className="material-symbols-outlined text-accent text-base">star</span>
                           {typeof u.trustScore === 'number' ? u.trustScore.toFixed(2) : '5.00'}
                         </div>
                       </td>
 
-                      <td className="py-3.5 px-4 font-black text-primary text-sm">
+                      <td className="py-3.5 px-4 font-semibold text-primary text-sm">
                         ₹{u.hourlyRate || 499}/hr
                       </td>
 
                       <td className="py-3.5 px-4">
                         <div className="space-y-1 max-w-xs">
                           {u.skillsTaught?.length > 0 && (
-                            <p className="truncate text-[11px] text-muted">
-                              <span className="font-extrabold text-primary">Teaches:</span> {u.skillsTaught.join(', ')}
+                            <p className="truncate text-xs text-muted">
+                              <span className="font-semibold text-primary">Teaches:</span> {u.skillsTaught.join(', ')}
                             </p>
                           )}
                           {u.skillsLearned?.length > 0 && (
-                            <p className="truncate text-[11px] text-muted">
-                              <span className="font-extrabold text-primary">Learns:</span> {u.skillsLearned.join(', ')}
+                            <p className="truncate text-xs text-muted">
+                              <span className="font-semibold text-primary">Learns:</span> {u.skillsLearned.join(', ')}
                             </p>
                           )}
                         </div>
@@ -493,7 +492,7 @@ export function AdminPortal() {
                           <Button
                             onClick={() => handleInspectUser(u)}
                             variant="secondary"
-                            className="py-1 px-2.5 text-xs font-extrabold"
+                            className="py-1.5 px-3 text-xs font-semibold min-h-[36px]"
                           >
                             <span className="material-symbols-outlined text-sm mr-1">visibility</span>
                             Inspect
@@ -501,7 +500,7 @@ export function AdminPortal() {
                           {u.role !== 'admin' && u.id !== 'user-admin' && (
                             <button
                               onClick={() => handleDeleteUser(u)}
-                              className="p-1.5 rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 hover:opacity-80 text-red-700 dark:text-red-300 font-bold transition-all shadow-xs"
+                              className="p-2 rounded-lg border border-danger/20 bg-danger/10 hover:bg-danger/20 text-danger font-semibold transition-all min-h-[36px] min-w-[36px] flex items-center justify-center"
                               title="Delete user account"
                             >
                               <span className="material-symbols-outlined text-base">delete</span>
@@ -534,7 +533,7 @@ export function AdminPortal() {
             <div className="overflow-x-auto custom-scrollbar">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="bg-surface-2/60 border-b border-border text-[11px] font-black uppercase text-muted tracking-wider">
+                  <tr className="bg-surface-2 border-b border-border text-xs font-semibold uppercase text-muted tracking-wider">
                     <th className="py-3.5 px-5">Session & ID</th>
                     <th className="py-3.5 px-4">Teacher (Name / Email / ID)</th>
                     <th className="py-3.5 px-4">Student (Name / ID)</th>
@@ -544,7 +543,7 @@ export function AdminPortal() {
                     <th className="py-3.5 px-5 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-outline-variant text-xs font-medium">
+                <tbody className="divide-y divide-border text-xs font-normal">
                   {sessions.map((s, i) => {
                     const tId = s.teacherId || s.teacher?.id;
                     const sId = s.studentId || s.student?.id;
@@ -552,26 +551,26 @@ export function AdminPortal() {
                     const price = s.amount || s.pricePerStudent || s.teacher?.hourlyRate || 0;
 
                     return (
-                      <tr key={s.id || i} className="hover:bg-surface-2">
-                        <td className="py-3.5 px-5 font-black text-text">
+                      <tr key={s.id || i} className="hover:bg-surface-2/60 transition-colors">
+                        <td className="py-3.5 px-5 font-semibold text-text">
                           <div>{s.title || 'Peer Learning Exchange'}</div>
-                          <div className="text-[10px] text-muted font-mono">{s.id}</div>
+                          <div className="text-xs text-muted font-mono">{s.id}</div>
                         </td>
                         <td className="py-3.5 px-4">
-                          <div className="font-bold text-primary">{s.teacher?.name || 'Teacher'}</div>
-                          {s.teacher?.email && <div className="text-[10px] text-muted">{s.teacher.email}</div>}
-                          <div className="text-[10px] text-muted/80 font-mono truncate max-w-[140px]">{tId}</div>
+                          <div className="font-semibold text-primary">{s.teacher?.name || 'Teacher'}</div>
+                          {s.teacher?.email && <div className="text-xs text-muted">{s.teacher.email}</div>}
+                          <div className="text-xs text-muted/80 font-mono truncate max-w-[140px]">{tId}</div>
                         </td>
                         <td className="py-3.5 px-4">
-                          <div className="font-bold text-primary">{s.student?.name || 'Student'}</div>
-                          {s.student?.email && <div className="text-[10px] text-muted">{s.student.email}</div>}
-                          <div className="text-[10px] text-muted/80 font-mono truncate max-w-[140px]">{sId}</div>
+                          <div className="font-semibold text-primary">{s.student?.name || 'Student'}</div>
+                          {s.student?.email && <div className="text-xs text-muted">{s.student.email}</div>}
+                          <div className="text-xs text-muted/80 font-mono truncate max-w-[140px]">{sId}</div>
                         </td>
-                        <td className="py-3.5 px-4 font-bold text-muted">
+                        <td className="py-3.5 px-4 font-semibold text-muted">
                           <div>{format}</div>
-                          <div className="text-[11px] text-primary">₹{price}</div>
+                          <div className="text-xs text-primary font-bold">₹{price}</div>
                         </td>
-                        <td className="py-3.5 px-4 text-[11px] text-muted">
+                        <td className="py-3.5 px-4 text-xs text-muted">
                           <div>{new Date(s.scheduledAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}</div>
                           <div>{new Date(s.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}</div>
                         </td>
@@ -585,7 +584,7 @@ export function AdminPortal() {
                         <td className="py-3.5 px-5 text-right">
                           <button
                             onClick={() => handleDeleteSession(s)}
-                            className="p-1.5 rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/30 hover:opacity-80 text-red-700 dark:text-red-300 font-bold transition-all shadow-xs cursor-pointer"
+                            className="p-2 rounded-lg border border-danger/20 bg-danger/10 hover:bg-danger/20 text-danger font-semibold transition-all min-h-[36px] min-w-[36px] inline-flex items-center justify-center cursor-pointer"
                             title="Delete / Cancel session"
                           >
                             <span className="material-symbols-outlined text-base">delete</span>
@@ -630,7 +629,7 @@ export function AdminPortal() {
           ) : (
             <div className="bg-surface rounded-2xl border border-border shadow-xs overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-surface-2 border-b border-border text-muted font-black uppercase text-[10px] tracking-wider">
+                <thead className="bg-surface-2 border-b border-border text-muted font-semibold uppercase text-xs tracking-wider">
                   <tr>
                     <th className="p-4">Session / Topic</th>
                     <th className="p-4">Student</th>
@@ -642,17 +641,17 @@ export function AdminPortal() {
                     <th className="p-4 text-right">Admin Action</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border font-medium">
+                <tbody className="divide-y divide-border font-normal">
                   {disputes.map((disp: any) => (
                     <tr key={disp.id} className="hover:bg-surface-2/60 transition-colors">
                       <td className="p-4">
-                        <p className="font-bold text-text truncate max-w-[180px]">{disp.sessionTitle || 'Mentorship Session'}</p>
-                        <p className="text-[10px] text-muted font-mono">{disp.sessionId}</p>
+                        <p className="font-semibold text-text truncate max-w-[180px]">{disp.sessionTitle || 'Mentorship Session'}</p>
+                        <p className="text-xs text-muted font-mono">{disp.sessionId}</p>
                       </td>
                       <td className="p-4 font-semibold text-text">{disp.studentName || disp.studentId}</td>
                       <td className="p-4 font-semibold text-text">{disp.teacherName || disp.teacherId}</td>
-                      <td className="p-4 font-black text-primary">₹{disp.amount || 499}</td>
-                      <td className="p-4 font-mono font-bold text-primary text-[11px]">{disp.utrNumber || 'N/A'}</td>
+                      <td className="p-4 font-bold text-primary">₹{disp.amount || 499}</td>
+                      <td className="p-4 font-mono font-semibold text-primary text-xs">{disp.utrNumber || 'N/A'}</td>
                       <td className="p-4 text-muted max-w-[200px] truncate" title={disp.reason}>
                         {disp.reason}
                       </td>
@@ -668,7 +667,7 @@ export function AdminPortal() {
                           <div className="inline-flex items-center gap-1.5">
                             <button
                               onClick={() => handleResolveDispute(disp.id, 'verified')}
-                              className="px-2.5 py-1 rounded-lg bg-primary hover:bg-primary/90 text-white font-bold text-[11px] transition-colors flex items-center gap-1"
+                              className="px-2.5 py-1.5 rounded-lg bg-primary hover:bg-primary-hover text-on-primary font-semibold text-xs transition-colors flex items-center gap-1 min-h-[36px]"
                               title="Approve payment and unlock session"
                             >
                               <span className="material-symbols-outlined text-xs">check</span>
@@ -676,14 +675,14 @@ export function AdminPortal() {
                             </button>
                             <button
                               onClick={() => handleResolveDispute(disp.id, 'rejected')}
-                              className="px-2 py-1 rounded-lg bg-red-50 dark:bg-red-950/30 hover:bg-red-100 dark:bg-red-900/40 text-red-600 dark:text-red-400 font-bold text-[11px] transition-colors"
+                              className="px-2.5 py-1.5 rounded-lg bg-danger/10 hover:bg-danger/20 text-danger border border-danger/20 font-semibold text-xs transition-colors min-h-[36px]"
                               title="Reject payment and cancel session"
                             >
                               Reject
                             </button>
                           </div>
                         ) : (
-                          <span className="text-[10px] text-muted font-semibold">Resolved</span>
+                          <span className="text-xs text-muted font-medium">Resolved</span>
                         )}
                       </td>
                     </tr>
@@ -752,12 +751,12 @@ export function AdminPortal() {
                 <img
                   src={inspectUser.avatar || `https://i.pravatar.cc/150?img=11`}
                   alt={inspectUser.name}
-                  className="w-14 h-14 rounded-full object-cover ring-4 ring-primary/30"
+                  className="w-14 h-14 rounded-full object-cover ring-2 ring-primary/30"
                 />
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-xl font-black">{inspectUser.name}</h2>
-                    <span className="px-2.5 py-0.5 rounded-full text-[10px] font-black uppercase bg-primary-tint text-primary-text border border-primary/20">
+                    <h2 className="text-xl font-bold">{inspectUser.name}</h2>
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase bg-primary/10 text-primary border border-primary/20">
                       {inspectUser.role || 'both'}
                     </span>
                   </div>
@@ -777,30 +776,30 @@ export function AdminPortal() {
             {/* Admin Credential Audit Banner */}
             <div className="bg-surface-2 border-b border-border p-4 text-text font-mono text-xs select-text">
               <div className="flex items-center justify-between mb-2">
-                <div className="flex items-center gap-1.5 text-accent font-bold text-[11px] uppercase tracking-wider">
+                <div className="flex items-center gap-1.5 text-accent font-semibold text-xs uppercase tracking-wider">
                   <span className="material-symbols-outlined text-sm">key</span>
                   Admin Credential Audit
                 </div>
-                <span className="px-2 py-0.5 bg-accent-tint text-accent-text rounded text-[10px] font-extrabold border border-accent/25">Master Admin View</span>
+                <span className="px-2 py-0.5 bg-accent/10 text-accent rounded text-xs font-semibold border border-accent/20">Master Admin View</span>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                 <div className="bg-surface p-2.5 rounded-xl border border-border">
-                  <span className="text-[10px] text-muted font-bold block uppercase">User ID</span>
-                  <span className="font-bold text-text text-xs select-all">{inspectUser.id}</span>
+                  <span className="text-xs text-muted font-semibold block uppercase">User ID</span>
+                  <span className="font-semibold text-text text-xs select-all">{inspectUser.id}</span>
                 </div>
                 <div className="bg-surface p-2.5 rounded-xl border border-border">
-                  <span className="text-[10px] text-muted font-bold block uppercase">Email</span>
-                  <span className="font-bold text-text text-xs truncate block select-all">{inspectUser.email || `${inspectUser.id}@mindroot.com`}</span>
+                  <span className="text-xs text-muted font-semibold block uppercase">Email</span>
+                  <span className="font-semibold text-text text-xs truncate block select-all">{inspectUser.email || `${inspectUser.id}@mindroot.com`}</span>
                 </div>
                 <div className="bg-surface p-2.5 rounded-xl border border-border">
-                  <span className="text-[10px] text-muted font-bold block uppercase">Password</span>
+                  <span className="text-xs text-muted font-semibold block uppercase">Password</span>
                   <div className="flex items-center justify-between">
-                    <span className="font-bold text-primary text-xs select-all">
+                    <span className="font-semibold text-primary text-xs select-all">
                       ••••••••
                     </span>
                     <button
                       onClick={() => handleEditPassword(inspectUser)}
-                      className="text-muted hover:text-primary p-0.5 transition-colors hover:scale-110"
+                      className="text-muted hover:text-primary p-0.5 transition-colors"
                       title="Edit password for this user"
                     >
                       <span className="material-symbols-outlined text-sm">edit</span>
@@ -812,22 +811,22 @@ export function AdminPortal() {
 
             {/* Modal Key Badges */}
             <div className="bg-surface-2/60 border-b border-border p-4 grid grid-cols-3 gap-3 text-center">
-              <div className="bg-surface p-3 rounded-xl border border-border shadow-xs">
-                <span className="text-[10px] font-black uppercase text-muted block">Trust Score</span>
-                <span className="text-lg font-black text-text flex items-center justify-center gap-1">
+              <div className="bg-surface p-3 rounded-xl border border-border shadow-sm">
+                <span className="text-xs font-semibold uppercase text-muted block">Trust Score</span>
+                <span className="text-lg font-bold text-text flex items-center justify-center gap-1">
                   <span className="material-symbols-outlined text-accent text-sm">star</span>
                   {typeof inspectUser.trustScore === 'number' ? inspectUser.trustScore.toFixed(2) : '5.00'}
                 </span>
               </div>
 
-              <div className="bg-surface p-3 rounded-xl border border-border shadow-xs">
-                <span className="text-[10px] font-black uppercase text-muted block">Token Balance</span>
-                <span className="text-lg font-black text-accent">{inspectUser.tokenBalance ?? 50} Tokens</span>
+              <div className="bg-surface p-3 rounded-xl border border-border shadow-sm">
+                <span className="text-xs font-semibold uppercase text-muted block">Token Balance</span>
+                <span className="text-lg font-bold text-accent">{inspectUser.tokenBalance ?? 50} Tokens</span>
               </div>
 
-              <div className="bg-surface p-3 rounded-xl border border-border shadow-xs">
-                <span className="text-[10px] font-black uppercase text-muted block">Hourly Rate</span>
-                <span className="text-lg font-black text-primary">₹{inspectUser.hourlyRate || 499}/Hr</span>
+              <div className="bg-surface p-3 rounded-xl border border-border shadow-sm">
+                <span className="text-xs font-semibold uppercase text-muted block">Hourly Rate</span>
+                <span className="text-lg font-bold text-primary">₹{inspectUser.hourlyRate || 499}/Hr</span>
               </div>
             </div>
 
@@ -900,19 +899,19 @@ export function AdminPortal() {
                   {inspectTab === 'sessions' && (
                     <div className="space-y-3">
                       {sessions.filter(s => s.teacherId === inspectUser.id || s.studentId === inspectUser.id).length === 0 ? (
-                        <p className="text-xs text-muted text-center py-6 font-bold">No sessions logged for this user.</p>
+                        <p className="text-xs text-muted text-center py-6 font-semibold">No sessions logged for this user.</p>
                       ) : (
                         sessions
                           .filter(s => s.teacherId === inspectUser.id || s.studentId === inspectUser.id)
                           .map((s, i) => (
                             <div key={s.id || i} className="p-3 border border-border rounded-xl flex items-center justify-between text-xs bg-surface">
                               <div>
-                                <p className="font-extrabold text-text">{s.title}</p>
-                                <p className="text-muted text-[11px]">
-                                  Role: <span className="font-bold text-text">{s.teacherId === inspectUser.id ? 'Teacher' : 'Student'}</span>
+                                <p className="font-semibold text-text">{s.title}</p>
+                                <p className="text-muted text-xs">
+                                  Role: <span className="font-semibold text-text">{s.teacherId === inspectUser.id ? 'Teacher' : 'Student'}</span>
                                 </p>
                               </div>
-                              <span className="px-2.5 py-1 bg-surface-2 rounded-full font-black text-[10px] uppercase text-text">
+                              <span className="px-2.5 py-1 bg-surface-2 rounded-full font-semibold text-xs uppercase text-text">
                                 {s.status}
                               </span>
                             </div>
@@ -925,15 +924,15 @@ export function AdminPortal() {
                   {inspectTab === 'transactions' && (
                     <div className="space-y-3">
                       {inspectTransactions.length === 0 ? (
-                        <p className="text-xs text-muted text-center py-6 font-bold">No token transactions recorded yet.</p>
+                        <p className="text-xs text-muted text-center py-6 font-semibold">No token transactions recorded yet.</p>
                       ) : (
                         inspectTransactions.map((tx: any, i: number) => (
                           <div key={tx.id || i} className="p-3 border border-border rounded-xl flex items-center justify-between text-xs bg-surface">
                             <div>
-                              <p className="font-bold text-text">{tx.description || 'Token Transfer'}</p>
-                              <p className="text-[10px] text-muted">{tx.createdAt ? new Date(tx.createdAt).toLocaleString() : 'Recent Activity'}</p>
+                              <p className="font-semibold text-text">{tx.description || 'Token Transfer'}</p>
+                              <p className="text-xs text-muted">{tx.createdAt ? new Date(tx.createdAt).toLocaleString() : 'Recent Activity'}</p>
                             </div>
-                            <span className={`font-black text-sm ${tx.type === 'earned' ? 'text-primary' : 'text-text'}`}>
+                            <span className={`font-bold text-sm ${tx.type === 'earned' ? 'text-primary' : 'text-text'}`}>
                               {tx.type === 'earned' ? '+' : '-'}{tx.amount} Tokens
                             </span>
                           </div>
@@ -946,13 +945,13 @@ export function AdminPortal() {
                   {inspectTab === 'reviews' && (
                     <div className="space-y-3">
                       {inspectReviews.length === 0 ? (
-                        <p className="text-xs text-muted text-center py-6 font-bold">No reviews submitted for this profile yet.</p>
+                        <p className="text-xs text-muted text-center py-6 font-semibold">No reviews submitted for this profile yet.</p>
                       ) : (
                         inspectReviews.map((rev: any, i: number) => (
                           <div key={rev.id || i} className="p-4 bg-surface-2/60 border border-border rounded-2xl space-y-2">
                             <div className="flex items-center justify-between">
-                              <span className="font-black text-xs text-text">{rev.topic || 'Peer Session'}</span>
-                              <div className="flex items-center text-accent font-black text-xs">
+                              <span className="font-semibold text-xs text-text">{rev.topic || 'Peer Session'}</span>
+                              <div className="flex items-center text-accent font-semibold text-xs">
                                 <span className="material-symbols-outlined text-sm mr-0.5">star</span>
                                 {rev.rating} / 5
                               </div>
@@ -970,20 +969,20 @@ export function AdminPortal() {
                       {/* Status Banner */}
                       <div className={`p-4 rounded-2xl border flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 ${
                         inspectUser.officialIdStatus === 'verified'
-                          ? 'bg-primary/10 border-primary/30 text-primary'
+                          ? 'bg-primary/10 border-primary/20 text-primary'
                           : inspectUser.officialIdStatus === 'rejected'
-                          ? 'bg-red-50 dark:bg-red-950/30 border-red-300 dark:border-red-800 text-red-600 dark:text-red-400'
-                          : 'bg-learning-amber/10 border-accent/30 text-accent'
+                          ? 'bg-danger/10 border-danger/20 text-danger'
+                          : 'bg-accent/10 border-accent/20 text-accent'
                       }`}>
                         <div className="flex items-center gap-3">
                           <span className="material-symbols-outlined text-3xl">
                             {inspectUser.officialIdStatus === 'verified' ? 'verified_user' : inspectUser.officialIdStatus === 'rejected' ? 'cancel' : 'pending'}
                           </span>
                           <div>
-                            <h4 className="font-extrabold text-sm uppercase tracking-wide">
+                            <h4 className="font-bold text-sm uppercase tracking-wide">
                               Verification Status: {inspectUser.officialIdStatus || (inspectUser.officialIdDocument ? 'Verified' : 'Unverified')}
                             </h4>
-                            <p className="text-xs text-muted font-medium">
+                            <p className="text-xs text-muted font-normal">
                               {inspectUser.officialIdStatus === 'verified'
                                 ? 'Teacher has verified credentials and displays an ID Verified badge on marketplace.'
                                 : inspectUser.officialIdStatus === 'rejected'
@@ -1004,7 +1003,7 @@ export function AdminPortal() {
                               setActionMessage(`Teacher ID verified for ${inspectUser.name}!`);
                               setTimeout(() => setActionMessage(''), 4000);
                             }}
-                            className="px-3 py-1.5 bg-primary hover:bg-primary/90 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1"
+                            className="px-3 py-1.5 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-semibold transition-all shadow-sm flex items-center gap-1 min-h-[36px]"
                           >
                             <span className="material-symbols-outlined text-sm">check_circle</span>
                             Approve
@@ -1018,7 +1017,7 @@ export function AdminPortal() {
                               setActionMessage(`Teacher verification rejected for ${inspectUser.name}.`);
                               setTimeout(() => setActionMessage(''), 4000);
                             }}
-                            className="px-3 py-1.5 bg-red-600 hover:bg-red-600/90 text-white rounded-xl text-xs font-bold transition-all shadow-xs flex items-center gap-1"
+                            className="px-3 py-1.5 bg-danger hover:opacity-90 text-white rounded-xl text-xs font-semibold transition-all shadow-sm flex items-center gap-1 min-h-[36px]"
                           >
                             <span className="material-symbols-outlined text-sm">cancel</span>
                             Reject
@@ -1031,11 +1030,11 @@ export function AdminPortal() {
                         {/* ID Document Box */}
                         <div className="bg-surface p-4 rounded-2xl border border-border space-y-3">
                           <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-extrabold uppercase tracking-wider text-text flex items-center gap-1.5">
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-text flex items-center gap-1.5">
                               <span className="material-symbols-outlined text-sm text-primary">badge</span>
                               Official Academic / Gov ID
                             </h4>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-surface-2 uppercase">
+                            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-surface-2 uppercase text-muted">
                               {inspectUser.officialIdType === 'college_id' ? 'College Student ID' :
                                inspectUser.officialIdType === 'faculty_id' ? 'Faculty / Professor ID' :
                                inspectUser.officialIdType === 'govt_id' ? 'Govt Photo ID' :
@@ -1044,7 +1043,7 @@ export function AdminPortal() {
                           </div>
 
                           <div className="text-xs text-muted">
-                            <strong>ID / Roll Number:</strong> <span className="font-mono font-bold text-text">{inspectUser.officialIdNumber || 'Not specified'}</span>
+                            <strong>ID / Roll Number:</strong> <span className="font-mono font-semibold text-text">{inspectUser.officialIdNumber || 'Not specified'}</span>
                           </div>
 
                           {inspectUser.officialIdDocument ? (
@@ -1066,27 +1065,27 @@ export function AdminPortal() {
                         {/* UPI QR Code Box */}
                         <div className="bg-surface p-4 rounded-2xl border border-border space-y-3">
                           <div className="flex items-center justify-between">
-                            <h4 className="text-xs font-extrabold uppercase tracking-wider text-text flex items-center gap-1.5">
+                            <h4 className="text-xs font-bold uppercase tracking-wider text-text flex items-center gap-1.5">
                               <span className="material-symbols-outlined text-sm text-primary">qr_code_2</span>
                               UPI Payment Credentials
                             </h4>
-                            <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-primary/10 text-primary uppercase">
+                            <span className="text-xs font-semibold px-2 py-0.5 rounded bg-primary/10 text-primary uppercase">
                               {inspectUser.upiQrImage ? 'Custom QR Uploaded' : 'Dynamic Generated QR'}
                             </span>
                           </div>
 
-                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-surface-2 rounded-xl border border-border/60">
+                          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-3 bg-surface-2 rounded-xl border border-border">
                             <div className="text-xs text-muted">
-                              <span className="font-bold">UPI ID (VPA):</span>{' '}
-                              <span className="font-mono font-bold text-text">
+                              <span className="font-semibold">UPI ID (VPA):</span>{' '}
+                              <span className="font-mono font-semibold text-text">
                                 {inspectUser.upiId || 'Not Configured'}
                               </span>
                               {inspectUser.vpaVerified ? (
-                                <span className="ml-2 text-[10px] font-bold text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded">
+                                <span className="ml-2 text-xs font-semibold text-primary bg-primary/10 border border-primary/20 px-2 py-0.5 rounded">
                                   Verified
                                 </span>
                               ) : inspectUser.upiId ? (
-                                <span className="ml-2 text-[10px] font-bold text-accent bg-learning-amber/10 border border-accent/25 px-2 py-0.5 rounded">
+                                <span className="ml-2 text-xs font-semibold text-accent bg-accent/10 border border-accent/20 px-2 py-0.5 rounded">
                                   Unverified
                                 </span>
                               ) : null}
@@ -1108,9 +1107,9 @@ export function AdminPortal() {
                                     alert('Failed to update VPA verification status: ' + (err?.message || 'Unknown error'));
                                   }
                                 }}
-                                className={`px-2.5 py-1 text-[11px] font-bold rounded-lg border transition-all shrink-0 ${
+                                className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-all shrink-0 min-h-[36px] ${
                                   inspectUser.vpaVerified
-                                    ? 'bg-red-50 dark:bg-red-950/30 text-red-600 dark:text-red-400 border-red-200 dark:border-red-900 hover:bg-red-100 dark:bg-red-900/40'
+                                    ? 'bg-danger/10 text-danger border-danger/20 hover:bg-danger/20'
                                     : 'bg-primary/10 text-primary border-primary/20 hover:bg-primary/20'
                                 }`}
                               >
@@ -1147,18 +1146,18 @@ export function AdminPortal() {
                 {inspectUser.role !== 'admin' && inspectUser.id !== 'user-admin' ? (
                   <button
                     onClick={() => handleDeleteUser(inspectUser)}
-                    className="px-4 py-2 bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 font-extrabold text-xs rounded-xl flex items-center gap-1.5 transition-all shadow-xs"
+                    className="px-4 py-2 bg-danger/10 border border-danger/20 text-danger font-semibold text-xs rounded-xl flex items-center gap-1.5 transition-all min-h-[36px]"
                   >
                     <span className="material-symbols-outlined text-base">delete</span>
                     Delete User Account
                   </button>
                 ) : (
-                  <span className="text-[11px] font-bold text-accent-text bg-accent-tint border border-accent/25 px-3 py-1 rounded-lg">
+                  <span className="text-xs font-semibold text-accent bg-accent/10 border border-accent/20 px-3 py-1.5 rounded-lg">
                     Protected Master Admin Account
                   </span>
                 )}
               </div>
-              <Button onClick={() => setInspectUser(null)} variant="primary" className="py-2 px-5 font-bold text-xs">
+              <Button onClick={() => setInspectUser(null)} variant="primary" className="py-2 px-5 font-semibold text-xs min-h-[36px]">
                 Close Inspection
               </Button>
             </div>
@@ -1169,46 +1168,46 @@ export function AdminPortal() {
       {/* CUSTOM PROPER INTERFACE: DELETE USER CONFIRMATION MODAL */}
       {userToDelete && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-surface rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-md border border-border space-y-5 animate-in zoom-in-95 duration-200 select-none text-text">
+          <div className="bg-surface rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-lg border border-border space-y-5 animate-in zoom-in-95 duration-200 select-none text-text">
             {/* Header with Danger Icon */}
             <div className="flex items-start gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 text-red-700 dark:text-red-300 flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-danger/10 border border-danger/20 text-danger flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-2xl">delete_forever</span>
               </div>
               <div>
                 <h3 className="text-lg font-bold text-text tracking-tight">Delete User Account</h3>
-                <p className="text-xs text-muted font-medium mt-0.5">This action will permanently delete this account from Mindroot.</p>
+                <p className="text-xs text-muted font-normal mt-0.5">This action will permanently delete this account from Mindroot.</p>
               </div>
             </div>
 
             {/* Target User Info Card */}
-            <div className="bg-surface-2/60 border border-border rounded-2xl p-4 flex items-center gap-3.5">
+            <div className="bg-surface-2 border border-border rounded-xl p-4 flex items-center gap-3.5">
               <img
                 src={userToDelete.avatar || 'https://i.pravatar.cc/150?img=11'}
                 alt={userToDelete.name}
-                className="w-12 h-12 rounded-full object-cover ring-2 ring-outline-variant"
+                className="w-12 h-12 rounded-full object-cover ring-1 ring-border"
               />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2">
-                  <h4 className="text-sm font-bold text-text truncate">{userToDelete.name}</h4>
-                  <span className="px-2 py-0.5 bg-surface-2 text-muted rounded-full text-[10px] font-bold uppercase">
+                  <h4 className="text-sm font-semibold text-text truncate">{userToDelete.name}</h4>
+                  <span className="px-2 py-0.5 bg-surface text-muted border border-border rounded-full text-xs font-semibold uppercase">
                     {userToDelete.role || 'user'}
                   </span>
                 </div>
-                <p className="text-xs text-muted font-medium truncate mt-0.5">{userToDelete.email || `ID: ${userToDelete.id}`}</p>
+                <p className="text-xs text-muted font-normal truncate mt-0.5">{userToDelete.email || `ID: ${userToDelete.id}`}</p>
                 {userToDelete.skillsTaught?.length > 0 && (
-                  <p className="text-[10px] text-primary font-bold truncate mt-0.5">Teaches: {userToDelete.skillsTaught.join(', ')}</p>
+                  <p className="text-xs text-primary font-semibold truncate mt-0.5">Teaches: {userToDelete.skillsTaught.join(', ')}</p>
                 )}
               </div>
             </div>
 
             {/* Warning Callout Box */}
-            <div className="bg-red-50 dark:bg-red-950/30 border border-red-200 dark:border-red-900 rounded-2xl p-3.5 text-xs text-red-700 dark:text-red-300 space-y-1">
+            <div className="bg-danger/10 border border-danger/20 rounded-xl p-3.5 text-xs text-danger space-y-1">
               <div className="flex items-center gap-1.5 font-bold">
                 <span className="material-symbols-outlined text-base">warning</span>
                 <span>Permanent Removal Warning</span>
               </div>
-              <p className="text-[11px] leading-relaxed font-medium">
+              <p className="text-xs leading-relaxed font-normal">
                 All associated tutoring sessions, chat messages, token ledger history, and feedback reviews for <b>{userToDelete.name}</b> will be permanently wiped.
               </p>
             </div>
@@ -1220,7 +1219,7 @@ export function AdminPortal() {
                 variant="secondary"
                 disabled={isDeleting}
                 onClick={() => setUserToDelete(null)}
-                className="font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs"
+                className="font-semibold text-xs px-4 py-2.5 rounded-xl min-h-[40px]"
               >
                 Cancel
               </Button>
@@ -1228,7 +1227,7 @@ export function AdminPortal() {
                 type="button"
                 disabled={isDeleting}
                 onClick={confirmDeleteUser}
-                className="bg-red-600 hover:bg-red-700 active:scale-95 text-white font-extrabold text-xs px-5 py-2.5 rounded-xl shadow-xs flex items-center gap-2 transition-all disabled:opacity-50"
+                className="bg-danger hover:opacity-90 active:scale-95 text-white font-semibold text-xs px-5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition-all disabled:opacity-50 min-h-[40px]"
               >
                 {isDeleting ? (
                   <>
@@ -1250,23 +1249,23 @@ export function AdminPortal() {
       {/* CUSTOM PROPER INTERFACE: DELETE SESSION CONFIRMATION MODAL */}
       {sessionToDelete && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-surface rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-md border border-border space-y-5 animate-in zoom-in-95 duration-200 select-none text-text">
+          <div className="bg-surface rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-lg border border-border space-y-5 animate-in zoom-in-95 duration-200 select-none text-text">
             {/* Header with Session Icon */}
             <div className="flex items-start gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-accent-tint border border-accent/25 text-accent-text flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-accent/10 border border-accent/20 text-accent flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-2xl">event_busy</span>
               </div>
               <div>
                 <h3 className="text-lg font-bold text-text tracking-tight">Delete / Cancel Session</h3>
-                <p className="text-xs text-muted font-medium mt-0.5">Remove this scheduled lecture from the platform ledger.</p>
+                <p className="text-xs text-muted font-normal mt-0.5">Remove this scheduled lecture from the platform ledger.</p>
               </div>
             </div>
 
             {/* Target Session Info Card */}
-            <div className="bg-surface-2/60 border border-border rounded-2xl p-4 space-y-2">
+            <div className="bg-surface-2 border border-border rounded-xl p-4 space-y-2">
               <div className="flex items-center justify-between">
-                <h4 className="text-sm font-bold text-text truncate">{sessionToDelete.title || 'Tutoring Session'}</h4>
-                <span className="px-2 py-0.5 bg-accent-tint text-accent-text rounded-full text-[10px] font-bold uppercase">
+                <h4 className="text-sm font-semibold text-text truncate">{sessionToDelete.title || 'Tutoring Session'}</h4>
+                <span className="px-2 py-0.5 bg-accent/10 text-accent rounded-full text-xs font-semibold uppercase">
                   {sessionToDelete.status || 'confirmed'}
                 </span>
               </div>
@@ -1284,7 +1283,7 @@ export function AdminPortal() {
                 variant="secondary"
                 disabled={isDeleting}
                 onClick={() => setSessionToDelete(null)}
-                className="font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs"
+                className="font-semibold text-xs px-4 py-2.5 rounded-xl min-h-[40px]"
               >
                 Cancel
               </Button>
@@ -1292,7 +1291,7 @@ export function AdminPortal() {
                 type="button"
                 disabled={isDeleting}
                 onClick={confirmDeleteSession}
-                className="bg-red-600 hover:bg-red-700 active:scale-95 text-white font-extrabold text-xs px-5 py-2.5 rounded-xl shadow-xs flex items-center gap-2 transition-all disabled:opacity-50"
+                className="bg-danger hover:opacity-90 active:scale-95 text-white font-semibold text-xs px-5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition-all disabled:opacity-50 min-h-[40px]"
               >
                 {isDeleting ? (
                   <>
@@ -1319,29 +1318,29 @@ export function AdminPortal() {
               e.preventDefault();
               handleSavePassword();
             }}
-            className="bg-surface rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-md border border-border space-y-5 animate-in zoom-in-95 duration-200 select-none text-text"
+            className="bg-surface rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-lg border border-border space-y-5 animate-in zoom-in-95 duration-200 select-none text-text"
           >
             {/* Header with Key Icon */}
             <div className="flex items-start gap-3.5">
-              <div className="w-12 h-12 rounded-2xl bg-accent-tint border border-accent/25 text-accent-text flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-accent/10 border border-accent/20 text-accent flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-2xl">key</span>
               </div>
               <div>
                 <h3 className="text-lg font-bold text-text tracking-tight">Edit User Password</h3>
-                <p className="text-xs text-muted font-medium mt-0.5">
+                <p className="text-xs text-muted font-normal mt-0.5">
                   Update login password for <b>{editingPasswordUser.name}</b>.
                 </p>
               </div>
             </div>
 
             {/* Password Input Form Fields */}
-            <div className="bg-surface-2/60 border border-border rounded-2xl p-4 space-y-3">
-              <div className="text-xs text-muted font-bold flex items-center justify-between">
+            <div className="bg-surface-2 border border-border rounded-xl p-4 space-y-3">
+              <div className="text-xs text-muted font-medium flex items-center justify-between">
                 <span>Target User ID:</span>
                 <span className="text-text font-mono select-all bg-surface px-2 py-0.5 rounded border border-border">{editingPasswordUser.id}</span>
               </div>
               <div>
-                <label className="text-[11px] font-extrabold text-text uppercase tracking-wider block mb-1.5">
+                <label className="text-xs font-semibold text-text uppercase tracking-wider block mb-1.5">
                   New Account Password
                 </label>
                 <input
@@ -1350,7 +1349,7 @@ export function AdminPortal() {
                   value={newPasswordValue}
                   onChange={(e) => setNewPasswordValue(e.target.value)}
                   placeholder="Enter new password..."
-                  className="w-full bg-surface border border-border rounded-xl px-3.5 py-2.5 text-sm font-mono text-text font-bold outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  className="w-full bg-surface border border-border rounded-xl px-3.5 py-2.5 text-sm font-mono text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[40px]"
                 />
               </div>
             </div>
@@ -1362,14 +1361,14 @@ export function AdminPortal() {
                 variant="secondary"
                 disabled={isUpdatingPassword}
                 onClick={() => setEditingPasswordUser(null)}
-                className="font-bold text-xs px-4 py-2.5 rounded-xl shadow-xs"
+                className="font-semibold text-xs px-4 py-2.5 rounded-xl min-h-[40px]"
               >
                 Cancel
               </Button>
               <button
                 type="submit"
                 disabled={isUpdatingPassword || !newPasswordValue.trim()}
-                className="bg-primary hover:bg-primary-hover text-white font-extrabold text-xs px-5 py-2.5 rounded-xl shadow-xs flex items-center gap-2 transition-all disabled:opacity-50 active:scale-95"
+                className="bg-primary hover:bg-primary-hover text-on-primary font-semibold text-xs px-5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition-all disabled:opacity-50 active:scale-95 min-h-[40px]"
               >
                 {isUpdatingPassword ? (
                   <>

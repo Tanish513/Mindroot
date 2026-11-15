@@ -14,20 +14,11 @@ interface NavItem {
   roles?: string[];
 }
 
-const primaryNavItems: NavItem[] = [
-  { path: '/dashboard', icon: 'dashboard', label: 'Home', ariaLabel: 'Dashboard', shortcut: '⌘D' },
-  { path: '/marketplace', icon: 'storefront', label: 'Find Peers', ariaLabel: 'Find Peers & Mentors', shortcut: '⌘M' },
-  { path: '/schedule', icon: 'calendar_today', label: 'Schedule', ariaLabel: 'Schedule', shortcut: '⌘S' },
-  { path: '/live-room', icon: 'video_chat', label: 'Live Room', ariaLabel: 'Live Room', shortcut: '⌘L' },
-  { path: '/messages', icon: 'chat_bubble', label: 'Messages', ariaLabel: 'Messages', shortcut: '⌘E' },
-  { path: '/wallet', icon: 'account_balance_wallet', label: 'Wallet', ariaLabel: 'Payments & Wallet', shortcut: '⌘W' },
-];
-
 const secondaryNavItems: NavItem[] = [
-  { path: '/discussions', icon: 'forum', label: 'Community', ariaLabel: 'Community', shortcut: '⌘U', roles: ['student', 'teacher', 'admin'] },
+  { path: '/discussions', icon: 'forum', label: 'Community', ariaLabel: 'Community', shortcut: '⌘U', roles: ['student', 'admin'] },
   { path: '/notes', icon: 'edit_note', label: 'Notes', ariaLabel: 'Notes', shortcut: '⌘N', roles: ['student', 'teacher', 'admin'] },
-  { path: '/rewards', icon: 'stars', label: 'Rewards Store', ariaLabel: 'Rewards Store', shortcut: '⌘R', roles: ['student', 'teacher', 'admin'] },
-  { path: '/feedback', icon: 'rate_review', label: 'Feedback', ariaLabel: 'Feedback', shortcut: '⌘K', roles: ['student', 'teacher', 'admin'] },
+  { path: '/rewards', icon: 'stars', label: 'Rewards Store', ariaLabel: 'Rewards Store', shortcut: '⌘R', roles: ['student', 'admin'] },
+  { path: '/feedback', icon: 'rate_review', label: 'Feedback', ariaLabel: 'Feedback', shortcut: '⌘K', roles: ['student', 'admin'] },
   { path: '/teacher', icon: 'school', label: 'Teacher Portal', ariaLabel: 'Teacher Portal', shortcut: '⌘T', roles: ['teacher'] },
   { path: '/admin', icon: 'admin_panel_settings', label: 'Admin', ariaLabel: 'Admin', shortcut: '⌘A', roles: ['admin'] },
 ];
@@ -65,11 +56,33 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
     ? role
     : (currentUser?.role === 'teacher' || loginRole === 'teacher' ? 'teacher' : 'student');
 
+  // Role-adaptive primary navigation: teachers get Teacher Portal in slot 2 and Notes in slot 7; students get Find Peers
+  const primaryNavItems: NavItem[] = [
+    { path: '/dashboard', icon: 'dashboard', label: 'Home', ariaLabel: 'Dashboard', shortcut: '⌘D' },
+    activeRole === 'teacher'
+      ? { path: '/teacher', icon: 'school', label: 'Teacher Portal', ariaLabel: 'Teacher Portal & Mentoring Hub', shortcut: '⌘T' }
+      : { path: '/marketplace', icon: 'storefront', label: 'Find Peers', ariaLabel: 'Find Peers & Mentors', shortcut: '⌘M' },
+    { path: '/schedule', icon: 'calendar_today', label: 'Schedule', ariaLabel: 'Schedule', shortcut: '⌘S' },
+    { path: '/live-room', icon: 'video_chat', label: 'Live Room', ariaLabel: 'Live Room', shortcut: '⌘L' },
+    { path: '/messages', icon: 'chat_bubble', label: 'Messages', ariaLabel: 'Messages', shortcut: '⌘E' },
+    { path: '/wallet', icon: 'account_balance_wallet', label: 'Wallet', ariaLabel: 'Payments & Wallet', shortcut: '⌘W' },
+    ...(activeRole === 'teacher'
+      ? [{ path: '/notes', icon: 'edit_note', label: 'Notes', ariaLabel: 'Notes', shortcut: '⌘N' }]
+      : []),
+  ];
+
   // Filter secondary items based on role
   const filteredSecondaryItems = secondaryNavItems.filter(item => {
     if (!item.roles) return true;
     if (item.path === '/teacher') {
-      return activeRole === 'teacher' || (canSwitchRole && pendingCount > 0);
+      // If already shown in primary navigation, do not duplicate in "More"
+      if (activeRole === 'teacher') return false;
+      // In student mode, dual-role users can access Teacher Portal from "More"
+      return canSwitchRole;
+    }
+    if (item.path === '/notes') {
+      // For teachers, Notes is directly in primary navigation; do not duplicate in "More"
+      if (activeRole === 'teacher') return false;
     }
     if (item.path === '/admin') {
       return currentUser?.role === 'admin';
@@ -247,6 +260,9 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
         {primaryNavItems.map((item) => {
           const isActive = location.pathname === item.path || 
             (location.pathname === '/' && item.path === '/dashboard') ||
+            (item.path === '/teacher' && (location.pathname === '/teacher' || location.pathname.startsWith('/teacher/'))) ||
+            (item.path === '/marketplace' && (location.pathname === '/marketplace' || location.pathname === '/match-finder')) ||
+            (item.path === '/notes' && (location.pathname === '/notes' || location.pathname.startsWith('/notes/'))) ||
             (item.path === '/live-room' && (location.pathname.startsWith('/live') || location.pathname.startsWith('/room') || location.pathname.startsWith('/classroom')));
           return (
             <Link
@@ -284,6 +300,13 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
                   <span className="absolute top-2.5 right-2.5 flex h-2.5 w-2.5" title="Live lecture joinable now">
                     <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary ring-2 ring-sidebar-bg"></span>
+                  </span>
+                )}
+
+                {/* Pending approvals badge on Teacher Portal icon when collapsed */}
+                {item.path === '/teacher' && pendingCount > 0 && (
+                  <span className="absolute top-2.5 right-2 flex h-2.5 w-2.5" title={`${pendingCount} pending approvals`}>
+                    <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-amber-500 ring-2 ring-sidebar-bg"></span>
                   </span>
                 )}
               </div>
@@ -325,6 +348,11 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
                       LIVE
                     </span>
                   )}
+                  {item.path === '/teacher' && pendingCount > 0 && (
+                    <span className="px-1.5 py-0.2 rounded-full text-xs font-black bg-amber-500 text-white shrink-0">
+                      {pendingCount}
+                    </span>
+                  )}
                 </div>
                 <span
                   className={clsx(
@@ -339,141 +367,143 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
           );
         })}
 
-        {/* 7th Item: More (with Collapsible Sub-Items & Flyout) */}
-        <div className="relative">
-          <button
-            type="button"
-            onClick={() => {
-              if (isCollapsed) {
-                setFlyoutOpen(prev => !prev);
-              } else {
-                setMoreExpanded(prev => !prev);
-              }
-            }}
-            aria-label="More navigation items"
-            aria-expanded={isCollapsed ? flyoutOpen : moreExpanded}
-            className={clsx(
-              "group relative flex items-center h-11 w-full rounded-xl font-semibold text-xs transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar-bg",
-              isSecondaryActive 
-                ? "bg-primary-tint/70 text-primary-text font-bold" 
-                : "text-sidebar-icon [@media(hover:hover)]:hover:bg-nav-hover [@media(hover:hover)]:hover:text-text focus-visible:bg-nav-hover focus-visible:text-text"
-            )}
-          >
-            <div className="w-11 h-11 flex items-center justify-center shrink-0">
-              <div className={clsx(
-                "w-8 h-8 rounded-lg flex items-center justify-center transition-colors duration-150",
-                isSecondaryActive ? "bg-sidebar-active-icon-bg shadow-xs" : ""
-              )}>
-                <span
-                  className={clsx(
-                    "material-symbols-outlined text-xl transition-colors duration-150",
-                    isSecondaryActive ? "text-primary-text" : "text-sidebar-icon [@media(hover:hover)]:group-hover:text-primary-text group-focus-visible:text-primary-text"
-                  )}
-                >
-                  more_horiz
+        {/* Secondary Items: More (with Collapsible Sub-Items & Flyout) - rendered only if secondary items exist */}
+        {filteredSecondaryItems.length > 0 && (
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => {
+                if (isCollapsed) {
+                  setFlyoutOpen(prev => !prev);
+                } else {
+                  setMoreExpanded(prev => !prev);
+                }
+              }}
+              aria-label="More navigation items"
+              aria-expanded={isCollapsed ? flyoutOpen : moreExpanded}
+              className={clsx(
+                "group relative flex items-center h-11 w-full rounded-xl font-semibold text-xs transition-colors duration-150 cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar-bg",
+                isSecondaryActive 
+                  ? "bg-primary-tint/70 text-primary-text font-bold" 
+                  : "text-sidebar-icon [@media(hover:hover)]:hover:bg-nav-hover [@media(hover:hover)]:hover:text-text focus-visible:bg-nav-hover focus-visible:text-text"
+              )}
+            >
+              <div className="w-11 h-11 flex items-center justify-center shrink-0">
+                <div className={clsx(
+                  "w-8 h-8 rounded-lg flex items-center justify-center transition-colors duration-150",
+                  isSecondaryActive ? "bg-sidebar-active-icon-bg shadow-xs" : ""
+                )}>
+                  <span
+                    className={clsx(
+                      "material-symbols-outlined text-xl transition-colors duration-150",
+                      isSecondaryActive ? "text-primary-text" : "text-sidebar-icon [@media(hover:hover)]:group-hover:text-primary-text group-focus-visible:text-primary-text"
+                    )}
+                  >
+                    more_horiz
+                  </span>
+                </div>
+              </div>
+
+              {/* Collapsed Tooltip */}
+              <div 
+                role="tooltip" 
+                className={clsx(
+                  "pointer-events-none absolute left-full ml-2.5 z-50 items-center px-2.5 py-1 text-xs font-semibold text-text bg-surface rounded-lg shadow border border-border whitespace-nowrap transition-opacity duration-150",
+                  isCollapsed && !flyoutOpen ? "hidden group-hover:flex group-focus-visible:flex" : "hidden"
+                )}
+              >
+                <span>More ({filteredSecondaryItems.length} items)</span>
+              </div>
+
+              {/* Expanded Label & Expand Icon */}
+              <div
+                className={clsx(
+                  "flex-1 flex items-center justify-between min-w-0 pr-3 pl-1 transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)] overflow-hidden whitespace-nowrap",
+                  isCollapsed ? "max-w-0 opacity-0 -translate-x-2 pointer-events-none" : "max-w-[180px] opacity-100 translate-x-0"
+                )}
+              >
+                <span className={clsx(
+                  "truncate transition-colors duration-150",
+                  isSecondaryActive ? "text-primary-text" : "text-sidebar-icon [@media(hover:hover)]:group-hover:text-text group-focus-visible:text-text"
+                )}>
+                  More
+                </span>
+                <span className="material-symbols-outlined text-base text-muted transition-transform duration-200">
+                  {moreExpanded ? 'expand_less' : 'expand_more'}
                 </span>
               </div>
-            </div>
+            </button>
 
-            {/* Collapsed Tooltip */}
-            <div 
-              role="tooltip" 
-              className={clsx(
-                "pointer-events-none absolute left-full ml-2.5 z-50 items-center px-2.5 py-1 text-xs font-semibold text-text bg-surface rounded-lg shadow border border-border whitespace-nowrap transition-opacity duration-150",
-                isCollapsed && !flyoutOpen ? "hidden group-hover:flex group-focus-visible:flex" : "hidden"
-              )}
-            >
-              <span>More ({filteredSecondaryItems.length} items)</span>
-            </div>
-
-            {/* Expanded Label & Expand Icon */}
-            <div
-              className={clsx(
-                "flex-1 flex items-center justify-between min-w-0 pr-3 pl-1 transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)] overflow-hidden whitespace-nowrap",
-                isCollapsed ? "max-w-0 opacity-0 -translate-x-2 pointer-events-none" : "max-w-[180px] opacity-100 translate-x-0"
-              )}
-            >
-              <span className={clsx(
-                "truncate transition-colors duration-150",
-                isSecondaryActive ? "text-primary-text" : "text-sidebar-icon [@media(hover:hover)]:group-hover:text-text group-focus-visible:text-text"
-              )}>
-                More
-              </span>
-              <span className="material-symbols-outlined text-base text-muted transition-transform duration-200">
-                {moreExpanded ? 'expand_less' : 'expand_more'}
-              </span>
-            </div>
-          </button>
-
-          {/* Expanded Inline Sub-Items Accordion */}
-          {!isCollapsed && moreExpanded && (
-            <div className="pl-4 pr-1 py-1 space-y-0.5 border-l border-sidebar-border ml-5 mt-0.5 animate-in fade-in duration-150">
-              {filteredSecondaryItems.map((item) => {
-                const isSubActive = location.pathname === item.path;
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    onClick={handleNavClick}
-                    aria-label={item.ariaLabel}
-                    className={clsx(
-                      "flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors",
-                      isSubActive 
-                        ? "bg-primary-tint text-primary-text font-bold" 
-                        : "text-sidebar-icon hover:bg-nav-hover hover:text-text"
-                    )}
-                  >
-                    <div className="flex items-center gap-2 truncate">
-                      <span className="material-symbols-outlined text-base shrink-0">{item.icon}</span>
-                      <span className="truncate">{item.label}</span>
-                    </div>
-                    {item.path === '/teacher' && pendingCount > 0 && (
-                      <span className="px-1.5 py-0.2 rounded-full text-xs font-black bg-amber-500 text-white shrink-0">
-                        {pendingCount}
-                      </span>
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-
-          {/* Collapsed Mode Flyout Popover */}
-          {isCollapsed && flyoutOpen && (
-            <div className="absolute left-full ml-2.5 top-0 w-48 bg-surface border border-border rounded-xl shadow-lg z-50 p-1.5 space-y-0.5 animate-in fade-in zoom-in-95 duration-150">
-              <div className="px-2 py-1 text-xs font-bold text-muted uppercase tracking-wider border-b border-border mb-1">
-                More Features
+            {/* Expanded Inline Sub-Items Accordion */}
+            {!isCollapsed && moreExpanded && (
+              <div className="pl-4 pr-1 py-1 space-y-0.5 border-l border-sidebar-border ml-5 mt-0.5 animate-in fade-in duration-150">
+                {filteredSecondaryItems.map((item) => {
+                  const isSubActive = location.pathname === item.path;
+                  return (
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      onClick={handleNavClick}
+                      aria-label={item.ariaLabel}
+                      className={clsx(
+                        "flex items-center justify-between px-2.5 py-1.5 rounded-lg text-xs font-medium transition-colors",
+                        isSubActive 
+                          ? "bg-primary-tint text-primary-text font-bold" 
+                          : "text-sidebar-icon hover:bg-nav-hover hover:text-text"
+                      )}
+                    >
+                      <div className="flex items-center gap-2 truncate">
+                        <span className="material-symbols-outlined text-base shrink-0">{item.icon}</span>
+                        <span className="truncate">{item.label}</span>
+                      </div>
+                      {item.path === '/teacher' && pendingCount > 0 && (
+                        <span className="px-1.5 py-0.2 rounded-full text-xs font-black bg-amber-500 text-white shrink-0">
+                          {pendingCount}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
               </div>
-              {filteredSecondaryItems.map((item) => {
-                const isSubActive = location.pathname === item.path;
-                return (
-                  <Link
-                    key={item.path}
-                    to={item.path}
-                    onClick={handleNavClick}
-                    aria-label={item.ariaLabel}
-                    className={clsx(
-                      "flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition-colors",
-                      isSubActive 
-                        ? "bg-primary-tint text-primary-text font-bold" 
-                        : "text-text hover:bg-surface-2"
-                    )}
-                  >
-                    <div className="flex items-center gap-2 truncate">
-                      <span className="material-symbols-outlined text-base shrink-0">{item.icon}</span>
-                      <span className="truncate">{item.label}</span>
-                    </div>
-                    {item.path === '/teacher' && pendingCount > 0 && (
-                      <span className="px-1.5 py-0.2 rounded-full text-xs font-black bg-amber-500 text-white shrink-0">
-                        {pendingCount}
-                      </span>
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
-          )}
-        </div>
+            )}
+
+            {/* Collapsed Mode Flyout Popover */}
+            {isCollapsed && flyoutOpen && (
+              <div className="absolute left-full ml-2.5 top-0 w-48 bg-surface border border-border rounded-xl shadow-lg z-50 p-1.5 space-y-0.5 animate-in fade-in zoom-in-95 duration-150">
+                <div className="px-2 py-1 text-xs font-bold text-muted uppercase tracking-wider border-b border-border mb-1">
+                  More Features
+                </div>
+                {filteredSecondaryItems.map((item) => {
+                  const isSubActive = location.pathname === item.path;
+                  return (
+                    <Link
+                      key={item.path}
+                      to={item.path}
+                      onClick={handleNavClick}
+                      aria-label={item.ariaLabel}
+                      className={clsx(
+                        "flex items-center justify-between px-2.5 py-2 rounded-lg text-xs font-medium transition-colors",
+                        isSubActive 
+                          ? "bg-primary-tint text-primary-text font-bold" 
+                          : "text-text hover:bg-surface-2"
+                      )}
+                    >
+                      <div className="flex items-center gap-2 truncate">
+                        <span className="material-symbols-outlined text-base shrink-0">{item.icon}</span>
+                        <span className="truncate">{item.label}</span>
+                      </div>
+                      {item.path === '/teacher' && pendingCount > 0 && (
+                        <span className="px-1.5 py-0.2 rounded-full text-xs font-black bg-amber-500 text-white shrink-0">
+                          {pendingCount}
+                        </span>
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        )}
       </nav>
 
       {/* User Info & Footer Controls */}

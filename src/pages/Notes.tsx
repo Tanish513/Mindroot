@@ -122,7 +122,7 @@ export function Notes() {
     const firstDay = new Date(year, month, 1);
     const lastDay = new Date(year, month + 1, 0);
 
-    const startingDayOfWeek = (firstDay.getDay() + 6) % 7; // Monday = 0
+    const startingDayOfWeek = (firstDay.getDay() + 6) % 7;
     const totalDays = lastDay.getDate();
 
     const days: Array<{
@@ -209,7 +209,7 @@ export function Notes() {
       filtered = filtered.filter(n => {
         const titleMatch = (n.title || '').toLowerCase().includes(q);
         const contentMatch = (n.content || '').toLowerCase().includes(q);
-        const tagMatch = Array.isArray(n.tags) && n.tags.some((t: string) => t.toLowerCase().includes(q));
+        const tagMatch = Array.isArray(n.tags) && n.tags.some((t: string) => t.toLowerCase() === q);
         return titleMatch || contentMatch || tagMatch;
       });
     }
@@ -218,7 +218,6 @@ export function Notes() {
 
     const sliced = filtered.slice(0, timelineVisibleCount);
 
-    // Group by week label
     const groups: { [weekLabel: string]: any[] } = {};
     sliced.forEach(n => {
       const d = n.date ? new Date(n.date + 'T00:00:00') : new Date();
@@ -336,7 +335,7 @@ export function Notes() {
   };
 
   return (
-    <div className="max-w-container_max mx-auto space-y-6 select-none pb-12">
+    <div className="max-w-6xl mx-auto space-y-6 select-none pb-12">
       {/* Page Header with Tabs */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border pb-4">
         <div>
@@ -344,7 +343,7 @@ export function Notes() {
             <span className="material-symbols-outlined text-primary text-2xl">edit_note</span>
             <h1 className="text-xl sm:text-2xl font-bold text-text tracking-tight">Notes & Learning Journal</h1>
           </div>
-          <p className="text-xs sm:text-sm text-muted font-medium mt-0.5">
+          <p className="text-xs sm:text-sm text-muted font-normal mt-0.5">
             Capture freeform notes, share lecture notes with students, and maintain your daily journal.
           </p>
         </div>
@@ -354,9 +353,9 @@ export function Notes() {
           <div className="flex items-center p-1 bg-surface-2 rounded-xl border border-border">
             <button
               onClick={() => switchTab('all')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer min-h-[36px] ${
                 activeTab === 'all'
-                  ? 'bg-primary text-on-primary shadow-xs'
+                  ? 'bg-surface text-text shadow-sm'
                   : 'text-muted hover:text-text'
               }`}
             >
@@ -364,9 +363,9 @@ export function Notes() {
             </button>
             <button
               onClick={() => switchTab('daily')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all cursor-pointer flex items-center gap-1.5 ${
+              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 min-h-[36px] ${
                 activeTab === 'daily'
-                  ? 'bg-primary text-on-primary shadow-xs'
+                  ? 'bg-surface text-text shadow-sm'
                   : 'text-muted hover:text-text'
               }`}
             >
@@ -380,7 +379,7 @@ export function Notes() {
           {/* Export button dropdown */}
           <div className="relative group">
             <button
-              className="px-3 py-1.5 text-xs font-bold rounded-xl border border-border bg-surface text-text hover:bg-surface-2 flex items-center gap-1 cursor-pointer shadow-xs"
+              className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-border bg-surface text-text hover:bg-surface-2 flex items-center gap-1 cursor-pointer shadow-sm min-h-[36px]"
               title="Export daily notes"
             >
               <span className="material-symbols-outlined text-sm">download</span>
@@ -409,7 +408,7 @@ export function Notes() {
           {activeTab === 'all' && (
             <button
               onClick={handleCreateNewNote}
-              className="px-4 py-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold transition-all shadow flex items-center gap-1.5 cursor-pointer shrink-0"
+              className="px-4 py-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-semibold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0 min-h-[36px]"
             >
               <span className="material-symbols-outlined text-base">add</span>
               <span>New Note</span>
@@ -431,7 +430,7 @@ export function Notes() {
                 value={searchQuery}
                 onChange={e => setSearchQuery(e.target.value)}
                 placeholder="Search notes by title, text, or tags..."
-                className="w-full bg-surface border border-border rounded-xl pl-9 pr-8 py-2 text-xs text-text placeholder:text-muted focus:border-primary focus:outline-hidden"
+                className="w-full bg-surface border border-border rounded-xl pl-9 pr-8 py-2 text-xs text-text placeholder:text-muted focus:border-primary focus:outline-hidden min-h-[40px]"
               />
               {searchQuery && (
                 <button
@@ -454,9 +453,9 @@ export function Notes() {
                 <button
                   key={f.id}
                   onClick={() => setActiveFilter(f.id as any)}
-                  className={`px-3 py-1.5 rounded-full font-bold transition-all cursor-pointer ${
+                  className={`px-3 py-1.5 rounded-full font-semibold transition-all cursor-pointer min-h-[36px] ${
                     activeFilter === f.id
-                      ? 'bg-primary text-on-primary shadow-xs'
+                      ? 'bg-primary text-on-primary shadow-sm'
                       : 'bg-surface-2 text-muted hover:text-text border border-border'
                   }`}
                 >
@@ -469,7 +468,7 @@ export function Notes() {
                 <select
                   value={selectedTag}
                   onChange={e => setSelectedTag(e.target.value)}
-                  className="bg-surface text-text border border-border rounded-full px-3 py-1.5 text-xs font-semibold focus:border-primary focus:outline-hidden cursor-pointer"
+                  className="bg-surface text-text border border-border rounded-full px-3 py-1.5 text-xs font-semibold focus:border-primary focus:outline-hidden cursor-pointer min-h-[36px]"
                 >
                   <option value="">All Tags</option>
                   {availableTags.map((t, idx) => (
@@ -509,7 +508,7 @@ export function Notes() {
                   <div
                     key={note.id}
                     onClick={() => handleOpenNote(note)}
-                    className="bg-surface border border-border rounded-2xl p-4 shadow hover:border-primary/50 transition-all cursor-pointer flex flex-col justify-between gap-3 group focus-visible:ring-2 focus-visible:ring-primary"
+                    className="bg-surface border border-border rounded-2xl p-4 shadow-sm hover:border-primary/50 transition-all cursor-pointer flex flex-col justify-between gap-3 group focus-visible:ring-2 focus-visible:ring-primary"
                     tabIndex={0}
                     onKeyDown={e => {
                       if (e.key === 'Enter' || e.key === ' ') {
@@ -523,52 +522,52 @@ export function Notes() {
                       <div className="flex items-center justify-between gap-2 mb-2">
                         <div className="flex items-center gap-1.5 flex-wrap">
                           {note.type === 'daily' && (
-                            <span className="px-2 py-0.5 rounded-full bg-primary-tint text-primary-text font-bold text-[10px]">
+                            <span className="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-semibold text-xs border border-primary/20">
                               Daily • {note.date}
                             </span>
                           )}
                           {note.sessionTitle && (
-                            <span className="px-2 py-0.5 rounded-full bg-surface-2 text-text font-bold text-[10px] border border-border truncate max-w-[150px]">
+                            <span className="px-2 py-0.5 rounded-full bg-surface-2 text-text font-semibold text-xs border border-border truncate max-w-[150px]">
                               📅 {note.sessionTitle}
                             </span>
                           )}
                           {isShared && (
-                            <span className="px-2 py-0.5 rounded-full bg-accent-tint text-accent-text font-bold text-[10px] flex items-center gap-1">
+                            <span className="px-2 py-0.5 rounded-full bg-accent/10 text-accent font-semibold text-xs border border-accent/20 flex items-center gap-1">
                               <span className="material-symbols-outlined text-xs">share</span>
                               <span>{isAuthor ? 'Shared' : 'Shared by Mentor'}</span>
                             </span>
                           )}
                         </div>
-                        <span className="text-[10px] text-muted whitespace-nowrap">{updatedStr}</span>
+                        <span className="text-xs text-muted whitespace-nowrap">{updatedStr}</span>
                       </div>
 
                       {/* Card Title */}
-                      <h3 className="text-sm font-bold text-text group-hover:text-primary transition-colors line-clamp-1">
+                      <h3 className="text-sm font-semibold text-text group-hover:text-primary transition-colors line-clamp-1">
                         {note.title || 'Untitled Note'}
                       </h3>
 
                       {/* 2-3 Line Plain Text Preview */}
-                      <p className="text-xs text-muted line-clamp-3 mt-1.5 leading-relaxed">
+                      <p className="text-xs text-muted font-normal line-clamp-3 mt-1.5 leading-relaxed">
                         {getPlainTextPreview(note.content)}
                       </p>
                     </div>
 
                     {/* Card Footer: Tags & Attachment Indicator */}
-                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-border/60">
+                    <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
                       <div className="flex items-center gap-1 flex-wrap overflow-hidden max-h-6">
                         {Array.isArray(note.tags) && note.tags.slice(0, 3).map((tag: string, i: number) => (
-                          <span key={i} className="px-2 py-0.5 rounded-full bg-primary-tint text-primary-text font-semibold text-[10px]">
+                          <span key={i} className="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium text-xs">
                             #{tag}
                           </span>
                         ))}
                         {Array.isArray(note.tags) && note.tags.length > 3 && (
-                          <span className="text-[10px] text-muted font-bold">+{note.tags.length - 3}</span>
+                          <span className="text-xs text-muted font-medium">+{note.tags.length - 3}</span>
                         )}
                       </div>
 
                       <div className="flex items-center gap-2 shrink-0 text-muted">
                         {attachCount > 0 && (
-                          <span className="flex items-center gap-0.5 text-[11px] font-bold" title={`${attachCount} attachment(s)`}>
+                          <span className="flex items-center gap-0.5 text-xs font-semibold" title={`${attachCount} attachment(s)`}>
                             <span className="material-symbols-outlined text-sm">attach_file</span>
                             <span>{attachCount}</span>
                           </span>
@@ -587,10 +586,10 @@ export function Notes() {
       {activeTab === 'daily' && (
         <div className="space-y-6">
           {/* Daily Header: Date, Prompt Chips, View Toggle */}
-          <div className="bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow space-y-4">
+          <div className="bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
               <div>
-                <span className="text-xs font-bold text-primary uppercase tracking-wider">Learning Journal</span>
+                <span className="text-xs font-semibold text-primary uppercase tracking-wider">Learning Journal</span>
                 <h2 className="text-lg sm:text-xl font-bold text-text">
                   Daily Note • {selectedDailyDate === todayStr ? `Today (${todayStr})` : selectedDailyDate}
                 </h2>
@@ -600,8 +599,8 @@ export function Notes() {
               <div className="flex items-center gap-1 bg-surface-2 p-1 rounded-xl border border-border">
                 <button
                   onClick={() => setDailyViewMode('calendar')}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-all ${
-                    dailyViewMode === 'calendar' ? 'bg-primary text-on-primary shadow-xs' : 'text-muted hover:text-text'
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition-all min-h-[36px] ${
+                    dailyViewMode === 'calendar' ? 'bg-surface text-text shadow-sm' : 'text-muted hover:text-text'
                   }`}
                 >
                   <span className="material-symbols-outlined text-sm">calendar_month</span>
@@ -609,8 +608,8 @@ export function Notes() {
                 </button>
                 <button
                   onClick={() => setDailyViewMode('timeline')}
-                  className={`px-3 py-1 rounded-lg text-xs font-bold flex items-center gap-1 cursor-pointer transition-all ${
-                    dailyViewMode === 'timeline' ? 'bg-primary text-on-primary shadow-xs' : 'text-muted hover:text-text'
+                  className={`px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 cursor-pointer transition-all min-h-[36px] ${
+                    dailyViewMode === 'timeline' ? 'bg-surface text-text shadow-sm' : 'text-muted hover:text-text'
                   }`}
                 >
                   <span className="material-symbols-outlined text-sm">view_timeline</span>
@@ -619,7 +618,7 @@ export function Notes() {
               </div>
             </div>
 
-            {/* Quick-Prompt Chips: What I learned today, What I'm stuck on, Plan for tomorrow */}
+            {/* Quick-Prompt Chips */}
             <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border">
               <span className="text-xs font-semibold text-muted">Quick Prompts:</span>
               {[
@@ -630,7 +629,7 @@ export function Notes() {
                 <button
                   key={idx}
                   onClick={() => dailyEditorRef.current?.insertHeading(promptText)}
-                  className="px-3 py-1 rounded-full text-xs font-semibold bg-surface-2 border border-border text-text hover:bg-primary-tint hover:text-primary-text transition-colors cursor-pointer flex items-center gap-1"
+                  className="px-3 py-1 rounded-full text-xs font-medium bg-surface-2 border border-border text-text hover:bg-primary/10 hover:text-primary transition-colors cursor-pointer flex items-center gap-1 min-h-[32px]"
                 >
                   <span className="material-symbols-outlined text-sm text-primary">add_circle</span>
                   <span>{promptText}</span>
@@ -643,10 +642,10 @@ export function Notes() {
           {dailyViewMode === 'calendar' ? (
             <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
               {/* Left Column: Interactive Month Calendar */}
-              <div className="lg:col-span-5 bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow space-y-4">
+              <div className="lg:col-span-5 bg-surface border border-border rounded-2xl p-4 sm:p-5 shadow-sm space-y-4">
                 {/* Month Navigation */}
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-bold text-text">
+                  <h3 className="text-sm font-semibold text-text">
                     {calendarMonth.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
                   </h3>
                   <div className="flex items-center gap-1">
@@ -664,7 +663,7 @@ export function Notes() {
                     </button>
                     <button
                       onClick={() => setCalendarMonth(new Date())}
-                      className="px-2 py-0.5 text-[11px] font-bold text-primary hover:bg-primary-tint rounded-lg cursor-pointer"
+                      className="px-2 py-0.5 text-xs font-semibold text-primary hover:bg-primary/10 rounded-lg cursor-pointer"
                     >
                       Today
                     </button>
@@ -684,7 +683,7 @@ export function Notes() {
                 </div>
 
                 {/* Day of Week Headers */}
-                <div className="grid grid-cols-7 gap-1 text-center text-[11px] font-bold text-muted">
+                <div className="grid grid-cols-7 gap-1 text-center text-xs font-semibold text-muted">
                   {['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa', 'Su'].map((d, i) => (
                     <div key={i} className="py-1">{d}</div>
                   ))}
@@ -703,14 +702,13 @@ export function Notes() {
                           isDisabled
                             ? 'opacity-30 cursor-not-allowed text-muted'
                             : item.isSelected
-                              ? 'bg-primary-tint text-primary-text font-bold shadow-xs'
+                              ? 'bg-primary/10 text-primary font-bold shadow-sm border border-primary/30'
                               : item.isCurrentMonth
                                 ? 'text-text hover:bg-surface-2'
                                 : 'text-muted/60 hover:bg-surface-2'
                         } ${item.isToday ? 'ring-2 ring-accent' : ''}`}
                       >
                         <span>{item.dayNumber}</span>
-                        {/* Dot on days with notes */}
                         {item.hasNote && (
                           <span className="w-1.5 h-1.5 rounded-full bg-primary absolute bottom-1" />
                         )}
@@ -720,7 +718,7 @@ export function Notes() {
                 </div>
 
                 {/* Legend */}
-                <div className="flex items-center justify-between text-[11px] text-muted pt-2 border-t border-border">
+                <div className="flex items-center justify-between text-xs text-muted pt-2 border-t border-border">
                   <div className="flex items-center gap-1.5">
                     <span className="w-2 h-2 rounded-full bg-primary" />
                     <span>Has note</span>
@@ -734,12 +732,12 @@ export function Notes() {
                 {/* This Week Notes Section */}
                 <div className="pt-3 border-t border-border space-y-2">
                   <div className="flex items-center justify-between">
-                    <h4 className="text-xs font-bold text-text">This Week ({thisWeekNotes.length} notes)</h4>
+                    <h4 className="text-xs font-semibold text-text">This Week ({thisWeekNotes.length} notes)</h4>
                     <div className="flex items-center gap-1">
                       <button
                         onClick={handleCopyThisWeekMarkdown}
                         disabled={thisWeekNotes.length === 0}
-                        className="px-2 py-0.5 text-[10px] font-bold rounded bg-surface-2 text-text hover:bg-primary-tint hover:text-primary-text cursor-pointer disabled:opacity-40"
+                        className="px-2 py-0.5 text-xs font-medium rounded bg-surface-2 text-text hover:bg-primary/10 hover:text-primary cursor-pointer disabled:opacity-40"
                         title="Copy as Markdown"
                       >
                         Copy .MD
@@ -747,7 +745,7 @@ export function Notes() {
                       <button
                         onClick={handleDownloadThisWeekMarkdown}
                         disabled={thisWeekNotes.length === 0}
-                        className="px-2 py-0.5 text-[10px] font-bold rounded bg-surface-2 text-text hover:bg-primary-tint hover:text-primary-text cursor-pointer disabled:opacity-40"
+                        className="px-2 py-0.5 text-xs font-medium rounded bg-surface-2 text-text hover:bg-primary/10 hover:text-primary cursor-pointer disabled:opacity-40"
                         title="Download .md"
                       >
                         Download .md
@@ -755,7 +753,7 @@ export function Notes() {
                     </div>
                   </div>
                   {thisWeekNotes.length === 0 ? (
-                    <p className="text-[11px] text-muted">No notes recorded yet this week.</p>
+                    <p className="text-xs text-muted">No notes recorded yet this week.</p>
                   ) : (
                     <div className="space-y-1">
                       {thisWeekNotes.map(n => (
@@ -763,11 +761,11 @@ export function Notes() {
                           key={n.id}
                           onClick={() => setSelectedDailyDate(n.date)}
                           className={`px-2.5 py-1.5 rounded-lg text-xs flex items-center justify-between cursor-pointer ${
-                            selectedDailyDate === n.date ? 'bg-primary-tint text-primary-text font-bold' : 'hover:bg-surface-2 text-text'
+                            selectedDailyDate === n.date ? 'bg-primary/10 text-primary font-semibold' : 'hover:bg-surface-2 text-text'
                           }`}
                         >
                           <span className="truncate">{n.title || 'Daily Note'}</span>
-                          <span className="text-[10px] text-muted shrink-0 ml-2">{n.date}</span>
+                          <span className="text-xs text-muted shrink-0 ml-2">{n.date}</span>
                         </div>
                       ))}
                     </div>
@@ -776,7 +774,7 @@ export function Notes() {
               </div>
 
               {/* Right Column: Shared Editor for selected day */}
-              <div className="lg:col-span-7 bg-surface border border-border rounded-2xl shadow overflow-hidden flex flex-col min-h-[500px]">
+              <div className="lg:col-span-7 bg-surface border border-border rounded-2xl shadow-sm overflow-hidden flex flex-col min-h-[500px]">
                 <NoteEditor
                   ref={dailyEditorRef}
                   key={`daily-${selectedDailyDate}`}
@@ -794,7 +792,7 @@ export function Notes() {
           ) : (
             /* Timeline View */
             <div className="space-y-4">
-              {/* Filters for Timeline: Date range, tag */}
+              {/* Filters for Timeline */}
               <div className="flex flex-wrap items-center gap-3 p-3 bg-surface border border-border rounded-2xl text-xs">
                 <span className="material-symbols-outlined text-muted text-base">filter_list</span>
                 <div className="flex items-center gap-1.5">
@@ -818,7 +816,7 @@ export function Notes() {
                 {(dateRangeFrom || dateRangeTo) && (
                   <button
                     onClick={() => { setDateRangeFrom(''); setDateRangeTo(''); }}
-                    className="text-primary font-bold hover:underline cursor-pointer ml-auto"
+                    className="text-primary font-semibold hover:underline cursor-pointer ml-auto"
                   >
                     Clear Dates
                   </button>
@@ -826,30 +824,23 @@ export function Notes() {
               </div>
 
               {Object.keys(timelineGroupedByWeek.groups).length === 0 ? (
-                <div className="border border-dashed border-border rounded-2xl p-12 text-center bg-surface space-y-3">
-                  <div className="w-12 h-12 rounded-2xl bg-surface-2 text-primary flex items-center justify-center mx-auto">
-                    <span className="material-symbols-outlined text-2xl">history_edu</span>
-                  </div>
-                  <h3 className="text-sm font-bold text-text">No daily notes in this period</h3>
-                  <p className="text-xs text-muted max-w-sm mx-auto">
-                    Start your learning journal. Write your first note for today.
-                  </p>
-                  <button
-                    onClick={() => {
-                      setSelectedDailyDate(todayStr);
-                      setDailyViewMode('calendar');
-                    }}
-                    className="px-4 py-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold transition-all cursor-pointer shadow"
-                  >
-                    Write today's note
-                  </button>
-                </div>
+                <EmptyState
+                  compact
+                  icon="history_edu"
+                  title="No daily notes in this period"
+                  description="Start your learning journal. Write your first note for today."
+                  actionLabel="Write today's note"
+                  onAction={() => {
+                    setSelectedDailyDate(todayStr);
+                    setDailyViewMode('calendar');
+                  }}
+                />
               ) : (
                 <div className="space-y-6">
                   {Object.entries(timelineGroupedByWeek.groups).map(([weekLabel, weekNotesList], wIdx) => (
                     <div key={wIdx} className="space-y-3">
                       <div className="flex items-center gap-2">
-                        <span className="text-xs font-bold text-muted uppercase tracking-wider">{weekLabel}</span>
+                        <span className="text-xs font-semibold text-muted uppercase tracking-wider">{weekLabel}</span>
                         <div className="flex-1 h-[1px] bg-border" />
                       </div>
 
@@ -861,18 +852,18 @@ export function Notes() {
                               setSelectedDailyDate(n.date);
                               setDailyViewMode('calendar');
                             }}
-                            className="bg-surface border border-border rounded-xl p-3.5 shadow-sm hover:border-primary transition-all cursor-pointer flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 group"
+                            className="bg-surface border border-border rounded-xl p-3.5 shadow-sm hover:border-primary/50 transition-all cursor-pointer flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 group"
                           >
                             <div className="flex items-start gap-3 min-w-0">
-                              <div className="w-10 h-10 rounded-xl bg-primary-tint text-primary-text font-bold text-xs flex flex-col items-center justify-center shrink-0">
-                                <span className="text-[10px] uppercase">{new Date(n.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short' })}</span>
-                                <span className="text-sm leading-none">{new Date(n.date + 'T00:00:00').getDate()}</span>
+                              <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary font-bold text-xs flex flex-col items-center justify-center shrink-0">
+                                <span className="text-xs uppercase leading-none">{new Date(n.date + 'T00:00:00').toLocaleDateString('en-US', { weekday: 'short' })}</span>
+                                <span className="text-sm leading-none mt-0.5">{new Date(n.date + 'T00:00:00').getDate()}</span>
                               </div>
                               <div className="min-w-0">
-                                <h4 className="text-xs font-bold text-text group-hover:text-primary transition-colors truncate">
+                                <h4 className="text-xs font-semibold text-text group-hover:text-primary transition-colors truncate">
                                   {n.title || 'Daily Note'}
                                 </h4>
-                                <p className="text-xs text-muted truncate mt-0.5">
+                                <p className="text-xs text-muted font-normal truncate mt-0.5">
                                   {getPlainTextPreview(n.content)}
                                 </p>
                               </div>
@@ -880,7 +871,7 @@ export function Notes() {
 
                             <div className="flex items-center gap-2 shrink-0 self-end sm:self-center">
                               {Array.isArray(n.tags) && n.tags.map((t: string, i: number) => (
-                                <span key={i} className="px-2 py-0.5 rounded-full bg-primary-tint text-primary-text font-semibold text-[10px]">
+                                <span key={i} className="px-2 py-0.5 rounded-full bg-primary/10 text-primary font-medium text-xs">
                                   #{t}
                                 </span>
                               ))}
@@ -898,7 +889,7 @@ export function Notes() {
                     <div className="text-center pt-2">
                       <button
                         onClick={() => setTimelineVisibleCount(prev => prev + 10)}
-                        className="px-4 py-2 bg-surface border border-border text-text hover:bg-surface-2 rounded-xl text-xs font-bold cursor-pointer transition-all shadow-xs"
+                        className="px-4 py-2 bg-surface border border-border text-text hover:bg-surface-2 rounded-xl text-xs font-semibold cursor-pointer transition-all shadow-sm min-h-[36px]"
                       >
                         Load More
                       </button>
@@ -936,3 +927,5 @@ export function Notes() {
     </div>
   );
 }
+
+export default Notes;

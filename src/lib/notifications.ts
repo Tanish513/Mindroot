@@ -16,7 +16,9 @@ let swRegistration: ServiceWorkerRegistration | null = null;
 
 export async function registerServiceWorker(): Promise<ServiceWorkerRegistration | null> {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) {
-    console.warn('[Push Notifications] Service Worker not supported in this browser.');
+    if (typeof window !== 'undefined' && window.isSecureContext) {
+      console.warn('[Push Notifications] Service Worker not supported in this browser.');
+    }
     return null;
   }
 

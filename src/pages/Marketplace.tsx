@@ -1,5 +1,5 @@
 import clsx from 'clsx';
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
 import { Card } from '../components/ui/Card';
@@ -22,9 +22,15 @@ export function Marketplace() {
   const [activeCategory, setActiveCategory] = useState('All Skills');
   const [searchParams, setSearchParams] = useSearchParams();
   const urlTab = searchParams.get('tab');
+  const peerIdParam = searchParams.get('peer');
+  const skillParam = searchParams.get('skill');
+  const qParam = searchParams.get('q');
   const initialTab = urlTab === 'swaps' ? 'swaps' : urlTab === 'group_batches' ? 'group_batches' : 'mentors';
   const [activeTab, setActiveTab] = useState<'mentors' | 'group_batches' | 'swaps'>(initialTab);
   const [isGuaranteeExpanded, setIsGuaranteeExpanded] = useState(false);
+  const [focusedPeerId, setFocusedPeerId] = useState<string | null>(peerIdParam);
+  const [peerNotice, setPeerNotice] = useState<string | null>(null);
+  const peerHandledRef = useRef<string | null>(null);
 
   const handleTabChange = (tab: 'mentors' | 'group_batches' | 'swaps') => {
     setActiveTab(tab);
@@ -34,7 +40,7 @@ export function Marketplace() {
   const [peers, setPeers] = useState<any[]>([]);
   const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const { searchQuery, currentUser } = useAppStore();
+  const { searchQuery, setSearchQuery, currentUser } = useAppStore();
 
   // Booking Modal State
   const [bookingPeer, setBookingPeer] = useState<any | null>(null);
@@ -148,6 +154,11 @@ export function Marketplace() {
     if (peer.role === 'admin' || peer.id === 'user-admin') return false;
     if (currentUser && peer.id === currentUser.id) return false;
 
+    // Targeted peer from URL query parameter is always retained in the view
+    if (peerIdParam && peer.id === peerIdParam) {
+      return true;
+    }
+
     const normalizedRole = (peer.role || '').toLowerCase().trim();
     if (normalizedRole !== 'teacher' && normalizedRole !== 'both') {
       return false;
@@ -177,6 +188,10 @@ export function Marketplace() {
   });
 
   const sortedPeers = [...filteredPeers].sort((a, b) => {
+    if (peerIdParam) {
+      if (a.id === peerIdParam) return -1;
+      if (b.id === peerIdParam) return 1;
+    }
     const aFeat = a.isFeatured ? 1 : 0;
     const bFeat = b.isFeatured ? 1 : 0;
     return bFeat - aFeat;
@@ -197,11 +212,24 @@ export function Marketplace() {
     return `${year}-${month}-${day}`;
   };
 
-  const getDefaultTimeString = () => {
+  const getTomorrowDateString = () => {
     const d = new Date();
-    let hour = d.getHours() + 1;
-    if (hour > 20 || hour < 8) hour = 9;
-    return `${String(hour).padStart(2, '0')}:00`;
+    d.setDate(d.getDate() + 1);
+    const year = d.getFullYear();
+    const month = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${year}-${month}-${day}`;
+  };
+
+  const getDefaultBookingDateTime = () => {
+    const d = new Date();
+    const currentHour = d.getHours();
+    // If evening or night (after 8 PM or before 8 AM), default to tomorrow at 10:00 AM
+    if (currentHour >= 20 || currentHour < 8) {
+      return { date: getTomorrowDateString(), time: '10:00' };
+    }
+    const nextHour = currentHour + 1;
+    return { date: getTodayDateString(), time: `${String(nextHour).padStart(2, '0')}:00` };
   };
 
   const handleOpenBooking = (peer: any) => {
@@ -221,8 +249,9 @@ export function Marketplace() {
     const teachesSkills = peerSkills.filter((us: any) => us && us.type === 'teaches');
     const defaultSkill = teachesSkills[0] || (peer.skillsTaught?.[0] ? { id: 's-' + peer.skillsTaught[0], type: 'teaches', skill: { id: 's-' + peer.skillsTaught[0], name: peer.skillsTaught[0] } } : { id: 's-general', type: 'teaches', skill: { id: 's-general', name: 'General Mentoring' } });
     setSelectedSkill(defaultSkill);
-    setBookingDate(getTodayDateString());
-    setBookingTime(getDefaultTimeString());
+    const initialSlot = getDefaultBookingDateTime();
+    setBookingDate(initialSlot.date);
+    setBookingTime(initialSlot.time);
     setBookingCapacity(1);
     setBookingSuccess(false);
     setConfirmedSession(null);
@@ -232,6 +261,81 @@ export function Marketplace() {
     setIsCheckingAvailability(false);
     setSelectedVoucherId(null);
   };
+
+  const handleCloseBooking = () => {
+    setBookingPeer(null);
+    setBookingSuccess(false);
+    setConfirmedSession(null);
+    setBookingError('');
+    if (searchParams.has('peer')) {
+      const newParams = new URLSearchParams(searchParams);
+      newParams.delete('peer');
+      setSearchParams(newParams, { replace: true });
+    }
+  };
+
+  // Option 3: Handle ?peer= query parameter (Auto-focus card + launch booking modal)
+  useEffect(() => {
+    if (loading || !peerIdParam || peers.length === 0) return;
+    if (peerHandledRef.current === peerIdParam) return;
+
+    const targetPeer = peers.find(p => p.id === peerIdParam);
+    if (!targetPeer) return;
+
+    peerHandledRef.current = peerIdParam;
+    if (activeTab !== 'mentors') {
+      setActiveTab('mentors');
+    }
+    setFocusedPeerId(targetPeer.id);
+
+    const normRole = (targetPeer.role || '').toLowerCase().trim();
+    if (normRole !== 'teacher' && normRole !== 'both') {
+      setPeerNotice(`${targetPeer.name} is a student peer. Mentoring sessions can only be booked with teachers.`);
+      return;
+    }
+
+    if (targetPeer.upiId || targetPeer.hasUpiConfigured) {
+      handleOpenBooking(targetPeer);
+      setPeerNotice(null);
+    } else {
+      setPeerNotice(`${targetPeer.name} has not set up payments yet. Booking is currently unavailable.`);
+    }
+
+    const timer = setTimeout(() => {
+      const cardEl = document.getElementById(`peer-card-${targetPeer.id}`);
+      if (cardEl) {
+        cardEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    }, 150);
+
+    return () => clearTimeout(timer);
+  }, [peerIdParam, peers, loading]);
+
+  useEffect(() => {
+    if (!peerIdParam) {
+      peerHandledRef.current = null;
+    }
+  }, [peerIdParam]);
+
+  // Handle ?skill= query parameter
+  useEffect(() => {
+    if (!skillParam) return;
+    const categories = ['All Skills', 'Software & AI', 'Design & 3D', 'Languages', 'Business', 'Music & Audio', 'Academics'];
+    const matchedCategory = categories.find(c => c.toLowerCase() === skillParam.toLowerCase());
+    if (matchedCategory) {
+      setActiveCategory(matchedCategory);
+    } else {
+      setActiveCategory('All Skills');
+      setSearchQuery(skillParam);
+    }
+  }, [skillParam, setSearchQuery]);
+
+  // Handle ?q= query parameter
+  useEffect(() => {
+    if (qParam && qParam !== searchQuery) {
+      setSearchQuery(qParam);
+    }
+  }, [qParam, searchQuery, setSearchQuery]);
 
   const currentSeatPrice = bookingPeer ? calculateSeatPrice(bookingPeer, bookingCapacity) : 499;
 
@@ -266,6 +370,10 @@ export function Marketplace() {
     const scheduledAt = overrideSlotISO ? new Date(overrideSlotISO) : new Date(`${bookingDate}T${bookingTime}`);
     if (isNaN(scheduledAt.getTime())) {
       setBookingError('Invalid date or time selected.');
+      return;
+    }
+    if (scheduledAt.getTime() <= Date.now()) {
+      setBookingError('Cannot book a past time slot. Please choose an upcoming date and time.');
       return;
     }
 
@@ -360,11 +468,11 @@ export function Marketplace() {
         <div>
           <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-2">
             <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-text">Find Peers & Mentors</h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-tint text-primary-text border border-primary/20 whitespace-nowrap">
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap">
               ₹0 Upfront • Pay After Class
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-muted mt-1">
+          <p className="text-xs sm:text-sm text-muted mt-1 font-normal">
             Connect with verified student peers and mentors for 1-on-1 coaching, group cohorts, or free skill swaps.
           </p>
         </div>
@@ -374,9 +482,9 @@ export function Marketplace() {
           <button
             type="button"
             onClick={() => handleTabChange('mentors')}
-            className={`whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer min-h-[44px] sm:min-h-0 ${
+            className={`whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer min-h-[44px] sm:min-h-0 ${
               activeTab === 'mentors' 
-                ? 'bg-surface text-primary shadow-xs' 
+                ? 'bg-surface text-text shadow-sm' 
                 : 'text-muted hover:text-text'
             }`}
           >
@@ -386,9 +494,9 @@ export function Marketplace() {
           <button
             type="button"
             onClick={() => handleTabChange('group_batches')}
-            className={`whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer min-h-[44px] sm:min-h-0 ${
+            className={`whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer min-h-[44px] sm:min-h-0 ${
               activeTab === 'group_batches' 
-                ? 'bg-surface text-primary shadow-xs' 
+                ? 'bg-surface text-text shadow-sm' 
                 : 'text-muted hover:text-text'
             }`}
           >
@@ -398,9 +506,9 @@ export function Marketplace() {
           <button
             type="button"
             onClick={() => handleTabChange('swaps')}
-            className={`whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all flex items-center gap-1.5 cursor-pointer min-h-[44px] sm:min-h-0 ${
+            className={`whitespace-nowrap shrink-0 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all flex items-center gap-1.5 cursor-pointer min-h-[44px] sm:min-h-0 ${
               activeTab === 'swaps' 
-                ? 'bg-surface text-primary shadow-xs' 
+                ? 'bg-surface text-text shadow-sm' 
                 : 'text-muted hover:text-text'
             }`}
           >
@@ -412,22 +520,40 @@ export function Marketplace() {
 
       {/* Trust Guarantee Banner */}
       {activeTab !== 'swaps' && (
-        <div className="bg-primary-tint/50 border border-primary/20 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 flex items-start sm:items-center gap-2 sm:gap-3">
+        <div className="bg-primary/10 border border-primary/20 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 flex items-start sm:items-center gap-2 sm:gap-3">
           <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-primary text-on-primary flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
             <span className="material-symbols-outlined text-base sm:text-lg">verified_user</span>
           </div>
-          <div className="text-xs sm:text-xs text-text leading-relaxed flex-1 min-w-0">
+          <div className="text-xs text-text leading-relaxed flex-1 min-w-0">
             <p className={clsx("sm:block", !isGuaranteeExpanded && "line-clamp-2 sm:line-clamp-none")}>
-              <strong className="text-primary-text font-bold">100% Student Guarantee:</strong> Reserve your seat for ₹0 upfront today. You attend the live interactive classroom first, and settle the mentoring fee directly via UPI only after your lecture is completed.
+              <strong className="text-primary font-bold">100% Student Guarantee:</strong> Reserve your seat for ₹0 upfront today. You attend the live interactive classroom first, and settle the mentoring fee directly via UPI only after your lecture is completed.
             </p>
             <button
               type="button"
               onClick={() => setIsGuaranteeExpanded(prev => !prev)}
-              className="text-xs font-bold text-primary sm:hidden mt-0.5 hover:underline cursor-pointer min-h-[44px] inline-flex items-center"
+              className="text-xs font-semibold text-primary sm:hidden mt-0.5 hover:underline cursor-pointer min-h-[44px] inline-flex items-center"
             >
               {isGuaranteeExpanded ? 'Read less' : 'Read more'}
             </button>
           </div>
+        </div>
+      )}
+
+      {/* Targeted Peer Notification Banner (Option 3) */}
+      {peerNotice && (
+        <div className="bg-amber-500/10 border border-amber-500/30 text-amber-900 dark:text-amber-200 rounded-xl p-3 flex items-center justify-between text-xs">
+          <div className="flex items-center gap-2">
+            <span className="material-symbols-outlined text-amber-600 text-base shrink-0">info</span>
+            <span>{peerNotice}</span>
+          </div>
+          <button 
+            type="button" 
+            onClick={() => setPeerNotice(null)}
+            className="p-1 hover:bg-amber-500/20 rounded-md transition-colors shrink-0 cursor-pointer"
+            aria-label="Dismiss notice"
+          >
+            <span className="material-symbols-outlined text-sm">close</span>
+          </button>
         </div>
       )}
 
@@ -506,10 +632,13 @@ export function Marketplace() {
               return (
                 <Card 
                   key={peer.id} 
+                  id={`peer-card-${peer.id}`}
                   variant="interactive" 
-                  className={`flex flex-col h-full justify-between !p-2.5 sm:!p-5 space-y-2 sm:space-y-4 ${
-                    peer.isFeatured ? 'ring-2 ring-accent/60 border-accent/40' : ''
-                  }`}
+                  className={clsx(
+                    "flex flex-col h-full justify-between !p-2.5 sm:!p-5 space-y-2 sm:space-y-4 transition-all duration-300",
+                    peer.isFeatured ? 'ring-2 ring-accent/60 border-accent/40' : '',
+                    focusedPeerId === peer.id && 'ring-2 ring-primary ring-offset-2 ring-offset-background shadow-lg'
+                  )}
                 >
                   <div className="space-y-2 sm:space-y-4">
                     {/* Header: Avatar, Name, Trust & Hourly Rate */}
@@ -527,13 +656,13 @@ export function Marketplace() {
                           <h3 className="text-sm font-bold text-text truncate flex items-center gap-1">
                             <span className="truncate">{peer.name}</span>
                             {peer.trustScore > 4.8 && (
-                              <span className="material-symbols-outlined text-primary text-[15px] shrink-0 inline-flex items-center" title="High Trust Peer">verified</span>
+                              <span className="material-symbols-outlined text-primary text-sm shrink-0 inline-flex items-center" title="High Trust Peer">verified</span>
                             )}
                           </h3>
                           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                             <span className="text-xs font-medium text-muted capitalize">{peer.role}</span>
                             {peer.isFeatured && (
-                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-md bg-accent-tint text-accent-text border border-accent/30 text-xs font-bold uppercase tracking-wider">
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-accent/10 text-accent border border-accent/20 text-xs font-semibold uppercase tracking-wider">
                                 <span className="material-symbols-outlined text-xs">star</span>
                                 Featured
                               </span>
@@ -627,7 +756,7 @@ export function Marketplace() {
                           >
                             Chat with Mentor
                           </Button>
-                          <div className="flex items-center justify-center gap-1 text-xs sm:text-[11px] text-muted font-medium text-center">
+                          <div className="flex items-center justify-center gap-1 text-xs text-muted font-medium text-center">
                             <span className="material-symbols-outlined text-xs">info</span>
                             <span>Payments Not Set Up • Booking unavailable</span>
                           </div>
@@ -700,7 +829,7 @@ export function Marketplace() {
                     <div className="flex justify-between items-start gap-3">
                       <div>
                         <div className="flex items-center gap-2">
-                          <span className="px-2.5 py-0.5 rounded-full text-xs font-bold uppercase tracking-wider bg-primary-tint text-primary-text border border-primary/20">
+                          <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase tracking-wider bg-primary/10 text-primary border border-primary/20">
                             {maxCap}-Student Cohort
                           </span>
                         </div>
@@ -777,7 +906,14 @@ export function Marketplace() {
 
       <AnimatePresence>
         {bookingPeer && (
-          <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4">
+          <div 
+            className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4"
+            onClick={(e) => {
+              if (e.target === e.currentTarget && !isProcessingPayment) {
+                handleCloseBooking();
+              }
+            }}
+          >
             <motion.div 
               initial={{ opacity: 0, scale: 0.95, y: 15 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
@@ -786,7 +922,7 @@ export function Marketplace() {
               className="bg-surface border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl relative max-h-[90vh] overflow-y-auto custom-scrollbar"
             >
               <button 
-                onClick={() => setBookingPeer(null)}
+                onClick={handleCloseBooking}
                 aria-label="Close booking modal"
                 className="absolute right-4 top-4 text-muted hover:text-text hover:bg-surface-2 rounded-xl p-1.5 transition-colors cursor-pointer"
               >
@@ -794,7 +930,7 @@ export function Marketplace() {
               </button>
 
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-primary-tint text-primary-text flex items-center justify-center font-bold shrink-0">
+                <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold shrink-0">
                   <span className="material-symbols-outlined text-xl">school</span>
                 </div>
                 <div>
@@ -805,12 +941,12 @@ export function Marketplace() {
 
               {bookingSuccess ? (
                 <div className="space-y-4 pt-2">
-                  <div className="bg-primary-tint border border-primary/20 text-primary-text rounded-xl p-4 text-xs space-y-2">
-                    <div className="flex items-center gap-1.5 font-bold text-sm text-primary-text">
+                  <div className="bg-primary/10 border border-primary/20 text-primary rounded-xl p-4 text-xs space-y-2">
+                    <div className="flex items-center gap-1.5 font-bold text-sm text-primary">
                       <span className="material-symbols-outlined text-base">verified</span>
                       Lecture Reserved Successfully!
                     </div>
-                    <p className="text-primary-text/90 leading-relaxed">
+                    <p className="text-primary/90 leading-relaxed">
                       Your <strong>{confirmedSession?.maxCapacity ? (confirmedSession.maxCapacity > 1 ? `${confirmedSession.maxCapacity}-Student Cohort` : '1-on-1 Private') : (bookingCapacity > 1 ? `${bookingCapacity}-Student Cohort` : '1-on-1 Private')}</strong> lecture with <strong>{bookingPeer.name}</strong> is confirmed.
                     </p>
                     <div className="mt-2 p-3 bg-surface rounded-lg border border-primary/20 flex items-center justify-between font-bold text-text">
@@ -820,8 +956,8 @@ export function Marketplace() {
                   </div>
 
                   <div className="flex justify-end gap-2 pt-2">
-                    <Button variant="secondary" onClick={() => setBookingPeer(null)}>Done</Button>
-                    <Button variant="primary" onClick={() => { setBookingPeer(null); navigate('/schedule'); }}>
+                    <Button variant="secondary" onClick={handleCloseBooking}>Done</Button>
+                    <Button variant="primary" onClick={() => { handleCloseBooking(); navigate('/schedule'); }}>
                       Go to Schedule
                     </Button>
                   </div>
@@ -836,18 +972,18 @@ export function Marketplace() {
                   )}
 
                   {conflictData && conflictData.nearestSlot && (
-                    <div className="bg-accent-tint border border-accent/20 rounded-xl p-3.5 space-y-2 text-xs">
-                      <div className="flex items-center gap-1.5 font-bold text-accent-text">
+                    <div className="bg-accent/10 border border-accent/20 rounded-xl p-3.5 space-y-2 text-xs">
+                      <div className="flex items-center gap-1.5 font-bold text-accent">
                         <span className="material-symbols-outlined text-accent text-base">schedule</span>
                         <span>Requested slot booked! Nearest available slot:</span>
                       </div>
-                      <p className="text-accent-text/90">
-                        Nearest open slot: <strong className="text-accent-text">{conflictData.nearestSlotFormatted}</strong>
+                      <p className="text-accent/90">
+                        Nearest open slot: <strong className="text-accent">{conflictData.nearestSlotFormatted}</strong>
                       </p>
                       <button
                         type="button"
                         onClick={() => handleReserveBooking(conflictData.nearestSlot || undefined)}
-                        className="w-full py-2 bg-accent hover:bg-accent/90 text-on-primary font-bold rounded-xl text-xs flex items-center justify-center gap-1 shadow-xs cursor-pointer"
+                        className="w-full py-2 bg-accent hover:bg-accent/90 text-on-primary font-bold rounded-xl text-xs flex items-center justify-center gap-1 shadow-sm cursor-pointer"
                       >
                         <span className="material-symbols-outlined text-sm">event_available</span>
                         <span>Book Nearest Slot</span>
@@ -876,7 +1012,7 @@ export function Marketplace() {
                             onClick={() => setBookingCapacity(item.cap)}
                             className={`p-2 rounded-xl border flex flex-col items-center justify-between text-center transition-all cursor-pointer ${
                               isSelected 
-                                ? 'bg-primary-tint border-primary text-primary-text shadow-xs ring-2 ring-primary/20' 
+                                ? 'bg-primary/10 border-primary text-primary shadow-sm ring-2 ring-primary/20' 
                                 : 'bg-surface-2 border-border text-muted hover:bg-surface'
                             }`}
                           >
@@ -930,7 +1066,7 @@ export function Marketplace() {
                         <label className="block text-xs font-bold text-text">
                           ⚡ Quick Availability Slots (Click to Select)
                         </label>
-                        <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-primary-tint text-primary-text border border-primary/20">
+                        <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20">
                           {tzAbbr} ({userTz})
                         </span>
                       </div>
@@ -971,7 +1107,7 @@ export function Marketplace() {
                                   setBookingError('');
                                   setIsSlotAvailable(null);
                                 }}
-                                className="px-2 py-1 text-xs font-semibold bg-surface-2 hover:bg-primary-tint hover:text-primary-text rounded-lg border border-border text-muted transition-colors cursor-pointer"
+                                className="px-2 py-1 text-xs font-semibold bg-surface-2 hover:bg-primary/10 hover:text-primary rounded-lg border border-border text-muted transition-colors cursor-pointer"
                               >
                                 {day} {time12}
                               </button>
@@ -987,6 +1123,7 @@ export function Marketplace() {
                       <label className="block text-xs font-bold text-text">Date</label>
                       <input 
                         type="date" 
+                        min={getTodayDateString()}
                         className="w-full rounded-xl border border-border bg-surface text-text text-xs font-medium p-2.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
                         value={bookingDate}
                         onChange={(e) => {
@@ -1040,7 +1177,7 @@ export function Marketplace() {
 
                   {/* Actions */}
                   <div className="flex justify-end gap-2 pt-2 border-t border-border">
-                    <Button variant="ghost" onClick={() => setBookingPeer(null)} disabled={isProcessingPayment}>
+                    <Button variant="ghost" onClick={handleCloseBooking} disabled={isProcessingPayment}>
                       Cancel
                     </Button>
                     <Button 

@@ -5579,7 +5579,7 @@ app.get('/api/transactions', requireAuth, async (req: any, res: any) => {
 // PATCH /api/sessions/:id — approve / decline / update status / paymentStatus
 app.patch('/api/sessions/:id', requireAuth, async (req: any, res: any) => {
   const { id } = req.params;
-  const { status, paymentStatus, paymentId, studentId, scheduledAt, reason, studyNotes, utrNumber, rating, review } = req.body;
+  const { status, paymentStatus, paymentId, studentId, scheduledAt, reason, cancellationReason, studyNotes, utrNumber, rating, review } = req.body;
 
   const memSess = inMemorySessions.find(s => s.id === id);
   if (!memSess) {
@@ -5659,7 +5659,7 @@ app.patch('/api/sessions/:id', requireAuth, async (req: any, res: any) => {
     }
 
     if (status === 'cancelled') {
-      if (!isTeacher && !isStudent && !isAdmin) {
+      if (!isTeacher && !isStudent && !isInCohort && !isAdmin) {
         return res.status(403).json({ error: 'Forbidden: Only session participants or admin can cancel.' });
       }
     }
@@ -5678,6 +5678,9 @@ app.patch('/api/sessions/:id', requireAuth, async (req: any, res: any) => {
     if (utrNumber !== undefined) memSess.utrNumber = utrNumber;
     if (rating !== undefined) memSess.rating = rating;
     if (review !== undefined) memSess.review = review;
+    if (cancellationReason !== undefined || (status === 'cancelled' && reason !== undefined)) {
+      memSess.cancellationReason = cancellationReason || reason;
+    }
 
     // Handle rescheduling / schedule timing updates
     if (scheduledAt && scheduledAt !== memSess.scheduledAt) {
@@ -5851,6 +5854,9 @@ app.patch('/api/sessions/:id', requireAuth, async (req: any, res: any) => {
 
       if (session) {
         const updateData: any = { status };
+        if (scheduledAt) {
+          updateData.scheduledAt = new Date(scheduledAt);
+        }
         if (memSess && memSess.paymentStatus) {
           updateData.paymentStatus = memSess.paymentStatus;
         } else if (paymentStatus) {

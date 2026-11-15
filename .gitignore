@@ -15,6 +15,8 @@ db.json
 server/db.json
 server/uploads/
 .codex-run19-clean-archive/
+.codex/
+
 
 # Python
 __pycache__/
@@ -38,3 +40,17 @@ __pycache__/
 *.sw?
 test-results/
 playwright-report/
+
+# Presentations, binary documents & scratch builds
+*.pptx
+*.pdf
+*.bat
+.chart-data-*/
+.presentation_build_private/
+presentation_assets/
+presentation_*_slides/
+presentation_*_assets/
+deliverables/presentation_v2_review_*/
+deliverables/slide_images*/
+card_bottom*
+

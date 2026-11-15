@@ -1,7 +1,8 @@
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
+import clsx from 'clsx';
 import { Button } from '../components/ui/Button';
-import { EmptyState } from '../components/ui/EmptyState';
+import { Skeleton } from '../components/ui/Skeleton';
 import { api, getSessionApproverId, onSessionsUpdated, onSessionRequestCreated } from '../lib/api';
 import { useAppStore } from '../store/useAppStore';
 import { isValidPrice, calculateBatchPricing } from '../lib/pricing';
@@ -19,21 +20,32 @@ const defaultSlots: Record<string, boolean> = {
   'Fri-09:00 AM': false, 'Fri-10:00 AM': true, 'Fri-11:00 AM': false,
 };
 
-const avatars = [
-  'https://i.pravatar.cc/150?img=11',
-  'https://i.pravatar.cc/150?img=12',
-  'https://i.pravatar.cc/150?img=13',
+const PRICING_TIERS = [
+  { cap: 1, label: '1-on-1 Mentorship', icon: 'person', desc: '1 Student' },
+  { cap: 2, label: 'Duo Study', icon: 'group', desc: '2 Students' },
+  { cap: 3, label: 'Trio Batch', icon: 'groups', desc: '3 Students' },
+  { cap: 4, label: 'Small Cohort', icon: 'diversity_3', desc: '4 Students' },
+  { cap: 5, label: 'Masterclass Batch', icon: 'school', desc: '5 Students (Max)' },
 ];
 
 export function TeacherPortal() {
   const userTz = getUserTimezone();
   const tzAbbr = getTimezoneAbbreviation(userTz);
   const navigate = useNavigate();
+  const { currentUser, setCurrentUser, searchQuery } = useAppStore();
+
   const [sessions, setSessions] = useState<any[]>([]);
   const [transactions, setTransactions] = useState<any[]>([]);
   const [actingId, setActingId] = useState<string | null>(null);
-  const { currentUser, setCurrentUser, searchQuery } = useAppStore();
+  const [isLoading, setIsLoading] = useState(true);
 
+  // Right column active tab ('requests' | 'lectures')
+  const [rightColTab, setRightColTab] = useState<'requests' | 'lectures'>('requests');
+
+  // Edit rates modal state
+  const [isEditRatesOpen, setIsEditRatesOpen] = useState(false);
+
+  // Availability state
   const [slots, setSlots] = useState<Record<string, boolean>>(() => {
     if (currentUser?.availability && typeof currentUser.availability === 'object') {
       return { ...defaultSlots, ...currentUser.availability };
@@ -41,9 +53,15 @@ export function TeacherPortal() {
     return defaultSlots;
   });
   const [isAvailableNow, setIsAvailableNow] = useState<boolean>(Boolean(currentUser?.isAvailableNow));
-  const [savingAvailability, setSavingAvailability] = useState(false);
-  const [savedNotice, setSavedNotice] = useState(false);
+  const [, setSavingAvailability] = useState(false);
 
+  // Drag-to-select tracking
+  const [isDragging, setIsDragging] = useState(false);
+  const dragTargetValueRef = useRef<boolean | null>(null);
+  const slotsRef = useRef(slots);
+  slotsRef.current = slots;
+
+  // Batch Pricing state
   const [portalRates, setPortalRates] = useState<Record<number, number>>(() => {
     if (currentUser?.batchPricing && typeof currentUser.batchPricing === 'object') {
       return { ...currentUser.batchPricing };
@@ -51,26 +69,33 @@ export function TeacherPortal() {
     const base = typeof currentUser?.hourlyRate === 'number' ? currentUser.hourlyRate : 499;
     return calculateBatchPricing(base);
   });
+  const [draftRates, setDraftRates] = useState<Record<number, number>>(portalRates);
   const [savingRates, setSavingRates] = useState(false);
-  const [ratesSavedNotice, setRatesSavedNotice] = useState(false);
 
+  // Load backend data
   const loadData = useCallback(() => {
+    const promises: Promise<any>[] = [];
     if (!currentUser) {
-      api.getMe().then(user => {
-        setCurrentUser(user);
-        if (user?.availability && typeof user.availability === 'object') {
-          setSlots(prev => ({ ...prev, ...user.availability }));
-        }
-        if (typeof user?.isAvailableNow === 'boolean') {
-          setIsAvailableNow(user.isAvailableNow);
-        }
-        if (user?.batchPricing && typeof user.batchPricing === 'object') {
-          setPortalRates({ ...user.batchPricing });
-        } else if (typeof user?.hourlyRate === 'number') {
-          const base = user.hourlyRate;
-          setPortalRates(calculateBatchPricing(base));
-        }
-      }).catch(console.error);
+      promises.push(
+        api.getMe().then(user => {
+          setCurrentUser(user);
+          if (user?.availability && typeof user.availability === 'object') {
+            setSlots(prev => ({ ...prev, ...user.availability }));
+          }
+          if (typeof user?.isAvailableNow === 'boolean') {
+            setIsAvailableNow(user.isAvailableNow);
+          }
+          if (user?.batchPricing && typeof user.batchPricing === 'object') {
+            setPortalRates({ ...user.batchPricing });
+            setDraftRates({ ...user.batchPricing });
+          } else if (typeof user?.hourlyRate === 'number') {
+            const base = user.hourlyRate;
+            const calculated = calculateBatchPricing(base);
+            setPortalRates(calculated);
+            setDraftRates(calculated);
+          }
+        }).catch(console.error)
+      );
     } else {
       if (currentUser.availability && typeof currentUser.availability === 'object') {
         setSlots(prev => ({ ...prev, ...currentUser.availability }));
@@ -80,49 +105,21 @@ export function TeacherPortal() {
       }
       if (currentUser.batchPricing && typeof currentUser.batchPricing === 'object') {
         setPortalRates({ ...currentUser.batchPricing });
+        setDraftRates({ ...currentUser.batchPricing });
       } else if (typeof currentUser.hourlyRate === 'number') {
         const base = currentUser.hourlyRate;
-        setPortalRates(calculateBatchPricing(base));
+        const calculated = calculateBatchPricing(base);
+        setPortalRates(calculated);
+        setDraftRates(calculated);
       }
     }
-    api.getSessions().then(setSessions).catch(console.error);
-    api.getTransactions().then(setTransactions).catch(console.error);
-  }, [currentUser, setCurrentUser]);
+    promises.push(api.getSessions().then(setSessions).catch(console.error));
+    promises.push(api.getTransactions().then(setTransactions).catch(console.error));
 
-  const handleSaveRates = async () => {
-    if (!currentUser?.id) return;
-    for (let cap = 1; cap <= 5; cap++) {
-      const p = portalRates[cap];
-      if (p !== undefined && !isValidPrice(p)) {
-        alert(`Enter a whole amount of ₹1 or more for batch pricing (Capacity ${cap}).`);
-        return;
-      }
-    }
-    setSavingRates(true);
-    try {
-      const base1on1 = typeof portalRates[1] === 'number' ? portalRates[1] : (typeof currentUser.hourlyRate === 'number' ? currentUser.hourlyRate : 499);
-      await api.updateUser(currentUser.id, {
-        hourlyRate: base1on1,
-        batchPricing: portalRates
-      });
-      setCurrentUser({
-        ...currentUser,
-        hourlyRate: base1on1,
-        batchPricing: portalRates
-      });
-      api.syncNetworkUser({
-        ...currentUser,
-        hourlyRate: base1on1,
-        batchPricing: portalRates
-      });
-      setRatesSavedNotice(true);
-      setTimeout(() => setRatesSavedNotice(false), 2500);
-    } catch (err) {
-      console.error('Failed to save rates:', err);
-    } finally {
-      setSavingRates(false);
-    }
-  };
+    Promise.allSettled(promises).finally(() => {
+      setIsLoading(false);
+    });
+  }, [currentUser, setCurrentUser]);
 
   useEffect(() => {
     loadData();
@@ -149,6 +146,7 @@ export function TeacherPortal() {
     };
   }, [loadData]);
 
+  // Derived session lists
   const teacherSessions = sessions.filter(s => currentUser && (s.teacherId === currentUser.id || s.teacher?.id === currentUser.id));
   const pendingSessions = sessions.filter(s => {
     if (!currentUser) return false;
@@ -158,22 +156,31 @@ export function TeacherPortal() {
   });
   const confirmedSessions = teacherSessions.filter(s => s.status === 'confirmed' || s.status === 'live');
 
-  // Calculate live teacher revenue from earned transactions
+  // Revenue & teaching stats
   const teacherEarnedTransactions = transactions.filter(t => 
     t.type === 'EARNED' && t.userId === currentUser?.id
   );
   const totalEarnedRevenue = teacherEarnedTransactions.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
-
   const hoursTaughtCount = teacherSessions.reduce((sum, s) => sum + ((s.durationMin || 60) / 60), 0);
+  const openSlotsCount = useMemo(() => Object.values(slots).filter(Boolean).length, [slots]);
 
+  // Setup completion check
+  const hasUpi = Boolean(currentUser?.upiId && currentUser.upiId.trim() !== '');
+  const hasRate = Boolean(typeof currentUser?.hourlyRate === 'number' && currentUser.hourlyRate > 0);
+  const hasSlots = openSlotsCount > 0;
+  const setupDoneCount = (hasUpi ? 1 : 0) + (hasRate ? 1 : 0) + (hasSlots ? 1 : 0);
+  const isSetupComplete = hasUpi && hasRate && hasSlots;
+
+  // Filter pending requests by search query
   const filteredPending = pendingSessions.filter(s => {
-    if (searchQuery.trim() === '') return true;
-    const query = searchQuery.toLowerCase();
-    const titleMatch = s.title?.toLowerCase().includes(query) ?? false;
-    const studentMatch = s.student?.name?.toLowerCase().includes(query) ?? false;
+    if (!searchQuery || searchQuery.trim() === '') return true;
+    const q = searchQuery.toLowerCase();
+    const titleMatch = s.title?.toLowerCase().includes(q) ?? false;
+    const studentMatch = s.student?.name?.toLowerCase().includes(q) ?? false;
     return titleMatch || studentMatch;
   });
 
+  // Handlers
   const handleApprove = async (id: string) => {
     setActingId(id);
     try {
@@ -213,21 +220,11 @@ export function TeacherPortal() {
         availability: targetSlots,
         isAvailableNow: targetNow
       });
-      setSavedNotice(true);
-      setTimeout(() => setSavedNotice(false), 2000);
     } catch (err) {
       console.error('Failed to save availability:', err);
     } finally {
       setSavingAvailability(false);
     }
-  };
-
-  const handleToggleSlot = (key: string) => {
-    setSlots(prev => {
-      const next = { ...prev, [key]: !prev[key] };
-      handleSaveAvailability(next, isAvailableNow);
-      return next;
-    });
   };
 
   const handleToggleInstant = () => {
@@ -236,262 +233,313 @@ export function TeacherPortal() {
     handleSaveAvailability(slots, nextNow);
   };
 
+  // Drag-to-select handlers
+  const handleSlotMouseDown = (slotKey: string) => {
+    setIsDragging(true);
+    const targetVal = !slots[slotKey];
+    dragTargetValueRef.current = targetVal;
+    setSlots(prev => {
+      const next = { ...prev, [slotKey]: targetVal };
+      return next;
+    });
+  };
+
+  const handleSlotMouseEnter = (slotKey: string) => {
+    if (isDragging && dragTargetValueRef.current !== null) {
+      const targetVal = dragTargetValueRef.current;
+      setSlots(prev => ({ ...prev, [slotKey]: targetVal }));
+    }
+  };
+
+  useEffect(() => {
+    const handleGlobalMouseUp = () => {
+      if (isDragging) {
+        setIsDragging(false);
+        dragTargetValueRef.current = null;
+        handleSaveAvailability(slotsRef.current, isAvailableNow);
+      }
+    };
+    window.addEventListener('mouseup', handleGlobalMouseUp);
+    return () => window.removeEventListener('mouseup', handleGlobalMouseUp);
+  }, [isDragging, isAvailableNow]);
+
+  // Open Edit Rates modal
+  const handleOpenEditRates = () => {
+    setDraftRates({ ...portalRates });
+    setIsEditRatesOpen(true);
+  };
+
+  // Save rates from modal
+  const handleSaveDraftRates = async () => {
+    if (!currentUser?.id) return;
+    for (let cap = 1; cap <= 5; cap++) {
+      const p = draftRates[cap];
+      if (p !== undefined && !isValidPrice(p)) {
+        alert(`Enter a whole amount of ₹1 or more for batch pricing (Capacity ${cap}).`);
+        return;
+      }
+    }
+    setSavingRates(true);
+    try {
+      const base1on1 = typeof draftRates[1] === 'number' ? draftRates[1] : (typeof currentUser.hourlyRate === 'number' ? currentUser.hourlyRate : 499);
+      await api.updateUser(currentUser.id, {
+        hourlyRate: base1on1,
+        batchPricing: draftRates
+      });
+      setCurrentUser({
+        ...currentUser,
+        hourlyRate: base1on1,
+        batchPricing: draftRates
+      });
+      api.syncNetworkUser({
+        ...currentUser,
+        hourlyRate: base1on1,
+        batchPricing: draftRates
+      });
+      setPortalRates(draftRates);
+      setIsEditRatesOpen(false);
+      showAppToast({ type: 'request', title: 'Rates Updated', body: 'Batch and 1-on-1 rates saved successfully.' });
+    } catch (err) {
+      console.error('Failed to save rates:', err);
+      showAppToast({ type: 'reminder', title: 'Error Saving Rates', body: 'Failed to update rates. Please try again.' });
+    } finally {
+      setSavingRates(false);
+    }
+  };
+
+  if (isLoading && !currentUser) {
+    return (
+      <div className="max-w-[1200px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 select-none space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="space-y-2">
+            <Skeleton variant="text" width={280} height={32} />
+            <Skeleton variant="text" width={380} height={16} />
+          </div>
+          <Skeleton variant="rectangular" width={180} height={40} />
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-6">
+          <Skeleton variant="card" height={88} />
+          <Skeleton variant="card" height={88} />
+          <Skeleton variant="card" height={88} />
+        </div>
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
+          <div className="lg:col-span-8">
+            <Skeleton variant="card" height={360} />
+          </div>
+          <div className="lg:col-span-4 space-y-6">
+            <Skeleton variant="card" height={200} />
+            <Skeleton variant="card" height={200} />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
-    <div className="max-w-container_max mx-auto select-none space-y-6">
+    <div className="max-w-[1200px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 select-none space-y-6">
+      
+      {/* ROW 1: HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-xl sm:text-2xl font-bold text-on-surface tracking-tight">Teacher Portal & Mentoring Hub</h2>
-          <p className="text-xs sm:text-sm text-on-surface-variant font-medium mt-1">Manage your mentoring schedule, student payments, and group cohorts.</p>
+          <h1 className="text-2xl sm:text-[28px] font-semibold text-text tracking-tight leading-tight">
+            Teacher Portal & Mentoring Hub
+          </h1>
+          <p className="text-sm text-muted mt-1">
+            Manage your mentoring schedule, student payments, and group cohorts.
+          </p>
         </div>
         <Button
-          variant="primary"
+          variant="outline"
+          size="md"
           onClick={() => navigate('/wallet')}
-          className="font-extrabold text-xs px-4 py-2 flex items-center gap-1.5 shrink-0"
+          className="min-h-[40px] px-4 py-2 text-sm font-semibold flex items-center gap-2 shrink-0 self-start sm:self-auto transition-all duration-150 hover:bg-surface-2"
         >
-          <span className="material-symbols-outlined text-base">payments</span>
-          View Earnings & Wallet
+          <span className="material-symbols-outlined text-[18px] text-muted">account_balance_wallet</span>
+          <span>View Earnings & Wallet</span>
         </Button>
       </div>
 
-      {/* Blank-UPI Payments Not Set Up State */}
-      {!currentUser?.upiId && (
-        <div className="bg-accent-tint border border-accent/40 rounded-2xl p-4 sm:p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-sm animate-in fade-in duration-200">
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-xl bg-surface border border-accent/30 text-accent flex items-center justify-center shrink-0">
-              <span className="material-symbols-outlined text-2xl">payment</span>
+      {/* ROW 2: SETUP BANNER (Only while setup is incomplete) */}
+      {!isSetupComplete && (
+        <div className="bg-amber-50 dark:bg-amber-500/10 border border-amber-300 dark:border-amber-500/30 rounded-2xl p-4 sm:p-5 shadow-xs transition-all duration-150 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3.5">
+            <div className="w-10 h-10 rounded-xl bg-amber-100 dark:bg-amber-500/20 text-amber-700 dark:text-amber-300 flex items-center justify-center shrink-0 border border-amber-200 dark:border-amber-500/30">
+              <span className="material-symbols-outlined text-2xl">warning</span>
             </div>
             <div>
-              <h4 className="text-sm font-black text-text flex items-center gap-2">
+              <h4 className="text-sm sm:text-base font-bold text-amber-900 dark:text-amber-100 flex flex-wrap items-center gap-2">
                 <span>Payments Not Set Up</span>
-                <span className="px-2 py-0.5 rounded-full bg-accent text-on-accent text-[10px] font-extrabold uppercase">Action Required</span>
+                <span className="text-xs px-2 py-0.5 rounded-full bg-amber-200/80 dark:bg-amber-500/30 text-amber-900 dark:text-amber-200 font-semibold">
+                  {setupDoneCount} of 3 steps done
+                </span>
               </h4>
-              <p className="text-xs text-muted font-medium mt-0.5">
-                You haven't configured a UPI payout address (VPA). Direct peer bookings are disabled for your profile until your payment address is configured.
+              <p className="text-xs sm:text-sm text-amber-950/80 dark:text-amber-200/90 mt-0.5">
+                Configure your UPI payout address to receive direct peer payments and enable student bookings.
               </p>
             </div>
           </div>
-          <button
+          <Button
+            variant="primary"
+            size="sm"
             onClick={() => navigate('/profile')}
-            className="px-4 py-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold transition-all shrink-0 shadow-sm flex items-center gap-1.5 self-start sm:self-auto"
+            className="min-h-[40px] px-4 text-xs font-semibold shrink-0 self-start sm:self-auto shadow-xs flex items-center gap-1.5 transition-all duration-150"
           >
             <span>Configure UPI in Profile</span>
-            <span className="material-symbols-outlined text-sm">arrow_forward</span>
-          </button>
+            <span className="material-symbols-outlined text-[16px]">arrow_forward</span>
+          </Button>
         </div>
       )}
 
-      {/* Stat Cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        {[
-          { 
-            label: 'Total Revenue Received', 
-            value: `₹${totalEarnedRevenue.toLocaleString('en-IN')}`, 
-            icon: 'payments', 
-            bgColor: 'bg-teaching-emerald-container', 
-            iconColor: 'text-on-teaching-emerald-container', 
-            borderColor: 'border-teaching-emerald/20', 
-            sub: `${teacherEarnedTransactions.length} student payout${teacherEarnedTransactions.length !== 1 ? 's' : ''} recorded`,
-            onClick: () => navigate('/wallet')
-          },
-          { 
-            label: 'Hours Taught', 
-            value: hoursTaughtCount > 0 ? hoursTaughtCount.toString() : '12', 
-            icon: 'schedule', 
-            bgColor: 'bg-primary-container', 
-            iconColor: 'text-on-primary-container', 
-            borderColor: 'border-primary/20', 
-            sub: 'Across active sessions' 
-          },
-          { label: 'Avg Rating', value: currentUser?.trustScore ? currentUser.trustScore.toFixed(2) : '5.00', icon: 'verified', bgColor: 'bg-surface-container', iconColor: 'text-on-surface', borderColor: 'border-outline-variant', sub: 'Top 5% of Mentors' },
-        ].map((stat, i) => (
-          <div 
-            key={i} 
-            onClick={stat.onClick}
-            className={`bg-surface border border-outline-variant rounded-xl p-5 shadow-elevation-1 flex flex-col justify-between ${stat.onClick ? 'cursor-pointer hover:border-teaching-emerald/40 hover:shadow-elevation-2 transition-all' : ''}`}
-          >
-            <div className="flex justify-between items-start mb-3">
-              <div>
-                <h3 className="text-[11px] uppercase tracking-wider font-bold text-on-surface-variant">{stat.label}</h3>
-                <p className="text-2xl font-bold text-on-surface mt-0.5">{stat.value}</p>
-              </div>
-              <div className={`w-10 h-10 rounded-xl ${stat.bgColor} ${stat.iconColor} ${stat.borderColor} border flex items-center justify-center`}>
-                <span className="material-symbols-outlined text-xl">{stat.icon}</span>
-              </div>
-            </div>
-            <div className="flex items-center gap-1.5 text-xs font-semibold text-teaching-emerald">
-              <span className="material-symbols-outlined text-sm">trending_up</span>
-              <span>{stat.sub}</span>
-            </div>
+      {/* ROW 3: COMPACT STAT CARDS (Value 28px bold, label 12-13px, helper line, ~88px tall) */}
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 sm:gap-6">
+        {/* Stat 1: Total Revenue */}
+        <div
+          onClick={() => navigate('/wallet')}
+          className="bg-surface border border-border rounded-2xl p-4 h-[88px] shadow-elevation-1 flex flex-col justify-between cursor-pointer hover:border-border/80 transition-all duration-150"
+        >
+          <div className="flex items-baseline justify-between">
+            <span className="text-[12px] font-semibold uppercase tracking-wider text-muted">
+              Total Revenue
+            </span>
+            <span className="text-[28px] font-bold text-text leading-none">
+              {totalEarnedRevenue > 0 ? `₹${totalEarnedRevenue.toLocaleString('en-IN')}` : '₹0'}
+            </span>
           </div>
-        ))}
-      </div>
-
-      {/* Batch & Lecture Pricing Card */}
-      <div className="bg-surface border border-outline-variant rounded-xl p-5 shadow-elevation-1 space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-outline-variant pb-3">
-          <div>
-            <div className="flex items-center gap-2">
-              <h3 className="text-sm sm:text-base font-bold text-on-surface flex items-center gap-1.5">
-                <span className="material-symbols-outlined text-primary text-xl">payments</span>
-                <span>Your Mentoring Pricing & Batch Rates</span>
-              </h3>
-              {ratesSavedNotice && (
-                <span className="text-xs font-bold text-teaching-emerald flex items-center gap-1 bg-teaching-emerald-container px-2 py-0.5 rounded-md border border-teaching-emerald/20">
-                  <span className="material-symbols-outlined text-sm">check_circle</span>
-                  Rates Updated!
-                </span>
-              )}
-            </div>
-            <p className="text-xs text-on-surface-variant mt-0.5">
-              Set the price students pay per seat for each lecture format. These prices are used directly across the marketplace.
-            </p>
-          </div>
-
-          <Button
-            variant="primary"
-            onClick={handleSaveRates}
-            disabled={savingRates}
-            className="text-xs font-bold px-4 py-2 shrink-0 flex items-center gap-1.5"
-          >
-            {savingRates ? (
-              <>
-                <span className="w-3 h-3 border border-on-primary border-t-transparent rounded-full animate-spin" />
-                <span>Saving...</span>
-              </>
-            ) : (
-              <>
-                <span className="material-symbols-outlined text-sm">save</span>
-                <span>Save All Rates</span>
-              </>
-            )}
-          </Button>
+          <p className="text-[12px] text-muted truncate">
+            {totalEarnedRevenue > 0 ? `${teacherEarnedTransactions.length} student payout${teacherEarnedTransactions.length !== 1 ? 's' : ''} recorded` : 'No payouts yet'}
+          </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
-          {[
-            { cap: 1, label: '1-on-1 Lecture', icon: 'person', desc: '1 Student (Base Rate)' },
-            { cap: 2, label: 'Duo Study', icon: 'group', desc: '2 Students' },
-            { cap: 3, label: 'Trio Batch', icon: 'groups', desc: '3 Students' },
-            { cap: 4, label: 'Small Cohort', icon: 'diversity_3', desc: '4 Students' },
-            { cap: 5, label: 'Masterclass Batch', icon: 'school', desc: '5 Students (Max)' },
-          ].map(tier => {
-            const teacherBaseRate = typeof currentUser?.hourlyRate === 'number' ? currentUser.hourlyRate : 499;
-            const defaultPrice = calculateBatchPricing(teacherBaseRate)[tier.cap];
-            const price = portalRates[tier.cap] !== undefined ? portalRates[tier.cap] : defaultPrice;
-            const totalHour = isValidPrice(price) ? Number(price) * tier.cap : 0;
-            const isTierValid = isValidPrice(price);
-            return (
-              <div key={tier.cap} className={`p-3 bg-surface-container-low rounded-xl border ${!isTierValid ? 'border-danger' : 'border-outline-variant'} flex flex-col justify-between space-y-2 hover:border-primary/40 transition-all`}>
-                <div className="flex items-center justify-between">
-                  <span className="text-xs font-bold text-on-surface flex items-center gap-1">
-                    <span className="material-symbols-outlined text-sm text-primary">{tier.icon}</span>
-                    {tier.label}
-                  </span>
-                  <span className="text-[10px] text-on-surface-variant font-medium">{tier.cap} Seat{tier.cap > 1 ? 's' : ''}</span>
-                </div>
-                <div>
-                  <div className="relative">
-                    <span className="absolute left-2.5 top-1.5 text-xs font-bold text-on-surface-variant">₹</span>
-                    <input 
-                      type="number"
-                      min={1}
-                      max={100000}
-                      step={1}
-                      value={price}
-                      onChange={(e) => {
-                        const raw = e.target.value;
-                        const val = raw === '' ? ('' as any) : Number(raw);
-                        setPortalRates(prev => ({ ...prev, [tier.cap]: val }));
-                      }}
-                      onInvalid={(e) => e.preventDefault()}
-                      className="w-full pl-6 pr-2 py-1.5 text-xs font-bold rounded-lg border border-outline-variant bg-surface text-on-surface outline-none focus:border-primary"
-                    />
-                  </div>
-                  {!isTierValid && (
-                    <p className="text-danger text-[10px] font-semibold mt-1 flex items-center gap-0.5">
-                      <span>Enter a whole amount of ₹1 or more</span>
-                    </p>
-                  )}
-                  <span className="text-[10px] text-on-surface-variant block mt-0.5 text-right font-medium">per student</span>
-                </div>
-                <div className="pt-1.5 border-t border-outline-variant flex items-center justify-between text-[11px] font-extrabold">
-                  <span className="text-on-surface-variant font-semibold">Cohort Earnings:</span>
-                  <span className="text-teaching-emerald font-black">₹{totalHour}/hr</span>
-                </div>
-              </div>
-            );
-          })}
+        {/* Stat 2: Hours Taught */}
+        <div className="bg-surface border border-border rounded-2xl p-4 h-[88px] shadow-elevation-1 flex flex-col justify-between">
+          <div className="flex items-baseline justify-between">
+            <span className="text-[12px] font-semibold uppercase tracking-wider text-muted">
+              Hours Taught
+            </span>
+            <span className="text-[28px] font-bold text-text leading-none">
+              {hoursTaughtCount > 0 ? hoursTaughtCount.toString() : '0'}
+            </span>
+          </div>
+          <p className="text-[12px] text-muted truncate">
+            Across active and completed sessions
+          </p>
+        </div>
+
+        {/* Stat 3: Avg Rating */}
+        <div className="bg-surface border border-border rounded-2xl p-4 h-[88px] shadow-elevation-1 flex flex-col justify-between">
+          <div className="flex items-baseline justify-between">
+            <span className="text-[12px] font-semibold uppercase tracking-wider text-muted">
+              Avg Rating
+            </span>
+            <span className="text-[28px] font-bold text-text leading-none">
+              {currentUser?.trustScore ? currentUser.trustScore.toFixed(2) : '5.00'}
+            </span>
+          </div>
+          <p className="text-[12px] text-muted truncate">
+            Student feedback score (out of 5.0)
+          </p>
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-12 gap-6">
-        {/* Availability Grid */}
-        <div className="md:col-span-8 bg-surface border border-outline-variant rounded-xl shadow-elevation-1 overflow-hidden">
-          <div className="p-4 sm:p-5 border-b border-outline-variant flex flex-col sm:flex-row sm:items-center justify-between gap-3 bg-surface-container-low">
+      {/* ROW 4: TWO-COLUMN GRID (~65% / 35%) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+        
+        {/* LEFT COLUMN: WEEKLY AVAILABILITY (About 65%, 8/12 cols) */}
+        <div className="lg:col-span-8 bg-surface border border-border rounded-2xl p-5 sm:p-6 shadow-elevation-1 space-y-5">
+          {/* Header Row */}
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3 border-b border-border/60">
             <div>
-              <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-on-surface">Weekly Availability Schedule</h3>
-                <span className="px-2 py-0.5 rounded-full bg-teaching-emerald-container text-on-teaching-emerald-container border border-teaching-emerald/20 font-bold text-[10px]" title={userTz}>
+              <h2 className="text-base sm:text-lg font-semibold text-text tracking-tight">
+                Weekly Availability
+              </h2>
+              <div className="flex flex-wrap items-center gap-2 mt-1">
+                <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-surface-2 text-muted border border-border">
                   {tzAbbr} ({userTz})
                 </span>
-                {savedNotice && (
-                  <span className="text-[11px] font-extrabold text-teaching-emerald flex items-center gap-0.5">
-                    <span className="material-symbols-outlined text-xs">check_circle</span>
-                    Saved
-                  </span>
-                )}
-                {savingAvailability && (
-                  <span className="text-[11px] font-bold text-on-surface-variant flex items-center gap-1">
-                    <span className="w-2.5 h-2.5 border border-primary border-t-transparent rounded-full animate-spin" />
-                    Saving…
-                  </span>
-                )}
+                <span className="text-muted text-xs">•</span>
+                <span className="text-xs text-primary font-semibold">
+                  {openSlotsCount} slots open this week
+                </span>
               </div>
-              <p className="text-xs text-on-surface-variant">Click any slot to open or close booking windows for students</p>
             </div>
 
-            {/* Instant Tutoring Toggle */}
-            <div className="flex items-center gap-2">
-              <button
-                type="button"
-                onClick={handleToggleInstant}
-                className={`inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-bold transition-all cursor-pointer ${
-                  isAvailableNow
-                    ? 'bg-teaching-emerald-container text-on-teaching-emerald-container border-teaching-emerald/40 shadow-xs'
-                    : 'bg-surface hover:bg-surface-container text-on-surface-variant border-outline-variant'
-                }`}
-                title="Toggle instant drop-in tutoring visibility"
-              >
-                <span className="material-symbols-outlined text-base leading-none text-teaching-emerald">
-                  {isAvailableNow ? 'bolt' : 'flash_off'}
+            {/* Availability Controls */}
+            <div className="flex items-center gap-3">
+              {/* Legend */}
+              <div className="flex items-center gap-3 text-xs text-muted">
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-primary" />
+                  <span className="text-text font-medium">Open</span>
                 </span>
-                <span>{isAvailableNow ? 'Available Now (Online)' : 'Go Available Now'}</span>
-              </button>
+                <span className="flex items-center gap-1.5">
+                  <span className="w-2.5 h-2.5 rounded-full bg-surface-2 border border-border" />
+                  <span>Closed</span>
+                </span>
+              </div>
+
+              {/* Go Available Now Toggle Button */}
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleToggleInstant}
+                className={clsx(
+                  "min-h-[38px] px-3 text-xs font-semibold flex items-center gap-1.5 transition-colors",
+                  isAvailableNow && "border-primary text-primary bg-primary/10"
+                )}
+                title={isAvailableNow ? "Currently Available Now" : "Set to Available Now"}
+              >
+                <span className={clsx("w-2 h-2 rounded-full", isAvailableNow ? "bg-primary animate-pulse" : "bg-muted")} />
+                <span>Go Available Now</span>
+              </Button>
             </div>
           </div>
-          <div className="p-5 overflow-x-auto custom-scrollbar">
-            <div className="grid gap-2 min-w-[500px]" style={{ gridTemplateColumns: '80px repeat(5, 1fr)' }}>
-              <div />
-              {DAYS.map(d => (
-                <div key={d} className="text-center text-xs font-bold text-on-surface py-1.5">{d}</div>
-              ))}
+
+          {/* Full-width Availability Grid */}
+          <div className="overflow-x-auto pb-2">
+            <div className="min-w-[560px] space-y-2">
+              {/* Days Header */}
+              <div className="grid grid-cols-6 gap-2 text-center text-sm font-semibold text-text py-1">
+                <div className="text-left text-muted font-normal text-xs uppercase tracking-wider pl-1">
+                  Time
+                </div>
+                {DAYS.map(day => (
+                  <div key={day} className="py-0.5">
+                    {day}
+                  </div>
+                ))}
+              </div>
+
+              {/* Hourly Slot Rows (Slots 44px tall, clear gap, faint & borderless when closed, solid green when open) */}
               {HOURS.map(hour => (
-                <div key={hour} className="contents">
-                  <div className="text-right pr-3 text-[11px] font-medium text-on-surface-variant py-2.5 self-center">{hour}</div>
+                <div key={hour} className="grid grid-cols-6 gap-2 items-center">
+                  <div className="text-xs font-medium text-muted pl-1">
+                    {hour}
+                  </div>
                   {DAYS.map(day => {
                     const key = `${day}-${hour}`;
-                    const isFree = slots[key];
+                    const isOpen = Boolean(slots[key]);
                     return (
                       <div
                         key={key}
-                        onClick={() => handleToggleSlot(key)}
-                        className={`h-9 rounded-lg border text-center flex items-center justify-center text-xs font-semibold cursor-pointer transition-colors ${
-                          isFree
-                            ? 'bg-teaching-emerald-container border-teaching-emerald/20 text-on-teaching-emerald-container font-extrabold shadow-xs'
-                            : 'bg-surface-container-low border-outline-variant text-on-surface-variant hover:bg-surface-container'
-                        }`}
+                        onMouseDown={() => handleSlotMouseDown(key)}
+                        onMouseEnter={() => handleSlotMouseEnter(key)}
+                        className={clsx(
+                          "h-11 min-h-[44px] rounded-xl flex items-center justify-center text-xs transition-colors duration-150 cursor-pointer select-none",
+                          isOpen
+                            ? "bg-primary text-on-primary font-semibold shadow-xs"
+                            : "bg-surface-2/60 hover:bg-surface-2 text-muted"
+                        )}
+                        role="button"
+                        tabIndex={0}
+                        aria-label={`${day} at ${hour}: ${isOpen ? 'Open' : 'Closed'}`}
+                        onKeyDown={(e) => {
+                          if (e.key === ' ' || e.key === 'Enter') {
+                            e.preventDefault();
+                            handleSlotMouseDown(key);
+                          }
+                        }}
                       >
-                        {isFree ? 'Open' : '—'}
+                        {isOpen ? 'Open' : ''}
                       </div>
                     );
                   })}
@@ -501,175 +549,280 @@ export function TeacherPortal() {
           </div>
         </div>
 
-        {/* Pending Session Requests */}
-        <div className="md:col-span-4 bg-surface border border-outline-variant rounded-xl shadow-elevation-1 overflow-hidden flex flex-col">
-          <div className="p-4 sm:p-5 border-b border-outline-variant flex justify-between items-center bg-surface-container-low">
-            <h3 className="text-sm font-bold text-on-surface">Student Requests</h3>
-            <span className="bg-learning-amber-container text-on-learning-amber-container text-[10px] font-bold px-2 py-0.5 rounded-full">
-              {filteredPending.length} pending
-            </span>
-          </div>
-          <div className="p-4 flex-1 space-y-3 overflow-y-auto max-h-[420px] custom-scrollbar">
-            {filteredPending.length === 0 ? (
-              <EmptyState
-                icon="task_alt"
-                title="No pending student requests"
-                description="New lesson bookings will appear here for your confirmation."
-              />
-            ) : (
-              filteredPending.map((session, idx) => {
-                const studentAvatar = session.student?.avatar || avatars[idx % avatars.length];
-                const studentName = session.student?.name || 'Student';
-                const capacity = session.maxCapacity || 1;
-                const formatLabel = capacity <= 1 ? '1-on-1 Mentoring' : `${capacity}-Seat Cohort`;
-                const amount = session.amount || session.pricePerStudent || session.teacher?.hourlyRate || 499;
+        {/* RIGHT COLUMN: STACKED (Requests/Lectures + Pricing Summary, 4/12 cols) */}
+        <div className="lg:col-span-4 space-y-6">
+          
+          {/* CARD A: REQUESTS & LECTURES (Stacked, 2 Tabs, compact ~100px empty state) */}
+          <div className="bg-surface border border-border rounded-2xl p-5 sm:p-6 shadow-elevation-1 space-y-4">
+            {/* Segmented Tab Header */}
+            <div className="flex items-center p-1 bg-surface-2 rounded-xl border border-border/60">
+              <button
+                type="button"
+                onClick={() => setRightColTab('requests')}
+                className={clsx(
+                  "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer flex items-center justify-center gap-1.5",
+                  rightColTab === 'requests'
+                    ? "bg-surface text-text shadow-xs"
+                    : "text-muted hover:text-text"
+                )}
+              >
+                <span>Requests</span>
+                <span className={clsx(
+                  "px-1.5 py-0.2 rounded-full text-xs font-bold",
+                  pendingSessions.length > 0 ? "bg-amber-500 text-white" : "bg-surface-2 text-muted"
+                )}>
+                  {pendingSessions.length}
+                </span>
+              </button>
 
-                return (
-                  <div key={session.id} className="bg-surface border border-outline-variant rounded-xl p-3.5 shadow-elevation-1 space-y-2.5">
-                    <div className="flex items-center gap-3">
-                      <img
-                        src={studentAvatar}
-                        alt={`${studentName}'s avatar`}
-                        className="w-10 h-10 rounded-full object-cover border border-outline-variant"
-                      />
-                      <div className="flex-1 min-w-0">
-                        <div className="flex items-center justify-between gap-1">
-                          <p className="text-xs font-bold text-on-surface truncate">{studentName}</p>
-                          <span className="text-[11px] font-black text-primary shrink-0">₹{amount}</span>
+              <button
+                type="button"
+                onClick={() => setRightColTab('lectures')}
+                className={clsx(
+                  "flex-1 py-1.5 px-3 rounded-lg text-xs font-semibold transition-all duration-150 cursor-pointer flex items-center justify-center gap-1.5",
+                  rightColTab === 'lectures'
+                    ? "bg-surface text-text shadow-xs"
+                    : "text-muted hover:text-text"
+                )}
+              >
+                <span>Lectures</span>
+                <span className={clsx(
+                  "px-1.5 py-0.2 rounded-full text-xs font-bold",
+                  confirmedSessions.length > 0 ? "bg-primary text-on-primary" : "bg-surface-2 text-muted"
+                )}>
+                  {confirmedSessions.length}
+                </span>
+              </button>
+            </div>
+
+            {/* TAB CONTENT: REQUESTS */}
+            {rightColTab === 'requests' && (
+              <div>
+                {filteredPending.length > 0 ? (
+                  <div className="divide-y divide-border/60 max-h-[320px] overflow-y-auto pr-1">
+                    {filteredPending.map(req => (
+                      <div key={req.id} className="py-3.5 space-y-2.5">
+                        <div className="flex items-center gap-3">
+                          {req.student?.avatar ? (
+                            <img
+                              src={req.student.avatar}
+                              alt={req.student.name || 'Student'}
+                              className="w-9 h-9 rounded-full object-cover border border-border shrink-0"
+                            />
+                          ) : (
+                            <div className="w-9 h-9 rounded-full bg-surface-2 border border-border flex items-center justify-center font-bold text-muted text-xs shrink-0">
+                              {req.student?.name ? req.student.name[0] : 'S'}
+                            </div>
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <p className="text-sm font-semibold text-text truncate">{req.student?.name || 'Student'}</p>
+                            <p className="text-xs text-muted truncate">
+                              {req.title || '1-on-1 Mentorship'} • {req.scheduledAt ? new Date(req.scheduledAt).toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' }) : 'Flexible'}
+                            </p>
+                          </div>
                         </div>
-                        <p className="text-[11px] text-on-surface-variant font-medium truncate">{session.title || 'Mentoring Lecture'}</p>
+
+                        <div className="flex items-center justify-end gap-2">
+                          <Button
+                            variant="outline"
+                            size="sm"
+                            disabled={actingId === req.id}
+                            onClick={() => handleDecline(req.id)}
+                            className="h-8 min-h-[32px] px-3 text-xs font-semibold"
+                          >
+                            Decline
+                          </Button>
+                          <Button
+                            variant="primary"
+                            size="sm"
+                            disabled={actingId === req.id}
+                            onClick={() => handleApprove(req.id)}
+                            className="h-8 min-h-[32px] px-3.5 text-xs font-semibold"
+                          >
+                            Accept
+                          </Button>
+                        </div>
                       </div>
-                    </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="h-[100px] flex flex-col items-center justify-center text-center text-muted text-xs gap-1">
+                    <span className="material-symbols-outlined text-[22px]">inbox</span>
+                    <span>No pending student requests.</span>
+                  </div>
+                )}
+              </div>
+            )}
 
-                    <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-                      <span className="px-2 py-0.5 bg-teaching-emerald-container text-on-teaching-emerald-container text-[10px] font-bold rounded-md border border-teaching-emerald/20">
-                        {formatLabel}
-                      </span>
-                      {session.paymentStatus === 'held' ? (
-                        <span className="px-2 py-0.5 rounded bg-amber-500/10 text-amber-600 dark:text-amber-400 text-[10px] font-bold border border-amber-500/20">
-                          Tokens Held
-                        </span>
-                      ) : session.paymentStatus === 'paid' ? (
-                        <span className="px-2 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 text-[10px] font-bold border border-emerald-500/20">
-                          Prepaid
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded bg-primary-container text-on-primary-container text-[10px] font-bold border border-primary/20">
-                          Pay After Class
-                        </span>
-                      )}
-                    </div>
+            {/* TAB CONTENT: LECTURES */}
+            {rightColTab === 'lectures' && (
+              <div>
+                {confirmedSessions.length > 0 ? (
+                  <div className="divide-y divide-border/60 max-h-[320px] overflow-y-auto pr-1">
+                    {confirmedSessions.map(lec => (
+                      <div key={lec.id} className="py-3.5 flex items-center justify-between gap-3">
+                        <div className="min-w-0 flex-1">
+                          <p className="text-sm font-semibold text-text truncate">{lec.title || 'Mentoring Session'}</p>
+                          <p className="text-xs text-muted truncate">
+                            {lec.scheduledAt ? new Date(lec.scheduledAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' }) : 'Scheduled'}
+                            {lec.student?.name ? ` • With ${lec.student.name}` : ''}
+                          </p>
+                        </div>
+                        <Button
+                          variant="primary"
+                          size="sm"
+                          onClick={() => navigate(`/live-room/${lec.id}`)}
+                          className="h-8 min-h-[32px] px-3 text-xs font-semibold shrink-0"
+                        >
+                          Join
+                        </Button>
+                      </div>
+                    ))}
+                  </div>
+                ) : (
+                  <div className="h-[100px] flex flex-col items-center justify-center text-center text-muted text-xs gap-1">
+                    <span className="material-symbols-outlined text-[22px]">event_available</span>
+                    <span>No upcoming lectures scheduled.</span>
+                  </div>
+                )}
+              </div>
+            )}
+          </div>
 
-                    <div className="flex items-center justify-between text-[11px] text-on-surface-variant pt-1 border-t border-outline-variant">
-                      <span className="flex items-center gap-1">
-                        <span className="material-symbols-outlined text-xs text-outline">event</span>
-                        {new Date(session.scheduledAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
-                      </span>
-                      <span className="flex items-center gap-1">
-                        <span className="material-symbols-outlined text-xs text-outline">schedule</span>
-                        {new Date(session.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                      </span>
-                    </div>
+          {/* CARD B: PRICING SUMMARY CARD (5 Formats read-only list with Edit Rates button) */}
+          <div className="bg-surface border border-border rounded-2xl p-5 sm:p-6 shadow-elevation-1 space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base sm:text-lg font-semibold text-text tracking-tight">
+                Pricing Rates
+              </h2>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleOpenEditRates}
+                className="min-h-[36px] px-3 text-xs font-semibold flex items-center gap-1.5"
+              >
+                <span className="material-symbols-outlined text-[16px]">edit</span>
+                <span>Edit rates</span>
+              </Button>
+            </div>
 
-                    <div className="flex gap-2 pt-1">
-                      <Button
-                        variant="secondary"
-                        disabled={actingId === session.id}
-                        className="flex-1 py-1 text-xs font-semibold text-alert-rose hover:bg-alert-rose/10 cursor-pointer"
-                        onClick={() => handleDecline(session.id)}
-                      >
-                        Decline
-                      </Button>
-                      <Button
-                        variant="primary"
-                        disabled={actingId === session.id}
-                        className="flex-1 py-1 text-xs font-semibold bg-teaching-emerald hover:bg-teaching-emerald/90 text-white shadow-xs cursor-pointer"
-                        onClick={() => handleApprove(session.id)}
-                      >
-                        {actingId === session.id ? 'Approving...' : 'Accept'}
-                      </Button>
+            {/* Read-only simple list */}
+            <div className="divide-y divide-border/60 text-xs">
+              {PRICING_TIERS.map(tier => {
+                const price = portalRates[tier.cap] ?? 499;
+                const earnings = price * tier.cap;
+                return (
+                  <div key={tier.cap} className="py-2.5 flex items-center justify-between gap-2">
+                    <div className="min-w-0">
+                      <p className="font-semibold text-text truncate">{tier.label}</p>
+                      <p className="text-muted text-xs">{tier.cap} {tier.cap === 1 ? 'seat' : 'seats'}</p>
+                    </div>
+                    <div className="text-right shrink-0">
+                      <span className="text-text font-medium">₹{price}/student</span>
+                      <span className="text-muted mx-1.5">•</span>
+                      <span className="text-primary font-bold">₹{earnings}/hr</span>
                     </div>
                   </div>
                 );
-              })
-            )}
+              })}
+            </div>
           </div>
+
         </div>
       </div>
 
-      {/* Confirmed Live Classes & Cohorts */}
-      <div className="bg-surface border border-outline-variant rounded-xl p-5 shadow-elevation-1 space-y-4">
-        <div className="flex items-center justify-between border-b border-outline-variant pb-3">
-          <div>
-            <h3 className="text-base font-bold text-on-surface">Your Scheduled & Live Cohort Lectures</h3>
-            <p className="text-xs text-on-surface-variant">Enter the live studio room to meet and mentor your enrolled students.</p>
-          </div>
-          <span className="px-2.5 py-1 bg-teaching-emerald-container text-on-teaching-emerald-container border border-teaching-emerald/20 rounded-full text-xs font-bold">
-            {confirmedSessions.length} Confirmed
-          </span>
-        </div>
+      {/* EDIT RATES MODAL / DRAWER */}
+      {isEditRatesOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
+          <div className="bg-surface border border-border rounded-2xl w-full max-w-lg p-6 shadow-elevation-3 space-y-5 animate-in zoom-in-95 duration-150">
+            {/* Modal Header */}
+            <div className="flex items-center justify-between pb-3 border-b border-border/60">
+              <div>
+                <h3 className="text-lg font-semibold text-text tracking-tight">
+                  Edit Hourly & Batch Rates
+                </h3>
+                <p className="text-xs text-muted mt-0.5">
+                  Set price per student. Your total hourly earnings calculate live.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsEditRatesOpen(false)}
+                className="p-1 rounded-lg text-muted hover:text-text hover:bg-surface-2 transition-colors cursor-pointer"
+              >
+                <span className="material-symbols-outlined text-[20px]">close</span>
+              </button>
+            </div>
 
-        {confirmedSessions.length === 0 ? (
-          <div className="text-center py-8 text-on-surface-variant text-xs">
-            <span className="material-symbols-outlined text-3xl text-outline mb-1">event_available</span>
-            <p className="font-semibold text-on-surface">No confirmed lectures scheduled yet</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-            {confirmedSessions.map(session => {
-              const cap = session.maxCapacity || 1;
-              return (
-                <div key={session.id} className="border border-outline-variant rounded-xl p-4 space-y-3 bg-surface-container-low hover:bg-surface-container transition-colors">
-                  <div className="flex items-start justify-between">
-                    <div>
-                      <span className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                        cap > 1 ? 'bg-teaching-emerald-container text-on-teaching-emerald-container border border-teaching-emerald/20' : 'bg-primary-container text-on-primary-container border border-primary/20'
-                      }`}>
-                        {cap > 1 ? `${cap}-Student Cohort Batch` : '1-on-1 Lecture'}
-                      </span>
-                      <h4 className="text-sm font-bold text-on-surface mt-1">{session.title}</h4>
-                      <p className="text-xs text-on-surface-variant">{session.student?.name ? `Student: ${session.student.name}` : 'Group Batch'}</p>
+            {/* Modal Form Rows */}
+            <div className="divide-y divide-border/60">
+              {PRICING_TIERS.map(tier => {
+                const currentPrice = draftRates[tier.cap] ?? 499;
+                const hourlyEarnings = currentPrice * tier.cap;
+                return (
+                  <div key={tier.cap} className="py-3.5 flex items-center justify-between gap-4">
+                    <div className="space-y-0.5">
+                      <p className="text-sm font-semibold text-text">{tier.label}</p>
+                      <p className="text-xs text-muted">{tier.cap} {tier.cap === 1 ? 'seat' : 'seats'}</p>
+                    </div>
+
+                    <div className="flex items-center gap-4">
+                      {/* Price Input */}
+                      <div className="flex items-center gap-1 bg-surface-2 border border-border rounded-xl px-2.5 h-10 min-h-[40px] focus-within:ring-2 focus-within:ring-primary focus-within:border-primary transition-all">
+                        <span className="text-xs font-semibold text-muted">₹</span>
+                        <input
+                          type="number"
+                          min="1"
+                          step="10"
+                          value={draftRates[tier.cap] ?? ''}
+                          onChange={(e) => {
+                            const val = parseInt(e.target.value, 10);
+                            setDraftRates(prev => ({
+                              ...prev,
+                              [tier.cap]: isNaN(val) ? 0 : val
+                            }));
+                          }}
+                          className="w-20 bg-transparent text-xs font-semibold text-text focus:outline-none"
+                        />
+                      </div>
+
+                      {/* Live Calculated Earnings */}
+                      <div className="text-right min-w-[90px]">
+                        <p className="text-sm font-bold text-primary leading-none">
+                          ₹{hourlyEarnings.toLocaleString('en-IN')}
+                        </p>
+                        <p className="text-xs text-muted mt-0.5">/hr</p>
+                      </div>
                     </div>
                   </div>
+                );
+              })}
+            </div>
 
-                  <div className="flex items-center gap-3 text-xs text-on-surface-variant font-medium">
-                    <span className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-xs">event</span>
-                      {new Date(session.scheduledAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <span className="material-symbols-outlined text-xs">schedule</span>
-                      {new Date(session.scheduledAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </span>
-                  </div>
-
-                  {/* Multi-student cohort revenue tracker */}
-                  {(() => {
-                    const paidList = Array.isArray(session.students) ? session.students.filter((st: any) => st.paymentStatus === 'paid') : (session.paymentStatus === 'paid' ? [session.student] : []);
-                    const totalStudents = Array.isArray(session.students) ? session.students.length : (session.studentId ? 1 : 0);
-                    const earnedFromSession = paidList.reduce((sum: number, st: any) => sum + (Number(st.amountPaid) || Number(session.pricePerStudent) || Number(session.amount) || 499), 0);
-                    return (
-                      <div className="flex items-center justify-between text-xs font-bold pt-2 border-t border-outline-variant">
-                        <span className="text-on-surface-variant">Collected Revenue:</span>
-                        <span className="text-teaching-emerald font-black">₹{earnedFromSession} ({paidList.length}/{Math.max(1, totalStudents)} Paid)</span>
-                      </div>
-                    );
-                  })()}
-
-                  <Button
-                    variant="primary"
-                    onClick={() => navigate(`/live/${session.id}`)}
-                    className="w-full py-1.5 text-xs font-bold flex items-center justify-center gap-1.5"
-                  >
-                    <span className="material-symbols-outlined text-sm">videocam</span>
-                    <span>{cap > 1 ? `Start Live Room (${cap} Students + You)` : 'Start Live 1-on-1 Studio'}</span>
-                  </Button>
-                </div>
-              );
-            })}
+            {/* Modal Actions */}
+            <div className="flex items-center justify-end gap-3 pt-3 border-t border-border/60">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setIsEditRatesOpen(false)}
+                className="min-h-[38px] px-4 text-xs font-semibold"
+              >
+                Cancel
+              </Button>
+              <Button
+                variant="primary"
+                size="sm"
+                onClick={handleSaveDraftRates}
+                disabled={savingRates}
+                className="min-h-[38px] px-4 text-xs font-semibold"
+              >
+                {savingRates ? 'Saving...' : 'Save rates'}
+              </Button>
+            </div>
           </div>
-        )}
-      </div>
+        </div>
+      )}
+
     </div>
   );
 }

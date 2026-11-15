@@ -47,41 +47,42 @@ export default function VerifyEmail() {
   }, [token]);
 
   return (
-    <div className="min-h-screen bg-background text-on-background flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 transition-colors duration-200">
-      <div className="sm:mx-auto sm:w-full sm:max-w-md text-center">
-        <div className="bg-surface border border-outline-variant rounded-3xl p-8 shadow-elevation-2">
+    <div className="min-h-screen bg-bg text-text flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 select-none">
+      <div className="sm:mx-auto sm:w-full sm:max-w-md">
+        <div className="bg-surface border border-border rounded-2xl p-6 sm:p-8 shadow-xs text-center">
           {loading ? (
-            <div className="space-y-4 py-6">
-              <span className="material-symbols-outlined text-4xl text-primary animate-spin">progress_activity</span>
-              <h2 className="text-lg font-black text-on-surface">Verifying Email Address...</h2>
-              <p className="text-xs text-on-surface-variant font-medium">Please wait while we confirm your email token.</p>
+            <div className="space-y-3 py-6">
+              <span className="material-symbols-outlined text-3xl text-primary animate-spin">progress_activity</span>
+              <h2 className="text-base font-bold text-text">Verifying Email Address...</h2>
+              <p className="text-xs text-muted font-normal">Please wait while we confirm your email token.</p>
             </div>
           ) : success ? (
-            <div className="space-y-4 py-4">
-              <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-teaching-emerald-container text-on-teaching-emerald-container mb-2">
-                <span className="material-symbols-outlined text-3xl">verified</span>
+            <div className="space-y-4 py-2">
+              <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-primary-tint text-primary-text border border-primary/20">
+                <span className="material-symbols-outlined text-2xl">verified</span>
               </div>
-              <h2 className="text-xl font-black text-on-surface">Email Verified!</h2>
-              <p className="text-xs font-semibold text-on-surface-variant leading-relaxed">
+              <h2 className="text-xl font-bold text-text tracking-tight">Email Verified!</h2>
+              <p className="text-xs text-muted leading-relaxed">
                 Your email address has been successfully confirmed. You now have full access to session bookings, mentor withdrawals, and peer matching!
               </p>
               <button
+                type="button"
                 onClick={() => navigate('/dashboard')}
-                className="w-full mt-4 py-3 px-4 bg-primary text-on-primary rounded-xl text-xs font-extrabold shadow-elevation-1 transition-all hover:bg-primary-hover cursor-pointer"
+                className="w-full mt-2 py-2.5 px-4 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer min-h-[40px]"
               >
                 Continue to Dashboard
               </button>
             </div>
           ) : !token ? (
-            <div className="space-y-4 py-4" data-testid="verify-email-no-token">
-              <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-primary-container text-on-primary-container mb-2">
-                <span className="material-symbols-outlined text-3xl">mark_email_unread</span>
+            <div className="space-y-4 py-2" data-testid="verify-email-no-token">
+              <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-primary-tint text-primary-text border border-primary/20">
+                <span className="material-symbols-outlined text-2xl">mark_email_unread</span>
               </div>
-              <h2 className="text-xl font-black text-on-surface">Email Verification Link Required</h2>
-              <p className="text-xs font-semibold text-on-surface-variant leading-relaxed">
+              <h1 className="text-xl font-bold text-text tracking-tight">Email Verification Link Required</h1>
+              <p className="text-xs text-muted leading-relaxed">
                 It looks like you arrived here without a verification token. To verify your email address, please click the link sent to your registered email inbox.
               </p>
-              <p className="text-[11px] text-on-surface-variant/80 font-medium leading-relaxed">
+              <p className="text-xs text-muted leading-relaxed">
                 If you haven't received an email yet, please check your spam folder or sign in to your dashboard to request a new link.
               </p>
               <div className="pt-2">
@@ -89,7 +90,7 @@ export default function VerifyEmail() {
                   type="button"
                   data-testid="return-home-btn"
                   onClick={() => navigate('/')}
-                  className="w-full py-3 px-4 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-extrabold shadow-elevation-1 transition-all flex items-center justify-center gap-1.5 cursor-pointer"
+                  className="w-full py-2.5 px-4 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer min-h-[40px]"
                 >
                   <span className="material-symbols-outlined text-base">home</span>
                   <span>Return Home</span>
@@ -97,27 +98,29 @@ export default function VerifyEmail() {
               </div>
             </div>
           ) : (
-            <div className="space-y-4 py-4" data-testid="verify-email-failed">
-              <div className="inline-flex items-center justify-center h-16 w-16 rounded-full bg-alert-rose-container text-on-alert-rose-container mb-2">
-                <span className="material-symbols-outlined text-3xl">gpp_maybe</span>
+            <div className="space-y-4 py-2" data-testid="verify-email-failed">
+              <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-danger/10 text-danger border border-danger/20">
+                <span className="material-symbols-outlined text-2xl">gpp_maybe</span>
               </div>
-              <h2 className="text-xl font-black text-on-surface">Verification Failed</h2>
-              <div className="bg-alert-rose-container/50 border border-alert-rose/20 text-on-alert-rose-container rounded-2xl p-3.5 text-xs font-bold">
+              <h2 className="text-xl font-bold text-text tracking-tight">Verification Failed</h2>
+              <div className="bg-danger/10 border border-danger/20 text-danger rounded-xl p-3 text-xs font-semibold">
                 {error || 'Invalid or expired verification token.'}
               </div>
-              <p className="text-xs text-on-surface-variant font-medium">
+              <p className="text-xs text-muted leading-relaxed">
                 The link may have expired (24h limit) or already been used. You can request a new verification email from your dashboard.
               </p>
               <div className="flex gap-2 pt-2">
                 <button
+                  type="button"
                   onClick={() => navigate('/login')}
-                  className="flex-1 py-2.5 px-3 bg-surface-container hover:bg-surface-container-high text-on-surface rounded-xl text-xs font-bold transition-all cursor-pointer"
+                  className="flex-1 py-2 px-3 bg-surface hover:bg-surface-2 text-text border border-border rounded-xl text-xs font-semibold transition-all cursor-pointer"
                 >
                   Sign In
                 </button>
                 <button
+                  type="button"
                   onClick={() => navigate('/dashboard')}
-                  className="flex-1 py-2.5 px-3 bg-primary text-on-primary rounded-xl text-xs font-bold transition-all cursor-pointer"
+                  className="flex-1 py-2 px-3 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs"
                 >
                   Go to Dashboard
                 </button>

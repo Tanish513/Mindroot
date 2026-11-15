@@ -1,11 +1,29 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
 import { api } from '../lib/api';
 import { useAppStore } from '../store/useAppStore';
 
-const ENDORSEMENT_CHIPS = ['Punctual', 'Respectful Learner', 'Active Listener', 'Clear Explanations', 'Patient', 'Deep Knowledge', 'Well-Prepared', 'Engaging'];
+const ENDORSEMENT_CHIPS = [
+  'Punctual',
+  'Respectful Learner',
+  'Active Listener',
+  'Clear Explanations',
+  'Patient',
+  'Deep Knowledge',
+  'Well-Prepared',
+  'Engaging'
+];
 
-function StarRating({ rating, interactive = false, onChange }: { rating: number; interactive?: boolean; onChange?: (r: number) => void }) {
+function StarRating({
+  rating,
+  interactive = false,
+  onChange
+}: {
+  rating: number;
+  interactive?: boolean;
+  onChange?: (r: number) => void;
+}) {
   const [hovered, setHovered] = useState(0);
   const display = hovered || rating;
   return (
@@ -13,11 +31,22 @@ function StarRating({ rating, interactive = false, onChange }: { rating: number;
       {[1, 2, 3, 4, 5].map(star => (
         <span
           key={star}
-          className={`material-symbols-outlined text-[28px] cursor-${interactive ? 'pointer' : 'default'} transition-colors ${star <= display ? 'text-learning-amber' : 'text-outline'}`}
+          role={interactive ? "button" : undefined}
+          tabIndex={interactive ? 0 : undefined}
+          className={`material-symbols-outlined text-2xl transition-colors select-none ${
+            interactive ? 'cursor-pointer hover:scale-110 active:scale-95' : 'cursor-default'
+          } ${star <= display ? 'text-accent' : 'text-border'}`}
           style={{ fontVariationSettings: star <= display ? "'FILL' 1" : "'FILL' 0" }}
           onMouseEnter={() => interactive && setHovered(star)}
           onMouseLeave={() => interactive && setHovered(0)}
           onClick={() => interactive && onChange?.(star)}
+          onKeyDown={(e) => {
+            if (interactive && (e.key === 'Enter' || e.key === ' ')) {
+              e.preventDefault();
+              onChange?.(star);
+            }
+          }}
+          aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
         >
           star
         </span>
@@ -174,95 +203,107 @@ export function Feedback() {
   };
 
   return (
-    <div className="max-w-container_max mx-auto space-y-10 select-none">
+    <div className="max-w-[1200px] mx-auto space-y-6 px-4 sm:px-6 pb-12 select-none">
+      {/* Header */}
       <div>
-        <h2 className="text-headline-lg font-headline-lg text-on-surface mb-2">
-          {isStudentRole ? 'Feedback & Peer Reliability' : 'Feedback & Trust'}
-        </h2>
-        <p className="text-body-md font-body-md text-on-surface-variant">
+        <h1 className="text-2xl sm:text-[28px] font-bold text-text tracking-tight">
+          {isStudentRole ? 'Feedback & Peer Reliability' : 'Feedback & Trust Hub'}
+        </h1>
+        <p className="text-sm text-muted mt-1 leading-relaxed">
           {isStudentRole 
-            ? 'Review recent peer exchanges, endorse skills, and track your session attendance & peer conduct score.' 
-            : 'Review recent peer exchanges, endorse skills, and track your overall teaching score.'}
+            ? 'Track your session attendance and peer conduct score, and endorse your learning partners.' 
+            : 'Track your student ratings, review testimonials, and submit post-session feedback.'}
         </p>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-        {/* Reliability / Trust Score Card */}
-        <div className="bg-surface border border-outline-variant rounded-2xl p-6 shadow-elevation-1 lg:col-span-1 flex flex-col items-center justify-center text-center relative overflow-hidden">
-          <div className="w-12 h-12 rounded-xl bg-primary-container text-on-primary-container flex items-center justify-center mb-2 shadow-elevation-1">
-            <span className="material-symbols-outlined text-2xl">
-              {isStudentRole ? 'verified_user' : 'verified'}
-            </span>
-          </div>
-          <h3 className="text-lg font-black text-on-surface mb-1">
-            {isStudentRole ? 'Your Reliability Score' : 'Your Teaching Rating'}
-          </h3>
-          
-          {isStudentRole ? (
-            <>
-              <div className="text-[56px] leading-none font-black text-teaching-emerald my-3">
-                {reliabilityScore}%
-              </div>
-              <span className="inline-flex items-center gap-1 text-xs font-extrabold text-on-teaching-emerald-container bg-teaching-emerald-container px-3 py-1 rounded-full border border-teaching-emerald/20 mb-2">
-                <span className="material-symbols-outlined text-sm">shield_check</span>
-                Excellent Attendance & Conduct
+      {/* Main Grid: Score Summary (35%) + Rate Session Form (65%) */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 sm:gap-6">
+        
+        {/* Score & Trust Card (lg:col-span-5) */}
+        <div className="lg:col-span-5 bg-surface border border-border rounded-2xl p-6 shadow-xs flex flex-col justify-between space-y-5">
+          <div className="space-y-4">
+            <div className="flex items-center justify-between">
+              <span className="text-xs font-semibold text-muted uppercase tracking-wider">
+                {isStudentRole ? 'Peer Reliability Score' : 'Overall Teaching Rating'}
               </span>
-            </>
-          ) : (
-            <>
-              <div className="text-[56px] leading-none font-black text-primary my-3">
-                {(currentUser?.trustScore ?? 5.0).toFixed(2)}
+              <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary-tint text-primary-text border border-primary/20">
+                <span className="material-symbols-outlined text-[14px]">verified</span>
+                Verified
+              </span>
+            </div>
+
+            <div className="flex items-baseline gap-3">
+              <span className="text-4xl sm:text-5xl font-bold text-text tracking-tight">
+                {isStudentRole ? `${reliabilityScore}%` : (currentUser?.trustScore ?? 5.0).toFixed(2)}
+              </span>
+              <span className="text-xs text-muted font-medium">
+                {isStudentRole ? 'Attendance & Conduct' : '/ 5.0 Star Rating'}
+              </span>
+            </div>
+
+            {/* Visual Rating Indicator */}
+            {!isStudentRole && (
+              <div className="pt-1">
+                <StarRating rating={Math.round(currentUser?.trustScore || 5)} />
               </div>
-              <StarRating rating={Math.round(currentUser?.trustScore || 5)} />
-            </>
-          )}
-          
-          {/* Progress Bar for Goal */}
-          <div className="w-full max-w-xs mt-4 space-y-1">
-            <div className="flex justify-between text-[11px] font-bold text-on-surface-variant">
-              <span>{isStudentRole ? 'Session Attendance Rate' : 'Overall Score'}</span>
-              <span>{isStudentRole ? `${reliabilityScore}%` : `${(currentUser?.trustScore ?? 5.0).toFixed(2)} / 5.0`}</span>
+            )}
+
+            {/* Progress Bar */}
+            <div className="space-y-1.5 pt-2">
+              <div className="flex justify-between text-xs text-muted font-medium">
+                <span>{isStudentRole ? 'Session Completion Rate' : 'Student Satisfaction'}</span>
+                <span className="font-semibold text-text">
+                  {isStudentRole ? `${reliabilityScore}%` : `${Math.round(((currentUser?.trustScore ?? 5.0) / 5) * 100)}%`}
+                </span>
+              </div>
+              <div className="w-full h-2 bg-surface-2 rounded-full overflow-hidden">
+                <div 
+                  className="h-full rounded-full bg-primary transition-all duration-500" 
+                  style={{ width: `${isStudentRole ? reliabilityScore : (((currentUser?.trustScore || 5) / 5) * 100)}%` }} 
+                />
+              </div>
             </div>
-            <div className="w-full h-2 bg-surface-container-high rounded-full overflow-hidden">
-              <div 
-                className={`h-full rounded-full transition-all duration-500 ${isStudentRole ? 'bg-teaching-emerald' : 'bg-primary'}`} 
-                style={{ width: `${isStudentRole ? reliabilityScore : (((currentUser?.trustScore || 5) / 5) * 100)}%` }} 
-              />
-            </div>
+
+            <p className="text-xs text-muted leading-relaxed">
+              Calculated across <strong className="text-text font-semibold">{reviews.length}</strong> verified peer learning exchanges.
+            </p>
           </div>
 
-          <p className="text-xs font-bold text-on-surface-variant mt-4">
-            Based on {reviews.length} verified peer sessions & feedback.
-          </p>
-          <div className="mt-5 flex flex-wrap justify-center gap-2">
-            {isStudentRole ? (
-              <>
-                <span className="bg-teaching-emerald-container text-on-teaching-emerald-container border border-teaching-emerald/20 px-3 py-1 rounded-full text-xs font-extrabold shadow-elevation-1">Punctual Learner</span>
-                <span className="bg-primary-container text-on-primary-container border border-primary/20 px-3 py-1 rounded-full text-xs font-extrabold shadow-elevation-1">Respectful Peer</span>
-              </>
-            ) : (
-              <>
-                <span className="bg-primary-container text-on-primary-container border border-primary/20 px-3 py-1 rounded-full text-xs font-extrabold shadow-elevation-1">Verified Peer</span>
-                <span className="bg-teaching-emerald-container text-on-teaching-emerald-container border border-teaching-emerald/20 px-3 py-1 rounded-full text-xs font-extrabold shadow-elevation-1">Active Contributor</span>
-              </>
-            )}
+          {/* Endorsement Tags */}
+          <div className="pt-4 border-t border-border">
+            <span className="text-xs font-semibold text-muted block mb-2">Platform Badges</span>
+            <div className="flex flex-wrap gap-1.5">
+              <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-2 text-text border border-border">
+                {isStudentRole ? 'Punctual Learner' : 'Verified Instructor'}
+              </span>
+              <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-2 text-text border border-border">
+                {isStudentRole ? 'Respectful Peer' : 'Clear Explanations'}
+              </span>
+              <span className="px-2.5 py-1 rounded-lg text-xs font-medium bg-surface-2 text-text border border-border">
+                Active Contributor
+              </span>
+            </div>
           </div>
         </div>
 
-        {/* Rate Recent Session Form */}
-        <div className="bg-surface border border-outline-variant rounded-2xl p-6 shadow-elevation-1 lg:col-span-2">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6 border-b border-outline-variant pb-4">
-            <h3 className="text-lg font-black text-on-surface">Rate Recent Session</h3>
-            <div className="flex items-center gap-3">
-              <span className="text-xs font-bold text-on-surface-variant">Review for:</span>
+        {/* Rate Recent Session Form (lg:col-span-7) */}
+        <div className="lg:col-span-7 bg-surface border border-border rounded-2xl p-6 shadow-xs space-y-5">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-4 border-b border-border">
+            <div>
+              <h2 className="text-lg font-semibold text-text">Rate Recent Session</h2>
+              <p className="text-xs text-muted mt-0.5">Submit verified review and skill endorsements for your peer.</p>
+            </div>
+            <div className="flex items-center gap-2">
+              <label htmlFor="peer-select" className="text-xs font-medium text-muted shrink-0">Peer:</label>
               {verifiedPeers.length === 0 ? (
-                <span className="text-xs text-on-surface-variant font-bold italic">No peers with verified sessions yet</span>
+                <span className="text-xs text-muted italic">No verified peers yet</span>
               ) : (
                 <select 
+                  id="peer-select"
                   data-testid="feedback-peer-select"
                   value={targetUserId}
                   onChange={e => setTargetUserId(e.target.value)}
-                  className="rounded-xl border border-outline-variant bg-surface text-xs font-bold text-on-surface p-2 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  className="h-9 px-3 rounded-xl border border-border bg-surface text-xs font-semibold text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
                 >
                   {verifiedPeers.map(p => (
                     <option key={p.id} value={p.id}>{p.name}</option>
@@ -273,71 +314,87 @@ export function Feedback() {
           </div>
 
           {verifiedPeers.length === 0 && (
-            <div className="mb-4 p-3 bg-surface-container border border-outline-variant text-on-surface-variant rounded-xl text-xs flex items-center gap-2">
-              <span className="material-symbols-outlined text-base">info</span>
-              <span>You can only review peers after completing a verified mentoring session with them.</span>
+            <div className="p-3.5 bg-surface-2 border border-border text-muted rounded-xl text-xs flex items-center gap-2">
+              <span className="material-symbols-outlined text-base text-primary">info</span>
+              <span>Complete a verified lecture or skill exchange to submit peer ratings.</span>
             </div>
           )}
 
           {submittingError && (
-            <div data-testid="feedback-error-banner" className="mb-4 p-3.5 bg-alert-rose-container border border-alert-rose/20 text-on-alert-rose-container rounded-xl text-xs font-semibold flex items-center gap-2">
-              <span className="material-symbols-outlined text-alert-rose text-base">error</span>
+            <div data-testid="feedback-error-banner" className="p-3.5 bg-danger/10 border border-danger/20 text-danger rounded-xl text-xs font-semibold flex items-center gap-2">
+              <span className="material-symbols-outlined text-base shrink-0">error</span>
               <span>{submittingError}</span>
             </div>
           )}
 
           {submitted && (
-            <div data-testid="feedback-success-banner" className="mb-4 p-3.5 bg-teaching-emerald-container border border-teaching-emerald/20 text-on-teaching-emerald-container rounded-xl text-xs font-semibold flex items-center gap-2">
-              <span className="material-symbols-outlined text-teaching-emerald text-base">check_circle</span>
+            <div data-testid="feedback-success-banner" className="p-3.5 bg-primary-tint border border-primary/20 text-primary-text rounded-xl text-xs font-semibold flex items-center gap-2">
+              <span className="material-symbols-outlined text-base shrink-0">check_circle</span>
               <span>Feedback submitted successfully! Thank you for rating your peer.</span>
             </div>
           )}
 
-          <div className="space-y-6">
-            <div className="grid grid-cols-2 gap-4">
+          <div className="space-y-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-extrabold text-on-surface-variant uppercase tracking-wider mb-1">How was your session?</label>
-                <p className="text-[11px] font-medium text-on-surface-variant mb-2">
-                  {isStudentRole ? 'Rate tutor explanation & session quality' : 'Evaluate peer punctuality & conduct'}
+                <label className="block text-xs font-semibold text-text mb-1.5">
+                  Rating (Required)
+                </label>
+                <div className="py-1">
+                  <StarRating rating={rating} interactive onChange={setRating} />
+                </div>
+                <p className="text-xs text-muted mt-1">
+                  {rating === 0 ? 'Click a star to rate' : `${rating} out of 5 stars`}
                 </p>
-                <StarRating rating={rating} interactive onChange={setRating} />
               </div>
+
               <div>
-                <label className="block text-xs font-extrabold text-on-surface-variant uppercase tracking-wider mb-2">Topic</label>
+                <label htmlFor="session-topic-input" className="block text-xs font-semibold text-text mb-1.5">
+                  Session Topic
+                </label>
                 <input 
+                  id="session-topic-input"
                   type="text" 
                   value={selectedTopic}
                   onChange={e => setSelectedTopic(e.target.value)}
                   placeholder="e.g. React Fundamentals"
-                  className="w-full rounded-xl border border-outline-variant bg-surface text-xs font-medium text-on-surface p-2.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                  className="w-full h-10 rounded-xl border border-border bg-surface text-xs font-medium text-text px-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-extrabold text-on-surface-variant uppercase tracking-wider mb-2">Endorse Skills (Optional)</label>
-              <div className="flex flex-wrap gap-2">
-                {ENDORSEMENT_CHIPS.map(chip => (
-                  <button
-                    key={chip}
-                    onClick={() => toggleChip(chip)}
-                    type="button"
-                    className={`px-3.5 py-1.5 rounded-xl border text-xs font-bold transition-all duration-200 ${
-                      selectedChips.includes(chip)
-                        ? 'bg-primary-container text-on-primary-container border-primary/30 shadow-elevation-1'
-                        : 'border-outline-variant text-on-surface-variant hover:bg-surface-container'
-                    }`}
-                  >
-                    {chip}
-                  </button>
-                ))}
+              <label className="block text-xs font-semibold text-text mb-2">
+                Endorse Skills (Optional)
+              </label>
+              <div className="flex flex-wrap gap-1.5">
+                {ENDORSEMENT_CHIPS.map(chip => {
+                  const isSelected = selectedChips.includes(chip);
+                  return (
+                    <button
+                      key={chip}
+                      onClick={() => toggleChip(chip)}
+                      type="button"
+                      className={`px-3 py-1.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
+                        isSelected
+                          ? 'bg-primary-tint text-primary-text border-primary/30 shadow-xs'
+                          : 'bg-surface text-muted border-border hover:bg-surface-2 hover:text-text'
+                      }`}
+                    >
+                      {chip}
+                    </button>
+                  );
+                })}
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-extrabold text-on-surface-variant uppercase tracking-wider mb-2">Written Testimonial</label>
+              <label htmlFor="testimonial-input" className="block text-xs font-semibold text-text mb-1.5">
+                Written Testimonial
+              </label>
               <textarea
-                className="w-full rounded-xl border border-outline-variant bg-surface text-xs font-medium text-on-surface p-3 outline-none focus:border-primary transition-all"
+                id="testimonial-input"
+                className="w-full rounded-xl border border-border bg-surface text-xs font-medium text-text p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-muted"
                 placeholder="Share your experience working with this peer..."
                 rows={3}
                 value={testimonial}
@@ -345,13 +402,14 @@ export function Feedback() {
               />
             </div>
 
-            <div className="flex justify-end">
+            <div className="flex justify-end pt-2">
               <Button 
                 variant="primary" 
+                size="md"
                 data-testid="submit-feedback-btn"
                 disabled={rating === 0 || !targetUserId || isSubmitting}
-                onClick={handleSubmit} 
-                className={`font-bold px-6 ${rating === 0 || !targetUserId || isSubmitting ? 'opacity-50 cursor-not-allowed' : ''}`}
+                onClick={handleSubmit}
+                className="min-h-[40px] px-5"
               >
                 {isSubmitting ? 'Submitting…' : 'Submit Feedback'}
               </Button>
@@ -360,42 +418,67 @@ export function Feedback() {
         </div>
       </div>
 
-      {/* Wall of Reviews */}
-      <div>
-        <h3 className="text-xl font-black text-on-surface mb-6">Wall of Reviews</h3>
+      {/* Wall of Reviews Section */}
+      <div className="space-y-4 pt-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-semibold text-text">Peer Reviews & Testimonials</h2>
+          <span className="text-xs text-muted">{filteredReviews.length} review{filteredReviews.length !== 1 ? 's' : ''}</span>
+        </div>
+
         {filteredReviews.length === 0 ? (
-          <div className="text-center py-12 border border-dashed border-outline-variant bg-surface rounded-2xl text-on-surface-variant text-xs flex flex-col items-center justify-center space-y-2">
-            <span className="material-symbols-outlined text-3xl text-primary">rate_review</span>
-            <p className="font-bold text-on-surface">No reviews found matching search</p>
-            <p className="text-on-surface-variant font-medium">Try searching for a different skill, topic, or reviewer!</p>
-          </div>
+          <EmptyState
+            compact
+            icon="rate_review"
+            title="No reviews found matching search"
+            description="Complete sessions with peer mentors to receive verified reviews here."
+          />
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
             {filteredReviews.map((review, i) => (
-              <div key={review.id || i} className="bg-surface border border-outline-variant rounded-2xl p-6 shadow-elevation-1 hover:border-outline hover:-translate-y-0.5 transition-all duration-200 flex flex-col h-full">
-                <div className="flex justify-between items-start mb-4">
-                  <div className="flex items-center gap-3">
-                    <div className="relative">
-                      <img 
-                        src={`https://i.pravatar.cc/150?img=${(i % 10) + 10}`} 
-                        className="w-10 h-10 rounded-full object-cover ring-2 ring-teaching-emerald/30" 
-                        alt={review.author?.name || 'Peer'} 
-                      />
-                      <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-teaching-emerald rounded-full ring-2 ring-surface" />
+              <div 
+                key={review.id || i} 
+                className="bg-surface border border-border rounded-2xl p-5 shadow-xs hover:border-primary/40 transition-all flex flex-col justify-between space-y-4"
+              >
+                <div className="space-y-3">
+                  <div className="flex justify-between items-start gap-2">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <div className="relative shrink-0">
+                        <img 
+                          src={`https://i.pravatar.cc/150?img=${(i % 10) + 10}`} 
+                          className="w-9 h-9 rounded-full object-cover border border-border" 
+                          alt={review.author?.name || 'Peer'} 
+                        />
+                        <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-primary rounded-full ring-2 ring-surface" />
+                      </div>
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-sm text-text truncate">
+                          {review.author?.name || 'Anonymous'}
+                        </h3>
+                        <p className="text-xs text-muted truncate">{review.topic}</p>
+                      </div>
                     </div>
-                    <div>
-                      <h4 className="font-extrabold text-sm text-on-surface">{review.author?.name || 'Anonymous'}</h4>
-                      <span className="text-xs font-bold text-on-surface-variant">{review.topic}</span>
+                    <div className="shrink-0">
+                      <StarRating rating={review.rating} />
                     </div>
                   </div>
-                  <StarRating rating={review.rating} />
+
+                  <p className="text-xs text-muted leading-relaxed line-clamp-3">
+                    "{review.quote}"
+                  </p>
                 </div>
-                <p className="text-xs text-on-surface-variant font-medium flex-grow mb-4 leading-relaxed">"{review.quote}"</p>
-                <div className="flex gap-1.5 flex-wrap mt-auto">
-                  {review.chips.map((chip: string) => (
-                    <span key={chip} className="bg-primary-container text-on-primary-container border border-primary/20 px-2.5 py-0.5 rounded-full text-[11px] font-extrabold">{chip}</span>
-                  ))}
-                </div>
+
+                {Array.isArray(review.chips) && review.chips.length > 0 && (
+                  <div className="flex gap-1.5 flex-wrap pt-2 border-t border-border">
+                    {review.chips.map((chip: string) => (
+                      <span 
+                        key={chip} 
+                        className="bg-surface-2 text-muted border border-border px-2 py-0.5 rounded-md text-xs font-medium"
+                      >
+                        {chip}
+                      </span>
+                    ))}
+                  </div>
+                )}
               </div>
             ))}
           </div>
