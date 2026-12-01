@@ -49,8 +49,26 @@ export function WhiteboardCanvas({
   const colorPopoverRef = useRef<HTMLDivElement>(null);
   const moreMenuRef = useRef<HTMLDivElement>(null);
 
+  const [isDark, setIsDark] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return document.documentElement.getAttribute('data-theme') === 'dark' || document.documentElement.classList.contains('dark');
+  });
+
+  useEffect(() => {
+    const checkDark = () => {
+      const dark = document.documentElement.getAttribute('data-theme') === 'dark' || document.documentElement.classList.contains('dark');
+      setIsDark(dark);
+    };
+    checkDark();
+    const observer = new MutationObserver(checkDark);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+    return () => observer.disconnect();
+  }, []);
+
   // High-contrast ink colors that stay clearly visible on the Midnight Indigo canvas
-  const colors = ['#FFFFFF', '#ECEBFA', '#10B981', '#38BDF8', '#F59E0B', '#EF4444', '#A78BFA'];
+  const colors = isDark 
+    ? ['#FFFFFF', '#ECEBFA', '#10B981', '#38BDF8', '#F59E0B', '#EF4444', '#A78BFA']
+    : ['#0F172A', '#334155', '#0A7C5A', '#0284C7', '#D97706', '#DC2626', '#7C3AED'];
   const strokeSizes = [
     { width: 2, dot: 3 },
     { width: 4, dot: 6 },
@@ -181,23 +199,32 @@ export function WhiteboardCanvas({
   const isShapeActive = ['line', 'arrow', 'rect', 'circle'].includes(drawingTool);
 
   return (
-    <div className="relative h-full w-full bg-[#171830] flex flex-col overflow-hidden text-[#ECEBFA]">
-      {/* Whiteboard Floating Toolbar (overflow-visible to prevent popover clipping) */}
+    <div className={clsx(
+      "relative h-full w-full flex flex-col overflow-hidden transition-colors duration-200",
+      isDark ? "bg-[#0B0C16] text-[#ECEBFA]" : "bg-[#F8FAFC] text-slate-800"
+    )}>
+      {/* Whiteboard Floating Toolbar (Dual Theme: Light Frosted & Dark Glass) */}
       <div 
         role="toolbar" 
         aria-label="Whiteboard toolbar"
-        className="absolute left-2.5 top-2.5 z-20 flex flex-wrap items-center gap-1 sm:gap-1.5 rounded-2xl bg-[#171830]/95 backdrop-blur-md border border-white/[0.07] p-1.5 text-xs text-[#ECEBFA] shadow-xl max-w-[calc(100%-20px)] overflow-visible select-none"
+        className={clsx(
+          "absolute top-3 left-1/2 -translate-x-1/2 z-20 flex flex-wrap items-center justify-center gap-1 sm:gap-1.5 rounded-2xl backdrop-blur-xl p-1.5 sm:p-2 text-xs max-w-[calc(100%-24px)] overflow-visible ring-1 transition-all",
+          isDark
+            ? "bg-[#111322]/95 border border-white/15 text-[#ECEBFA] shadow-2xl ring-black/50"
+            : "bg-white/95 border border-slate-200/90 text-slate-700 shadow-xl ring-black/5"
+        )}
       >
         {/* GROUP 1: Tools (Pen, Highlighter, Eraser, Shapes) */}
         <div className="flex items-center gap-0.5 sm:gap-1" role="group" aria-label="Drawing tools">
           <button
+            type="button"
             onClick={() => {
               setDrawingTool('pen');
               setShowShapesMenu(false);
             }}
             className={clsx(
-              "px-2 py-1 rounded-xl flex items-center gap-1 font-medium text-xs transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer",
-              drawingTool === 'pen' ? "bg-[#10B981] text-white shadow-xs" : "hover:bg-[#202244] text-[#A5A3C7] hover:text-[#ECEBFA]"
+              "px-2 py-1 rounded-xl flex items-center gap-1 font-medium text-xs transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer",
+              drawingTool === 'pen' ? "bg-primary text-on-primary shadow-xs font-semibold" : "hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
             )}
             title="Pen tool"
             aria-label="Pen tool"
@@ -207,13 +234,14 @@ export function WhiteboardCanvas({
           </button>
 
           <button
+            type="button"
             onClick={() => {
               setDrawingTool('highlighter');
               setShowShapesMenu(false);
             }}
             className={clsx(
-              "px-2 py-1 rounded-xl flex items-center gap-1 font-medium text-xs transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer",
-              drawingTool === 'highlighter' ? "bg-amber-400/20 text-amber-300 font-semibold border border-amber-400/30 shadow-xs" : "hover:bg-[#202244] text-[#A5A3C7] hover:text-[#ECEBFA]"
+              "px-2 py-1 rounded-xl flex items-center gap-1 font-medium text-xs transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer",
+              drawingTool === 'highlighter' ? "bg-accent-tint text-accent-text font-semibold border border-accent/30 shadow-xs" : "hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
             )}
             title="Highlighter tool"
             aria-label="Highlighter tool"
@@ -223,13 +251,14 @@ export function WhiteboardCanvas({
           </button>
 
           <button
+            type="button"
             onClick={() => {
               setDrawingTool('stroke_eraser');
               setShowShapesMenu(false);
             }}
             className={clsx(
-              "px-2 py-1 rounded-xl flex items-center gap-1 font-medium text-xs transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer",
-              drawingTool === 'stroke_eraser' ? "bg-[#202244] text-[#10B981] font-semibold border border-[#10B981]/30 shadow-xs" : "hover:bg-[#202244] text-[#A5A3C7] hover:text-[#ECEBFA]"
+              "px-2 py-1 rounded-xl flex items-center gap-1 font-medium text-xs transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer",
+              drawingTool === 'stroke_eraser' ? "bg-primary-tint dark:bg-[#202244] text-primary-text dark:text-[#10B981] font-semibold border border-primary/30 shadow-xs" : "hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
             )}
             title="Stroke Eraser (erases whole strokes on touch)"
             aria-label="Stroke eraser tool"
@@ -239,13 +268,14 @@ export function WhiteboardCanvas({
           </button>
 
           <button
+            type="button"
             onClick={() => {
               setDrawingTool('eraser');
               setShowShapesMenu(false);
             }}
             className={clsx(
-              "px-2 py-1 rounded-xl flex items-center gap-1 font-medium text-xs transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer",
-              drawingTool === 'eraser' ? "bg-[#202244] text-[#10B981] font-semibold border border-[#10B981]/30 shadow-xs" : "hover:bg-[#202244] text-[#A5A3C7] hover:text-[#ECEBFA]"
+              "px-2 py-1 rounded-xl flex items-center gap-1 font-medium text-xs transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer",
+              drawingTool === 'eraser' ? "bg-primary-tint dark:bg-[#202244] text-primary-text dark:text-[#10B981] font-semibold border border-primary/30 shadow-xs" : "hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
             )}
             title="Pixel Eraser (standard brush eraser)"
             aria-label="Eraser tool"
@@ -257,13 +287,15 @@ export function WhiteboardCanvas({
           {/* Shapes Dropdown */}
           <div className="relative" ref={shapesMenuRef}>
             <button
+              type="button"
               onClick={() => setShowShapesMenu(v => !v)}
               className={clsx(
-                "px-2 py-1 rounded-xl flex items-center gap-1 text-xs transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer",
-                isShapeActive ? "bg-[#202244] text-[#10B981] font-semibold" : "hover:bg-[#202244] text-[#A5A3C7] hover:text-[#ECEBFA]"
+                "px-2 py-1 rounded-xl flex items-center gap-1 text-xs transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer",
+                isShapeActive ? "bg-primary-tint dark:bg-[#202244] text-primary-text dark:text-[#10B981] font-semibold" : "hover:bg-slate-100 dark:hover:bg-white/10 text-slate-700 dark:text-slate-300 hover:text-slate-900 dark:hover:text-white"
               )}
               title="Shapes"
               aria-label="Select shape tool"
+              aria-expanded={showShapesMenu}
             >
               <span className="material-symbols-outlined text-base">
                 {drawingTool === 'line' ? 'horizontal_rule' :
@@ -275,34 +307,38 @@ export function WhiteboardCanvas({
             </button>
 
             {showShapesMenu && (
-              <div className="absolute top-full mt-1.5 left-0 z-50 bg-[#171830] rounded-xl border border-white/[0.07] shadow-2xl p-1 flex items-center gap-1 animate-in fade-in duration-150 backdrop-blur-md">
+              <div className="absolute top-full mt-1.5 left-0 z-50 bg-white dark:bg-[#111322] rounded-xl border border-slate-200 dark:border-white/10 shadow-xl dark:shadow-2xl p-1 flex items-center gap-1 animate-in fade-in duration-150 backdrop-blur-md">
                 <button
+                  type="button"
                   onClick={() => { setDrawingTool('line'); setShowShapesMenu(false); }}
-                  className={clsx("p-1.5 rounded-lg hover:bg-[#202244] cursor-pointer text-[#A5A3C7] hover:text-[#ECEBFA]", drawingTool === 'line' && "bg-[#202244] text-[#10B981]")}
+                  className={clsx("p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#202244] cursor-pointer text-slate-600 dark:text-[#A5A3C7] hover:text-slate-900 dark:hover:text-[#ECEBFA] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none", drawingTool === 'line' && "bg-primary-tint dark:bg-[#202244] text-primary-text")}
                   title="Line"
                   aria-label="Draw Line"
                 >
                   <span className="material-symbols-outlined text-base">horizontal_rule</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => { setDrawingTool('arrow'); setShowShapesMenu(false); }}
-                  className={clsx("p-1.5 rounded-lg hover:bg-[#202244] cursor-pointer text-[#A5A3C7] hover:text-[#ECEBFA]", drawingTool === 'arrow' && "bg-[#202244] text-[#10B981]")}
+                  className={clsx("p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#202244] cursor-pointer text-slate-600 dark:text-[#A5A3C7] hover:text-slate-900 dark:hover:text-[#ECEBFA] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none", drawingTool === 'arrow' && "bg-primary-tint dark:bg-[#202244] text-primary-text")}
                   title="Arrow"
                   aria-label="Draw Arrow"
                 >
                   <span className="material-symbols-outlined text-base">arrow_forward</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => { setDrawingTool('rect'); setShowShapesMenu(false); }}
-                  className={clsx("p-1.5 rounded-lg hover:bg-[#202244] cursor-pointer text-[#A5A3C7] hover:text-[#ECEBFA]", drawingTool === 'rect' && "bg-[#202244] text-[#10B981]")}
+                  className={clsx("p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#202244] cursor-pointer text-slate-600 dark:text-[#A5A3C7] hover:text-slate-900 dark:hover:text-[#ECEBFA] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none", drawingTool === 'rect' && "bg-primary-tint dark:bg-[#202244] text-primary-text")}
                   title="Rectangle"
                   aria-label="Draw Rectangle"
                 >
                   <span className="material-symbols-outlined text-base">rectangle</span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => { setDrawingTool('circle'); setShowShapesMenu(false); }}
-                  className={clsx("p-1.5 rounded-lg hover:bg-[#202244] cursor-pointer text-[#A5A3C7] hover:text-[#ECEBFA]", drawingTool === 'circle' && "bg-[#202244] text-[#10B981]")}
+                  className={clsx("p-1.5 rounded-lg hover:bg-slate-100 dark:hover:bg-[#202244] cursor-pointer text-slate-600 dark:text-[#A5A3C7] hover:text-slate-900 dark:hover:text-[#ECEBFA] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none", drawingTool === 'circle' && "bg-primary-tint dark:bg-[#202244] text-primary-text")}
                   title="Circle"
                   aria-label="Draw Circle"
                 >
@@ -313,35 +349,38 @@ export function WhiteboardCanvas({
           </div>
         </div>
 
-        <div className="h-5 w-px bg-white/[0.07] mx-0.5 shrink-0" />
+        <div className="h-5 w-px bg-slate-200 dark:bg-white/[0.08] mx-0.5 shrink-0" />
 
         {/* GROUP 2: Color + Size (Collapsed Color Swatch Popover + Stroke Size Dots) */}
         <div className="flex items-center gap-1 sm:gap-1.5" role="group" aria-label="Color and stroke size">
           {/* Collapsed Color Swatch Trigger & Popover */}
           <div className="relative" ref={colorPopoverRef}>
             <button
+              type="button"
               onClick={() => setShowColorPopover(v => !v)}
-              className="flex items-center gap-1 px-2 py-1 rounded-xl bg-[#202244] hover:bg-[#202244]/80 text-[#ECEBFA] border border-white/[0.07] transition-all duration-200 cursor-pointer focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none"
+              className="flex items-center gap-1 px-2 py-1 rounded-xl bg-surface-2 dark:bg-[#202244] hover:bg-border/40 dark:hover:bg-[#202244]/80 text-text dark:text-[#ECEBFA] border border-border dark:border-white/[0.08] transition-all duration-200 cursor-pointer focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
               title="Stroke color popover"
               aria-label="Select stroke color"
+              aria-expanded={showColorPopover}
             >
               <span
-                className="w-4 h-4 rounded-full border border-white/20 shadow-xs shrink-0"
+                className="w-4 h-4 rounded-full border border-black/15 dark:border-white/20 shadow-xs shrink-0"
                 style={{ backgroundColor: drawColor }}
               />
-              <span className="material-symbols-outlined text-[14px] text-[#A5A3C7]">palette</span>
-              <span className="material-symbols-outlined text-[13px] text-[#A5A3C7]">expand_more</span>
+              <span className="material-symbols-outlined text-[14px] text-muted dark:text-[#A5A3C7]">palette</span>
+              <span className="material-symbols-outlined text-[13px] text-muted dark:text-[#A5A3C7]">expand_more</span>
             </button>
 
             {/* Popover palette with accessible swatches (persisted in DOM) */}
             <div className={clsx(
-              "absolute top-full mt-1.5 left-0 z-50 bg-[#171830] rounded-xl border border-white/[0.07] shadow-2xl p-2 items-center gap-1.5 animate-in fade-in duration-150 backdrop-blur-md",
+              "absolute top-full mt-1.5 left-0 z-50 bg-white dark:bg-[#111322] rounded-xl border border-slate-200 dark:border-white/10 shadow-xl dark:shadow-2xl p-2 items-center gap-1.5 animate-in fade-in duration-150 backdrop-blur-md",
               showColorPopover ? "flex" : "hidden"
             )}>
               {colors.map(color => {
                 const isSelected = drawingTool !== 'eraser' && drawingTool !== 'stroke_eraser' && drawColor === color;
                 return (
                   <button
+                    type="button"
                     key={color}
                     onClick={() => {
                       setDrawColor(color);
@@ -349,9 +388,9 @@ export function WhiteboardCanvas({
                       setShowColorPopover(false);
                     }}
                     className={clsx(
-                      "w-5 h-5 rounded-full border border-white/20 shadow-2xs transition-all duration-150 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer",
+                      "w-5 h-5 rounded-full border border-black/20 dark:border-white/20 shadow-2xs transition-all duration-150 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer",
                       isSelected
-                        ? "scale-125 ring-2 ring-[#10B981] ring-offset-2 ring-offset-[#171830] z-10"
+                        ? "scale-125 ring-2 ring-primary ring-offset-2 ring-offset-white dark:ring-offset-[#171830] z-10"
                         : "hover:scale-110 opacity-90 hover:opacity-100"
                     )}
                     style={{ backgroundColor: color }}
@@ -369,13 +408,14 @@ export function WhiteboardCanvas({
               const isSelected = drawWidth === width;
               return (
                 <button
+                  type="button"
                   key={width}
                   onClick={() => setDrawWidth(width)}
                   className={clsx(
-                    "w-6 h-6 rounded-lg flex items-center justify-center transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer",
+                    "w-6 h-6 rounded-lg flex items-center justify-center transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer",
                     isSelected
-                      ? "bg-[#10B981] text-white shadow-xs"
-                      : "text-[#A5A3C7] hover:text-[#ECEBFA] hover:bg-[#202244]"
+                      ? "bg-primary text-on-primary shadow-xs"
+                      : "text-slate-600 dark:text-[#A5A3C7] hover:text-slate-900 dark:hover:text-[#ECEBFA] hover:bg-slate-100 dark:hover:bg-[#202244]"
                   )}
                   title={`${width}px stroke size`}
                   aria-label={`Stroke width ${width} pixels`}
@@ -390,23 +430,25 @@ export function WhiteboardCanvas({
           </div>
         </div>
 
-        <div className="h-5 w-px bg-white/[0.07] mx-0.5 shrink-0" />
+        <div className="h-5 w-px bg-slate-200 dark:bg-white/[0.08] mx-0.5 shrink-0" />
 
         {/* GROUP 3: Undo / Redo */}
         <div className="flex items-center gap-0.5" role="group" aria-label="History actions">
           <button
+            type="button"
             onClick={handleUndo}
             disabled={undoStack.length <= 1}
-            className="p-1 rounded-lg text-[#A5A3C7] hover:text-[#ECEBFA] hover:bg-[#202244] transition-all duration-200 disabled:opacity-30 cursor-pointer"
+            className="p-1 rounded-lg text-slate-600 dark:text-[#A5A3C7] hover:text-slate-900 dark:hover:text-[#ECEBFA] hover:bg-slate-100 dark:hover:bg-[#202244] transition-all duration-200 disabled:opacity-30 cursor-pointer focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
             title="Undo stroke"
             aria-label="Undo stroke"
           >
             <span className="material-symbols-outlined text-base">undo</span>
           </button>
           <button
+            type="button"
             onClick={handleRedo}
             disabled={redoStack.length === 0}
-            className="p-1 rounded-lg text-[#A5A3C7] hover:text-[#ECEBFA] hover:bg-[#202244] transition-all duration-200 disabled:opacity-30 cursor-pointer"
+            className="p-1 rounded-lg text-slate-600 dark:text-[#A5A3C7] hover:text-slate-900 dark:hover:text-[#ECEBFA] hover:bg-slate-100 dark:hover:bg-[#202244] transition-all duration-200 disabled:opacity-30 cursor-pointer focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
             title="Redo stroke"
             aria-label="Redo stroke"
           >
@@ -414,45 +456,49 @@ export function WhiteboardCanvas({
           </button>
         </div>
 
-        <div className="h-5 w-px bg-white/[0.07] mx-0.5 shrink-0" />
+        <div className="h-5 w-px bg-slate-200 dark:bg-white/[0.08] mx-0.5 shrink-0" />
 
         {/* GROUP 4: More Menu (Grid, Save) + Clear confirmation */}
         <div className="flex items-center gap-1" role="group" aria-label="Whiteboard actions">
           {/* More Popover */}
           <div className="relative" ref={moreMenuRef}>
             <button
+              type="button"
               onClick={() => setShowMoreMenu(v => !v)}
-              className="px-2 py-1 rounded-xl text-xs font-medium text-[#A5A3C7] hover:text-[#ECEBFA] hover:bg-[#202244] border border-white/[0.07] flex items-center gap-1 transition-all duration-200 cursor-pointer"
+              className="px-2 py-1 rounded-xl text-xs font-medium text-slate-600 dark:text-[#A5A3C7] hover:text-slate-900 dark:hover:text-[#ECEBFA] hover:bg-slate-100 dark:hover:bg-[#202244] border border-slate-200 dark:border-white/[0.08] flex items-center gap-1 transition-all duration-200 cursor-pointer focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
               title="More options (Grid, Save)"
               aria-label="More options"
+              aria-expanded={showMoreMenu}
             >
               <span className="material-symbols-outlined text-sm">more_horiz</span>
               <span className="hidden md:inline">More</span>
             </button>
 
             {showMoreMenu && (
-              <div className="absolute top-full mt-1.5 left-0 z-50 bg-[#171830] rounded-xl border border-white/[0.07] shadow-2xl p-1.5 flex flex-col gap-1 min-w-[130px] animate-in fade-in duration-150 backdrop-blur-md">
+              <div className="absolute top-full mt-1.5 left-0 z-50 bg-white dark:bg-[#111322] rounded-xl border border-slate-200 dark:border-white/10 shadow-xl dark:shadow-2xl p-1.5 flex flex-col gap-1 min-w-[130px] animate-in fade-in duration-150 backdrop-blur-md">
                 <button
+                  type="button"
                   onClick={() => {
                     setPaperGrid(v => !v);
                     setShowMoreMenu(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#ECEBFA] hover:bg-[#202244] flex items-center gap-2 cursor-pointer transition-colors duration-200"
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-800 dark:text-[#ECEBFA] hover:bg-slate-100 dark:hover:bg-[#202244] flex items-center gap-2 cursor-pointer transition-colors duration-200"
                   aria-label="Toggle paper dot grid surface"
                 >
-                  <span className="material-symbols-outlined text-sm text-[#10B981]">{paperGrid ? 'grid_4x4' : 'check_box_outline_blank'}</span>
+                  <span className="material-symbols-outlined text-sm text-primary-text">{paperGrid ? 'grid_4x4' : 'check_box_outline_blank'}</span>
                   <span>{paperGrid ? 'Dot Grid' : 'Plain Canvas'}</span>
                 </button>
 
                 <button
+                  type="button"
                   onClick={() => {
                     downloadWhiteboard();
                     setShowMoreMenu(false);
                   }}
-                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-[#ECEBFA] hover:bg-[#202244] flex items-center gap-2 cursor-pointer transition-colors duration-200"
+                  className="w-full text-left px-2.5 py-1.5 rounded-lg text-xs font-medium text-slate-800 dark:text-[#ECEBFA] hover:bg-slate-100 dark:hover:bg-[#202244] flex items-center gap-2 cursor-pointer transition-colors duration-200"
                   aria-label="Export Whiteboard as Image"
                 >
-                  <span className="material-symbols-outlined text-sm text-[#38BDF8]">download</span>
+                  <span className="material-symbols-outlined text-sm text-sky-600 dark:text-[#38BDF8]">download</span>
                   <span>Save Image</span>
                 </button>
               </div>
@@ -460,11 +506,12 @@ export function WhiteboardCanvas({
           </div>
 
           {/* Destructive Clear Button with Confirmation */}
-          <div className="ml-1 pl-1 border-l border-white/[0.07]">
+          <div className="ml-1 pl-1 border-l border-slate-200 dark:border-white/[0.08]">
             {showClearConfirm ? (
-              <div className="flex items-center gap-1 bg-[#202244] p-1 rounded-xl border border-red-500/30 animate-in fade-in slide-in-from-right-1 duration-150">
-                <span className="text-xs font-semibold text-red-400 px-1">Clear all?</span>
+              <div className="flex items-center gap-1 bg-slate-100 dark:bg-[#202244] p-1 rounded-xl border border-red-500/30 animate-in fade-in slide-in-from-right-1 duration-150">
+                <span className="text-xs font-semibold text-red-600 dark:text-red-400 px-1">Clear all?</span>
                 <button
+                  type="button"
                   onClick={() => {
                     clearBoard();
                     setShowClearConfirm(false);
@@ -477,8 +524,9 @@ export function WhiteboardCanvas({
                   Yes
                 </button>
                 <button
+                  type="button"
                   onClick={() => setShowClearConfirm(false)}
-                  className="px-2 py-0.5 bg-[#171830] text-[#ECEBFA] rounded-lg text-xs font-medium hover:bg-[#171830]/80 border border-white/[0.07] active:scale-95 transition-all cursor-pointer"
+                  className="px-2 py-0.5 bg-white dark:bg-[#171830] text-slate-800 dark:text-[#ECEBFA] rounded-lg text-xs font-medium hover:bg-slate-50 dark:hover:bg-[#171830]/80 border border-slate-200 dark:border-white/[0.08] active:scale-95 transition-all cursor-pointer"
                   aria-label="Cancel clear whiteboard"
                 >
                   Cancel
@@ -486,8 +534,9 @@ export function WhiteboardCanvas({
               </div>
             ) : (
               <button
+                type="button"
                 onClick={() => setShowClearConfirm(true)}
-                className="px-2 py-1 rounded-xl text-xs font-medium text-red-400 hover:bg-red-500/15 border border-red-500/20 transition-all duration-200 flex items-center gap-1 active:scale-95 cursor-pointer"
+                className="px-2 py-1 rounded-xl text-xs font-medium text-red-600 dark:text-red-400 hover:bg-red-500/15 border border-red-500/20 transition-all duration-200 flex items-center gap-1 active:scale-95 cursor-pointer focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none"
                 title="Clear entire whiteboard"
                 aria-label="Clear whiteboard"
               >
@@ -499,7 +548,7 @@ export function WhiteboardCanvas({
         </div>
       </div>
 
-      {/* Canvas with subtle dot grid surface pattern on Midnight Indigo background */}
+      {/* Canvas with subtle dot grid surface pattern (Adaptive Light / Dark) */}
       <canvas
         ref={canvasRef}
         onPointerDown={beginDraw}
@@ -507,9 +556,12 @@ export function WhiteboardCanvas({
         onPointerUp={handlePointerUp}
         onPointerLeave={handlePointerUp}
         className={clsx(
-          "flex-1 w-full h-full touch-none transition-colors duration-200 bg-[#171830]",
+          "flex-1 w-full h-full touch-none transition-colors duration-200",
+          isDark ? "bg-[#0B0C16]" : "bg-white",
           drawingTool === 'stroke_eraser' ? "cursor-cell" : "cursor-crosshair",
-          paperGrid && "bg-[radial-gradient(rgba(255,255,255,0.12)_1px,transparent_1px)] [background-size:24px_24px]"
+          paperGrid && (isDark 
+            ? "bg-[radial-gradient(rgba(255,255,255,0.12)_1px,transparent_1px)] [background-size:24px_24px]" 
+            : "bg-[radial-gradient(rgba(15,26,23,0.10)_1px,transparent_1px)] [background-size:24px_24px]")
         )}
       />
     </div>

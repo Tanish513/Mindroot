@@ -138,8 +138,8 @@ export function PreJoinLobby({
   }, [localStream, micOn]);
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-120px)] p-6 select-none">
-      <div className="w-full max-w-2xl bg-surface border border-outline-variant rounded-3xl p-6 md:p-8 shadow-elevation-2">
+    <div className="flex flex-col items-center justify-center min-h-[calc(100dvh-120px)] p-6">
+      <div className="w-full max-w-2xl bg-surface border border-border rounded-3xl p-6 md:p-8 shadow-elevation-2">
         {/* Practice Room Notice Banner */}
         {isPractice && (
           <div className="flex items-center gap-2.5 px-4 py-3 bg-teaching-emerald-container border border-teaching-emerald/30 text-on-teaching-emerald-container rounded-2xl mb-6 font-semibold text-xs">
@@ -249,11 +249,12 @@ export function PreJoinLobby({
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
           {/* Camera Selection */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-on-surface-variant flex items-center gap-1.5">
+            <label htmlFor="prejoin-camera-select" className="text-xs font-bold text-on-surface-variant flex items-center gap-1.5">
               <span className="material-symbols-outlined text-sm text-primary">photo_camera</span>
               Camera
             </label>
             <select
+              id="prejoin-camera-select"
               value={selectedVideoDevice || ''}
               onChange={(e) => setSelectedVideoDevice?.(e.target.value)}
               className="w-full h-10 px-3 rounded-xl bg-surface-container border border-outline-variant text-on-surface text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-primary cursor-pointer truncate"
@@ -272,11 +273,12 @@ export function PreJoinLobby({
 
           {/* Microphone Selection */}
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-bold text-on-surface-variant flex items-center gap-1.5">
+            <label htmlFor="prejoin-mic-select" className="text-xs font-bold text-on-surface-variant flex items-center gap-1.5">
               <span className="material-symbols-outlined text-sm text-primary">mic</span>
               Microphone
             </label>
             <select
+              id="prejoin-mic-select"
               value={selectedAudioDevice || ''}
               onChange={(e) => setSelectedAudioDevice?.(e.target.value)}
               className="w-full h-10 px-3 rounded-xl bg-surface-container border border-outline-variant text-on-surface text-xs font-semibold focus:outline-hidden focus:ring-2 focus:ring-primary cursor-pointer truncate"
@@ -296,9 +298,10 @@ export function PreJoinLobby({
 
         {/* Join Classroom CTA Button */}
         <button
+          type="button"
           onClick={onJoin}
           data-testid="join-classroom-btn"
-          className="w-full h-12 bg-primary hover:bg-primary-hover text-on-primary font-bold rounded-xl text-base flex items-center justify-center gap-2 shadow-elevation-2 transition-all active:scale-98 cursor-pointer"
+          className="w-full h-12 bg-primary hover:bg-primary-hover text-on-primary font-bold rounded-xl text-base flex items-center justify-center gap-2 shadow-elevation-2 transition-all active:scale-98 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           <span className="material-symbols-outlined text-xl">login</span>
           <span>{isPractice ? 'Enter Practice Classroom' : 'Join Classroom Now'}</span>

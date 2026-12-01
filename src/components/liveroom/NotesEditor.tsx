@@ -34,28 +34,30 @@ export function NotesEditor({
   };
 
   return (
-    <div className="flex flex-col h-full bg-surface p-4 sm:p-6 overflow-hidden text-on-surface">
-      <div className="flex items-center justify-between border-b border-outline-variant pb-3 mb-3">
-        <div className="flex items-center gap-2 text-xs font-extrabold text-on-surface">
-          <span className="material-symbols-outlined text-primary text-base">edit_note</span>
+    <div className="flex flex-col h-full bg-surface p-4 sm:p-6 overflow-hidden text-text">
+      <div className="flex items-center justify-between border-b border-border pb-3 mb-3 gap-2 flex-wrap">
+        <div className="flex items-center gap-2 text-xs font-extrabold text-text">
+          <span className="material-symbols-outlined text-primary-text text-base">edit_note</span>
           <span>Shared Markdown Notes & Action Items</span>
-          <span className="text-[10px] text-on-surface-variant font-bold ml-2">
+          <span className="text-xs text-muted font-semibold ml-2">
             {wordCount} words · {charCount} chars
           </span>
         </div>
         <div className="flex items-center gap-2">
           {onSaveNotes && (
             <button
+              type="button"
               onClick={handleSave}
-              className="px-2.5 py-1 text-xs font-extrabold bg-primary text-on-primary hover:bg-primary-hover rounded-lg flex items-center gap-1 transition-all active:scale-95 shadow-elevation-1"
+              className="min-h-[32px] px-2.5 py-1 text-xs font-extrabold bg-primary text-on-primary hover:bg-primary-hover rounded-lg flex items-center gap-1 transition-all active:scale-95 shadow-elevation-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <span className="material-symbols-outlined text-xs">save</span>
               <span>{savedNotice ? 'Saved!' : 'Save to Session'}</span>
             </button>
           )}
           <button
+            type="button"
             onClick={handleCopy}
-            className="px-2.5 py-1 text-xs font-extrabold bg-surface-container hover:bg-surface-container-high text-on-surface rounded-lg flex items-center gap-1 transition-all active:scale-95"
+            className="min-h-[32px] px-2.5 py-1 text-xs font-extrabold bg-surface-2 hover:bg-border/40 text-text border border-border rounded-lg flex items-center gap-1 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span className="material-symbols-outlined text-xs">content_copy</span>
             <span>{copied ? 'Copied!' : 'Copy Notes'}</span>
@@ -64,12 +66,13 @@ export function NotesEditor({
       </div>
 
       <textarea
+        aria-label="Shared session notes"
         value={notes}
         onChange={event => {
           setNotes(event.target.value);
           emitRoomEvent({ type: 'notes', value: event.target.value });
         }}
-        className="flex-1 w-full resize-none font-sans text-sm leading-7 text-on-surface outline-none placeholder:text-neutral-subtle p-2 rounded-xl focus:bg-surface-container-low transition-colors custom-scrollbar bg-surface"
+        className="flex-1 w-full resize-none font-sans text-sm leading-7 text-text placeholder:text-muted p-2 rounded-xl focus-visible:outline-none focus-visible:bg-surface-2 focus-visible:ring-2 focus-visible:ring-primary/40 transition-colors custom-scrollbar bg-surface"
         placeholder="Type shared session notes, formulas, explanations, and action items (supports Markdown)..."
       />
     </div>

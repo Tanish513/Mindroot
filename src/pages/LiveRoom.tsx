@@ -7,6 +7,7 @@ import { api, resolveSessionRole, getAuthItem } from '../lib/api';
 import { UpiPaymentModal } from '../components/payment/UpiPaymentModal';
 import { SessionNotesPanel } from '../components/notes/SessionNotesPanel';
 import { useLiveRoom } from '../context/LiveRoomContext';
+import { showAppToast } from '../components/NotificationManager';
 
 const safeUUID = () => {
   if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
@@ -263,14 +264,38 @@ export function LiveRoom() {
       setInlineNoteContent('');
       loadSessionNotesList();
     } catch (err: any) {
-      alert(err.message || 'Failed to save note');
+      showAppToast({ type: 'error', title: 'Save Note Failed', body: err.message || 'Failed to save note' });
     } finally {
       setIsSavingInlineNote(false);
     }
   };
 
   // Whiteboard drawing tools
-  const [drawColor, setDrawColor] = useState('#FFFFFF');
+  const [isDarkTheme, setIsDarkTheme] = useState(() => {
+    if (typeof window === 'undefined') return true;
+    return document.documentElement.getAttribute('data-theme') === 'dark' || document.documentElement.classList.contains('dark');
+  });
+
+  useEffect(() => {
+    const checkDark = () => {
+      const isDark = document.documentElement.getAttribute('data-theme') === 'dark' || document.documentElement.classList.contains('dark');
+      setIsDarkTheme(isDark);
+    };
+    checkDark();
+    const observer = new MutationObserver(checkDark);
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme', 'class'] });
+    return () => observer.disconnect();
+  }, []);
+
+  const [drawColor, setDrawColor] = useState(() => isDarkTheme ? '#FFFFFF' : '#0F172A');
+
+  useEffect(() => {
+    setDrawColor(prev => {
+      if (!isDarkTheme && prev === '#FFFFFF') return '#0F172A';
+      if (isDarkTheme && prev === '#0F172A') return '#FFFFFF';
+      return prev;
+    });
+  }, [isDarkTheme]);
   const [drawWidth, setDrawWidth] = useState(4);
   const [drawingTool, setDrawingTool] = useState<DrawingTool>('pen');
 
@@ -2194,7 +2219,7 @@ export function LiveRoom() {
           <div className="w-14 h-14 mx-auto rounded-full bg-danger/10 text-danger flex items-center justify-center">
             <span className="material-symbols-outlined text-3xl">person_remove</span>
           </div>
-          <h2 className="text-xl font-black text-text">Removed from Class</h2>
+          <h1 className="text-xl font-black text-text">Removed from Class</h1>
           <p className="text-sm text-muted">
             You have been removed from this lecture session by the instructor. You cannot rejoin this session unless the instructor allows you back.
           </p>
@@ -2205,7 +2230,7 @@ export function LiveRoom() {
                 leaveActiveSession({ emitLeave: false });
                 navigate('/dashboard');
               }}
-              className="w-full py-2.5 px-4 rounded-xl bg-primary text-on-primary font-bold text-sm shadow-xs hover:opacity-95 transition-all cursor-pointer"
+              className="w-full py-2.5 px-4 rounded-xl bg-primary text-on-primary font-bold text-sm shadow-xs hover:opacity-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               data-testid="removed-return-dashboard-btn"
             >
               Return to Dashboard
@@ -2218,11 +2243,11 @@ export function LiveRoom() {
 
   if (sessionState === 'loading') {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[calc(100vh-120px)] p-6 select-none">
-        <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary mb-4 animate-spin">
+      <div className="flex flex-col items-center justify-center min-h-[calc(100dvh-120px)] p-6">
+        <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 flex items-center justify-center text-primary-text mb-4 animate-spin motion-reduce:animate-none">
           <span className="material-symbols-outlined text-3xl">sync</span>
         </div>
-        <p className="text-sm font-bold text-on-surface-variant">Checking lecture access...</p>
+        <p className="text-sm font-bold text-muted">Checking lecture access...</p>
       </div>
     );
   }
@@ -2233,15 +2258,15 @@ export function LiveRoom() {
 
   if (sessionState === 'picker') {
     return (
-      <div className="flex flex-col items-center justify-center min-h-[calc(100vh-120px)] p-6 select-none">
-        <div className="w-full max-w-2xl bg-surface border border-outline-variant rounded-3xl p-8 shadow-elevation-2">
+      <div className="flex flex-col items-center justify-center min-h-[calc(100dvh-120px)] p-6">
+        <div className="w-full max-w-2xl bg-surface border border-border rounded-3xl p-8 shadow-elevation-2">
           <div className="flex items-center gap-3 mb-6">
-            <div className="w-12 h-12 rounded-2xl bg-primary-container text-primary flex items-center justify-center shadow-elevation-1">
+            <div className="w-12 h-12 rounded-2xl bg-primary-tint text-primary-text flex items-center justify-center shadow-elevation-1">
               <span className="material-symbols-outlined text-2xl">event_upcoming</span>
             </div>
             <div>
-              <h1 className="text-xl font-black text-on-surface">Upcoming Lectures</h1>
-              <p className="text-xs text-on-surface-variant font-bold">You have multiple scheduled sessions. Choose one to enter:</p>
+              <h1 className="text-xl font-black text-text">Upcoming Lectures</h1>
+              <p className="text-xs text-muted font-bold">You have multiple scheduled sessions. Choose one to enter:</p>
             </div>
           </div>
 
@@ -2256,26 +2281,27 @@ export function LiveRoom() {
               return (
                 <div
                   key={s.id}
-                  className="p-4 rounded-2xl border border-outline-variant bg-surface-container hover:border-primary/40 transition-all flex items-center justify-between gap-4"
+                  className="p-4 rounded-2xl border border-border bg-surface-2 hover:border-primary/40 transition-all flex items-center justify-between gap-4"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2 mb-1">
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-black uppercase bg-primary/10 text-primary border border-primary/20">
+                      <span className="px-2 py-0.5 rounded-full text-xs font-bold uppercase bg-primary-tint text-primary-text border border-primary/20">
                         {isTeacher ? 'Host / Mentor' : 'Student'}
                       </span>
-                      <span className="text-xs font-bold text-on-surface-variant flex items-center gap-1">
+                      <span className="text-xs font-bold text-muted flex items-center gap-1">
                         <span className="material-symbols-outlined text-[14px]">schedule</span>
                         {formattedTime}
                       </span>
                     </div>
-                    <h3 className="font-bold text-sm text-on-surface truncate">{s.title || 'Live Mentoring Session'}</h3>
-                    <p className="text-xs text-on-surface-variant truncate">
+                    <h2 className="font-bold text-sm text-text truncate">{s.title || 'Live Mentoring Session'}</h2>
+                    <p className="text-xs text-muted truncate">
                       {isTeacher ? `Student: ${s.student?.name || 'Classmate'}` : `Mentor: ${s.teacher?.name || 'Instructor'}`}
                     </p>
                   </div>
                   <button
+                    type="button"
                     onClick={() => navigate(`/live-room/${s.id}`)}
-                    className="px-4 py-2 bg-primary text-on-primary rounded-xl font-bold text-xs shadow-elevation-1 hover:brightness-110 shrink-0 flex items-center gap-1 cursor-pointer"
+                    className="min-h-[36px] px-4 py-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl font-bold text-xs shadow-elevation-1 shrink-0 flex items-center gap-1 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <span>Enter Session</span>
                     <span className="material-symbols-outlined text-sm">arrow_forward</span>
@@ -2285,10 +2311,11 @@ export function LiveRoom() {
             })}
           </div>
 
-          <div className="mt-6 pt-6 border-t border-outline-variant flex items-center justify-between">
+          <div className="mt-6 pt-6 border-t border-border flex items-center justify-between">
             <button
+              type="button"
               onClick={() => navigate('/schedule')}
-              className="px-4 py-2 rounded-xl text-xs font-bold text-on-surface-variant hover:bg-surface-container-high transition-all cursor-pointer"
+              className="min-h-[36px] px-4 py-2 rounded-xl text-xs font-bold text-muted hover:text-text hover:bg-surface-2 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Back to Schedule
             </button>
@@ -2366,54 +2393,65 @@ export function LiveRoom() {
   const isDevOrDemo = Boolean(demoMode || currentUser?.role === 'admin');
 
   return (
-    <div className="flex flex-col h-[calc(100dvh-5.5rem)] md:h-[calc(100dvh-8rem)] max-h-full w-full max-w-[1600px] mx-auto overflow-hidden rounded-2xl sm:rounded-3xl bg-[#0F1020] border border-white/[0.07] shadow-2xl text-[#ECEBFA] p-2 sm:p-3 relative transition-all duration-200 select-none min-h-0">
+    <div className={clsx(
+      "flex flex-col h-[calc(100dvh-5.5rem)] md:h-[calc(100dvh-8rem)] max-h-full w-full max-w-[1600px] mx-auto overflow-hidden rounded-2xl sm:rounded-3xl p-2 sm:p-3 relative transition-all duration-200 min-h-0",
+      isDarkTheme
+        ? "bg-[#0F1020] border border-white/[0.07] shadow-2xl text-[#ECEBFA]"
+        : "bg-bg border border-border shadow-lg text-text"
+    )}>
       {/* Remote Audio Track Elements for all connected mesh peers */}
       {remoteParticipants.map(participant => (
         <RemoteAudioElement key={participant.id} stream={participant.stream} onUnlockAudio={unlockAudio} />
       ))}
 
       {autoplayBlocked && (
-        <div 
+        <button
+          type="button"
           onClick={unlockAudio}
-          className="absolute top-3 left-1/2 -translate-x-1/2 z-50 bg-[#171830] text-[#ECEBFA] px-4 py-2 rounded-xl shadow-xl font-medium text-xs flex items-center gap-2 cursor-pointer animate-pulse border border-white/[0.07]"
+          className="absolute top-3 left-1/2 -translate-x-1/2 z-50 bg-surface dark:bg-[#171830] text-text dark:text-[#ECEBFA] px-4 py-2 rounded-xl shadow-xl font-medium text-xs flex items-center gap-2 cursor-pointer animate-pulse motion-reduce:animate-none border border-border dark:border-white/[0.07] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
-          <span className="material-symbols-outlined text-base text-amber-400">volume_up</span>
+          <span className="material-symbols-outlined text-base text-accent-text">volume_up</span>
           <span>Click anywhere to enable live cohort audio</span>
-        </div>
+        </button>
       )}
 
       {isReconnecting && (
-        <div className="absolute top-14 left-1/2 -translate-x-1/2 z-50 bg-amber-500/15 text-amber-300 px-4 py-2 rounded-xl shadow-xl font-medium text-xs flex items-center gap-2 border border-amber-500/30 animate-pulse">
-          <span className="material-symbols-outlined text-base animate-spin">sync</span>
+        <div role="status" className="absolute top-14 left-1/2 -translate-x-1/2 z-50 bg-accent-tint text-accent-text px-4 py-2 rounded-xl shadow-xl font-medium text-xs flex items-center gap-2 border border-accent/30 animate-pulse motion-reduce:animate-none">
+          <span className="material-symbols-outlined text-base animate-spin motion-reduce:animate-none">sync</span>
           <span>Connection lost — reconnecting...</span>
         </div>
       )}
 
       {hostDisconnectNotice && (
-        <div className="w-full bg-amber-500/15 border-b border-amber-500/30 px-4 py-2 text-xs font-semibold text-amber-300 flex items-center justify-center gap-2 animate-pulse shrink-0 z-30" data-testid="host-disconnect-banner">
-          <span className="material-symbols-outlined text-sm text-amber-400">wifi_off</span>
+        <div role="status" className="w-full bg-accent-tint border-b border-accent/30 px-4 py-2 text-xs font-semibold text-accent-text flex items-center justify-center gap-2 animate-pulse motion-reduce:animate-none shrink-0 z-30" data-testid="host-disconnect-banner">
+          <span className="material-symbols-outlined text-sm text-accent-text">wifi_off</span>
           <span>{hostDisconnectNotice}</span>
         </div>
       )}
 
       <div className="relative flex h-full flex-col gap-2 min-h-0">
-        {/* Top Header Bar */}
-        <header className="flex items-center justify-between gap-2 rounded-2xl border border-white/[0.07] bg-[#171830] px-3 py-2 shadow-xs shrink-0 text-[#ECEBFA]">
+        {/* Top Header Bar (Dual Theme) */}
+        <header className={clsx(
+          "flex items-center justify-between gap-2 rounded-2xl backdrop-blur-xl px-3 py-2 shrink-0 transition-all duration-200",
+          isDarkTheme
+            ? "border border-white/[0.08] bg-[#0E101D]/90 shadow-md text-[#ECEBFA]"
+            : "border border-border bg-surface shadow-sm text-text"
+        )}>
           <div className="flex items-center gap-2.5 min-w-0">
-            <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#10B981] text-white shadow-xs shrink-0">
+            <span className="grid h-8 w-8 place-items-center rounded-xl bg-primary text-on-primary shadow-xs shrink-0">
               <span className="material-symbols-outlined text-lg">groups</span>
             </span>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h1 className="text-xs sm:text-sm font-semibold text-[#ECEBFA] truncate">
+                <h1 className="text-xs sm:text-sm font-semibold text-text dark:text-[#ECEBFA] truncate">
                   {roomId === 'practice' ? 'Practice Room (Device Check)' : (currentSession?.title || (batchCapacity > 1 ? `${batchCapacity}-Student Batch Studio` : 'Live Mentoring Studio'))}
                 </h1>
                 {roomId === 'practice' ? (
-                  <span className="px-2 py-0.5 bg-[#202244] text-[#A5A3C7] border border-white/[0.07] rounded-full text-[10px] font-medium uppercase tracking-wider shrink-0">
+                  <span className="px-2 py-0.5 bg-surface-2 dark:bg-white/10 text-muted dark:text-slate-300 border border-border dark:border-white/10 rounded-full text-xs font-semibold uppercase tracking-wider shrink-0">
                     Practice Room
                   </span>
                 ) : (
-                  <span className="px-2 py-0.5 bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/25 rounded-full text-[10px] font-semibold uppercase tracking-wider shrink-0">
+                  <span className="px-2 py-0.5 bg-primary-tint text-primary-text border border-primary/25 rounded-full text-xs font-semibold uppercase tracking-wider shrink-0">
                     {batchCapacity > 1 ? `${batchCapacity}-Student Batch` : '1-on-1'}
                   </span>
                 )}
@@ -2426,8 +2464,8 @@ export function LiveRoom() {
             </div>
           </div>
 
-          {/* Center View Switcher Segmented Control */}
-          <div className="flex items-center bg-[#202244] p-1 rounded-xl border border-white/[0.07]" role="group" aria-label="Room view mode">
+          {/* Center View Switcher Segmented Control (Dual Theme) */}
+          <div className="flex items-center bg-slate-100 dark:bg-[#202244] p-1 rounded-xl border border-slate-200 dark:border-white/[0.07]" role="group" aria-label="Room view mode">
             <button
               onClick={() => {
                 if (isFullscreenWorkspace) toggleFullscreenMode(false);
@@ -2437,7 +2475,7 @@ export function LiveRoom() {
                 "flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer",
                 viewMode === 'studio' && !isFullscreenWorkspace
                   ? "bg-[#10B981] text-white shadow-xs"
-                  : "text-[#A5A3C7] hover:text-[#ECEBFA]"
+                  : "text-slate-600 dark:text-[#A5A3C7] hover:text-slate-900 dark:hover:text-[#ECEBFA]"
               )}
               aria-label="Studio View"
               title="Studio View (Whiteboard + Video Strip)"
@@ -2455,7 +2493,7 @@ export function LiveRoom() {
                 "flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer",
                 viewMode === 'gallery' && !isFullscreenWorkspace
                   ? "bg-[#10B981] text-white shadow-xs"
-                  : "text-[#A5A3C7] hover:text-[#ECEBFA]"
+                  : "text-slate-600 dark:text-[#A5A3C7] hover:text-slate-900 dark:hover:text-[#ECEBFA]"
               )}
               aria-label="Gallery View"
               title="Gallery Grid View (All Cameras)"
@@ -2470,7 +2508,7 @@ export function LiveRoom() {
                 "flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-semibold transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer",
                 isFullscreenWorkspace
                   ? "bg-[#10B981] text-white shadow-xs"
-                  : "text-[#A5A3C7] hover:text-[#ECEBFA]"
+                  : "text-slate-600 dark:text-[#A5A3C7] hover:text-slate-900 dark:hover:text-[#ECEBFA]"
               )}
               aria-label={isFullscreenWorkspace ? "Exit Fullscreen" : "Fullscreen View"}
               title={isFullscreenWorkspace ? "Exit Fullscreen" : "Fullscreen Focus Mode"}
@@ -2486,13 +2524,15 @@ export function LiveRoom() {
             {isDevOrDemo && (
               <div className="relative">
                 <button
+                  type="button"
                   onClick={() => setShowDevOverflow(v => !v)}
                   className={clsx(
-                    "grid h-8 w-8 place-items-center rounded-xl border border-white/[0.07] transition-all duration-200 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer",
-                    showDevOverflow ? "bg-[#202244] text-[#10B981]" : "bg-[#202244] text-[#A5A3C7] hover:text-[#ECEBFA]"
+                    "grid h-8 w-8 place-items-center rounded-xl border border-border dark:border-white/[0.07] transition-all duration-200 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer",
+                    showDevOverflow ? "bg-surface-2 dark:bg-[#202244] text-primary-text" : "bg-surface-2 hover:bg-border/40 dark:bg-[#202244] dark:hover:bg-[#202244]/80 text-text dark:text-[#ECEBFA]"
                   )}
                   title="Developer & Demo Controls"
                   aria-label="Developer and Demo controls"
+                  aria-expanded={showDevOverflow}
                 >
                   <span className="material-symbols-outlined text-[17px]">more_vert</span>
                 </button>
@@ -2500,8 +2540,8 @@ export function LiveRoom() {
                 {showDevOverflow && (
                   <>
                     <div className="fixed inset-0 z-40" onClick={() => setShowDevOverflow(false)} />
-                    <div className="absolute right-0 top-10 z-50 w-64 rounded-2xl border border-white/[0.07] bg-[#171830] p-2.5 text-[#ECEBFA] shadow-2xl animate-in fade-in slide-in-from-top-2 duration-150 space-y-2">
-                      <div className="text-[11px] font-semibold text-[#A5A3C7] px-1 uppercase tracking-wider">
+                    <div className="absolute right-0 top-10 z-50 w-64 rounded-2xl border border-border dark:border-white/[0.07] bg-surface dark:bg-[#171830] p-2.5 text-text dark:text-[#ECEBFA] shadow-2xl animate-in fade-in slide-in-from-top-2 duration-150 space-y-2">
+                      <div className="text-xs font-semibold text-muted dark:text-[#A5A3C7] px-1 uppercase tracking-wider">
                         Dev & Demo Controls
                       </div>
 
@@ -2510,25 +2550,26 @@ export function LiveRoom() {
                         title="WebRTC ICE Connection Status"
                         className={clsx(
                           "flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-medium border shadow-2xs transition-all",
-                          iceDiagnostic === 'Direct P2P' && "bg-[#10B981]/15 text-[#10B981] border-[#10B981]/30",
-                          iceDiagnostic === 'TURNS Relay 443' && "bg-sky-500/15 text-sky-400 border-sky-500/30",
-                          iceDiagnostic === 'Connecting...' && "bg-amber-500/15 text-amber-300 border-amber-500/30 animate-pulse",
-                          iceDiagnostic === 'Connection Failed' && "bg-red-500/15 text-red-400 border-red-500/30",
-                          iceDiagnostic === 'SIMULATED PLAYBACK (DEMO)' && "bg-amber-500/15 text-amber-300 border-amber-500/30"
+                          iceDiagnostic === 'Direct P2P' && "bg-primary-tint text-primary-text border-primary/30",
+                          iceDiagnostic === 'TURNS Relay 443' && "bg-sky-500/15 text-sky-700 dark:text-sky-400 border-sky-500/30",
+                          iceDiagnostic === 'Connecting...' && "bg-accent-tint text-accent-text border-accent/30 animate-pulse motion-reduce:animate-none",
+                          iceDiagnostic === 'Connection Failed' && "bg-danger/15 text-danger border-danger/30",
+                          iceDiagnostic === 'SIMULATED PLAYBACK (DEMO)' && "bg-accent-tint text-accent-text border-accent/30"
                         )}
                       >
-                        <span className="h-2 w-2 rounded-full shrink-0 bg-current animate-pulse" />
+                        <span className="h-2 w-2 rounded-full shrink-0 bg-current animate-pulse motion-reduce:animate-none" />
                         <span>ICE: {iceDiagnostic}</span>
                       </div>
 
                       {/* Simulated Students */}
                       {remoteParticipants.length < 3 ? (
                         <button
+                          type="button"
                           onClick={() => {
                             addSimulatedBatchStudents(remoteParticipants.length === 0 ? 3 : 3 - remoteParticipants.length);
                             setShowDevOverflow(false);
                           }}
-                          className="w-full flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-[#10B981] text-white hover:bg-[#10B981]/90 transition-all cursor-pointer"
+                          className="w-full flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-semibold bg-primary text-on-primary hover:bg-primary-hover transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           title="Simulate 3 students joining for testing"
                         >
                           <span className="material-symbols-outlined text-sm">group_add</span>
@@ -2536,11 +2577,12 @@ export function LiveRoom() {
                         </button>
                       ) : (
                         <button
+                          type="button"
                           onClick={() => {
                             clearSimulatedStudents();
                             setShowDevOverflow(false);
                           }}
-                          className="w-full flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium bg-[#202244] text-[#ECEBFA] hover:bg-[#202244]/80 border border-white/[0.07] transition-all cursor-pointer"
+                          className="w-full flex items-center justify-center gap-1.5 rounded-xl px-2.5 py-1.5 text-xs font-medium bg-surface-2 dark:bg-[#202244] text-text dark:text-[#ECEBFA] hover:bg-border/40 dark:hover:bg-[#202244]/80 border border-border dark:border-white/[0.07] transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                         >
                           <span className="material-symbols-outlined text-sm">close</span>
                           <span>Clear Sims</span>
@@ -2553,8 +2595,9 @@ export function LiveRoom() {
             )}
 
             <button
+              type="button"
               onClick={handleCopyLink}
-              className="flex items-center gap-1 rounded-xl bg-[#202244] hover:bg-[#202244]/80 text-[#ECEBFA] px-2.5 py-1.5 text-xs font-medium border border-white/[0.07] transition-all duration-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer"
+              className="flex items-center gap-1 rounded-xl bg-surface-2 hover:bg-border/40 dark:bg-[#202244] dark:hover:bg-[#202244]/80 text-text dark:text-[#ECEBFA] px-2.5 py-1.5 text-xs font-semibold border border-border dark:border-white/[0.07] transition-all duration-200 active:scale-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer"
               aria-label="Invite link"
               title="Copy Room Invitation Link"
             >
@@ -2648,17 +2691,18 @@ export function LiveRoom() {
 
                 {/* When alone: Never render an empty placeholder tile! Show subtle status note beside local tile */}
                 {remoteParticipants.length === 0 && (
-                  <div className="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#171830] border border-white/[0.07] text-xs text-[#A5A3C7] shrink-0">
-                    <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse shrink-0" />
-                    <span>Students will appear here once connected</span>
+                  <div className="flex items-center gap-2.5 px-3.5 py-2 rounded-xl bg-white/90 dark:bg-[#111322]/90 backdrop-blur-md border border-slate-200 dark:border-white/10 text-xs text-slate-600 dark:text-[#A5A3C7] shadow-xs shrink-0">
+                    <span className="w-2.5 h-2.5 rounded-full bg-[#10B981] animate-pulse shrink-0 ring-2 ring-[#10B981]/30" />
+                    <span className="font-semibold text-slate-800 dark:text-[#ECEBFA]/90">Studio Active • Ready for peer connections</span>
                     {isDevOrDemo && (
                       <button
                         type="button"
                         onClick={() => addSimulatedBatchStudents(3)}
-                        className="ml-2 px-2 py-0.5 rounded-lg bg-[#202244] hover:bg-[#202244]/80 text-[#10B981] border border-white/[0.07] text-xs font-medium cursor-pointer transition-colors"
+                        className="ml-2 px-2.5 py-1 rounded-lg bg-emerald-50 hover:bg-emerald-100 dark:bg-emerald-500/15 dark:hover:bg-emerald-500/25 text-emerald-700 dark:text-emerald-400 border border-emerald-300 dark:border-emerald-500/30 text-xs font-semibold cursor-pointer transition-all flex items-center gap-1 shadow-xs active:scale-95"
                         title="Simulate 3 students joining for testing"
                       >
-                        + Click to Simulate 3 Students
+                        <span className="material-symbols-outlined text-[14px]">group_add</span>
+                        <span>Simulate 3 Students</span>
                       </button>
                     )}
                   </div>
@@ -2710,75 +2754,82 @@ export function LiveRoom() {
               )}
             </div>
             
-            {/* Right Sidebar: Chat & Session Notes Tabs */}
+            {/* Right Sidebar: Chat & Session Notes Tabs (Dual Theme) */}
             <aside 
               aria-label="Live room sidebar"
               className={clsx(
-                'min-h-0 min-w-0 shrink-0 overflow-hidden rounded-2xl border border-white/[0.07] bg-[#171830] shadow-xl transition-all duration-200 flex-col text-[#ECEBFA] w-full lg:w-80 box-border',
+                'min-h-0 min-w-0 shrink-0 overflow-hidden rounded-2xl transition-all duration-200 flex-col w-full lg:w-[380px] box-border',
+                isDarkTheme
+                  ? "border border-white/[0.08] bg-[#0E101D] shadow-xl text-[#ECEBFA]"
+                  : "border border-slate-200/90 bg-white/95 shadow-sm text-slate-800",
                 chatOpen ? 'flex' : 'hidden lg:flex'
               )}
             >
-              {/* Tab Header with tooltips and badge */}
-              <div className="flex items-center border-b border-white/[0.07] bg-[#171830] p-1.5 shrink-0 gap-1 min-w-0 box-border" role="tablist">
+              {/* Tab Header with tooltips and badge (Dual Theme) */}
+              <div className="flex items-center border-b border-slate-200 dark:border-white/[0.07] bg-slate-50 dark:bg-[#121424] p-1.5 shrink-0 gap-1 min-w-0 box-border" role="tablist">
                 <button
+                  type="button"
                   role="tab"
                   aria-selected={sidebarTab === 'chat'}
                   onClick={() => setSidebarTab('chat')}
                   title="Live Cohort Chat"
                   aria-label="Live Chat"
                   className={clsx(
-                    "flex-1 min-w-0 py-1.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none",
+                    "flex-1 min-w-0 py-1.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
                     sidebarTab === 'chat'
-                      ? "bg-[#202244] text-[#10B981] shadow-xs border border-white/[0.07]"
-                      : "text-[#A5A3C7] hover:text-[#ECEBFA]"
+                      ? "bg-surface dark:bg-[#202244] text-primary-text shadow-xs border border-border dark:border-white/[0.07] font-bold"
+                      : "text-muted dark:text-[#A5A3C7] hover:text-text dark:hover:text-[#ECEBFA]"
                   )}
                 >
                   <span className="material-symbols-outlined text-[15px] shrink-0">forum</span>
                   <span className="truncate">Live Chat</span>
                 </button>
                 <button
+                  type="button"
                   role="tab"
                   aria-selected={sidebarTab === 'notes'}
                   onClick={() => setSidebarTab('notes')}
                   title="Quick Session Notes"
                   aria-label="Quick Notes"
                   className={clsx(
-                    "flex-1 min-w-0 py-1.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none",
+                    "flex-1 min-w-0 py-1.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
                     sidebarTab === 'notes'
-                      ? "bg-[#202244] text-[#10B981] shadow-xs border border-white/[0.07]"
-                      : "text-[#A5A3C7] hover:text-[#ECEBFA]"
+                      ? "bg-surface dark:bg-[#202244] text-primary-text shadow-xs border border-border dark:border-white/[0.07] font-bold"
+                      : "text-muted dark:text-[#A5A3C7] hover:text-text dark:hover:text-[#ECEBFA]"
                   )}
                 >
                   <span className="material-symbols-outlined text-[15px] shrink-0">edit_note</span>
                   <span className="truncate">Quick Notes</span>
                   {sessionNotesList.length > 0 && (
-                    <span className="px-1.5 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/25 text-xs font-semibold shrink-0 leading-none">
+                    <span className="px-1.5 py-0.5 rounded-full bg-primary-tint text-primary-text border border-primary/25 text-xs font-semibold shrink-0 leading-none">
                       {sessionNotesList.length}
                     </span>
                   )}
                 </button>
                 <button
+                  type="button"
                   role="tab"
                   aria-selected={sidebarTab === 'people'}
                   onClick={() => setSidebarTab('people')}
                   title="Participants list"
                   aria-label="People"
                   className={clsx(
-                    "flex-1 min-w-0 py-1.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none",
+                    "flex-1 min-w-0 py-1.5 px-2 rounded-xl text-xs font-semibold flex items-center justify-center gap-1.5 transition-all cursor-pointer focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none",
                     sidebarTab === 'people'
-                      ? "bg-[#202244] text-[#10B981] shadow-xs border border-white/[0.07]"
-                      : "text-[#A5A3C7] hover:text-[#ECEBFA]"
+                      ? "bg-surface dark:bg-[#202244] text-primary-text shadow-xs border border-border dark:border-white/[0.07] font-bold"
+                      : "text-muted dark:text-[#A5A3C7] hover:text-text dark:hover:text-[#ECEBFA]"
                   )}
                 >
                   <span className="material-symbols-outlined text-[15px] shrink-0">groups</span>
                   <span className="truncate">People</span>
-                  <span className="px-1.5 py-0.5 rounded-full bg-[#202244] text-[#10B981] border border-white/[0.07] text-xs font-semibold shrink-0 leading-none">
+                  <span className="px-1.5 py-0.5 rounded-full bg-surface-2 dark:bg-[#202244] text-primary-text border border-border dark:border-white/[0.07] text-xs font-semibold shrink-0 leading-none">
                     {remoteParticipants.length + 1}
                   </span>
                 </button>
                 <button
+                  type="button"
                   onClick={() => setChatOpen(false)}
-                  className="p-1 rounded-lg text-[#A5A3C7] hover:text-[#ECEBFA] hover:bg-[#202244] transition-colors cursor-pointer shrink-0"
+                  className="p-1 rounded-lg text-muted dark:text-[#A5A3C7] hover:text-text dark:hover:text-[#ECEBFA] hover:bg-surface-2 dark:hover:bg-[#202244] transition-colors cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   title="Collapse sidebar"
                   aria-label="Collapse sidebar"
                 >
@@ -2798,17 +2849,18 @@ export function LiveRoom() {
                   />
                 </div>
               ) : sidebarTab === 'notes' ? (
-                <div className="flex-1 min-h-0 min-w-0 flex flex-col bg-[#171830] p-3 overflow-y-auto overflow-x-hidden custom-scrollbar space-y-3 box-border text-[#ECEBFA]">
+                <div className="flex-1 min-h-0 min-w-0 flex flex-col bg-surface dark:bg-[#0E101D] p-3 overflow-y-auto overflow-x-hidden custom-scrollbar space-y-3 box-border text-text dark:text-[#ECEBFA]">
                   {/* Inline Add Note Section */}
-                  <div className="p-3 bg-[#202244] rounded-xl border border-white/[0.07] space-y-2 shrink-0 min-w-0 box-border">
+                  <div className="p-3 bg-surface-2 dark:bg-[#181B2E] rounded-xl border border-border dark:border-white/[0.07] space-y-2 shrink-0 min-w-0 box-border">
                     <div className="flex items-center justify-between gap-1.5 min-w-0">
-                      <span className="text-xs font-semibold text-[#ECEBFA] flex items-center gap-1 min-w-0 truncate">
-                        <span className="material-symbols-outlined text-sm text-[#10B981] shrink-0">add_circle</span>
+                      <span className="text-xs font-semibold text-text dark:text-[#ECEBFA] flex items-center gap-1 min-w-0 truncate">
+                        <span className="material-symbols-outlined text-sm text-primary-text shrink-0">add_circle</span>
                         <span className="truncate">Quick Inline Note</span>
                       </span>
                       <button
+                        type="button"
                         onClick={() => setIsSessionNotesPanelOpen(true)}
-                        className="text-xs font-medium text-[#10B981] hover:underline flex items-center gap-0.5 cursor-pointer shrink-0 focus-visible:ring-1 focus-visible:ring-[#10B981] focus-visible:outline-none rounded"
+                        className="text-xs font-medium text-primary-text hover:underline flex items-center gap-0.5 cursor-pointer shrink-0 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none rounded"
                         title="Open full-page rich text editor & attachments"
                         aria-label="Open full-page rich text editor"
                       >
@@ -2818,22 +2870,25 @@ export function LiveRoom() {
                     </div>
                     <input
                       type="text"
+                      aria-label="Quick note title"
                       value={inlineNoteTitle}
                       onChange={e => setInlineNoteTitle(e.target.value)}
                       placeholder="Note title (e.g. Key formula)..."
-                      className="w-full bg-[#171830] text-[#ECEBFA] text-xs rounded-lg px-2.5 py-1.5 border border-white/[0.07] placeholder:text-[#A5A3C7] focus:border-[#10B981] focus:outline-hidden box-border"
+                      className="w-full bg-surface dark:bg-[#111322] text-text dark:text-[#ECEBFA] text-xs rounded-lg px-2.5 py-1.5 border border-border dark:border-white/[0.07] placeholder:text-muted dark:placeholder:text-[#A5A3C7] focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 box-border"
                     />
                     <textarea
+                      aria-label="Quick note content"
                       value={inlineNoteContent}
                       onChange={e => setInlineNoteContent(e.target.value)}
                       placeholder="Key takeaway, question, action item..."
                       rows={2}
-                      className="w-full bg-[#171830] text-[#ECEBFA] text-xs rounded-lg px-2.5 py-1.5 border border-white/[0.07] placeholder:text-[#A5A3C7] focus:border-[#10B981] focus:outline-hidden resize-none box-border"
+                      className="w-full bg-surface dark:bg-[#111322] text-text dark:text-[#ECEBFA] text-xs rounded-lg px-2.5 py-1.5 border border-border dark:border-white/[0.07] placeholder:text-muted dark:placeholder:text-[#A5A3C7] focus-visible:border-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/30 resize-none box-border"
                     />
                     <button
+                      type="button"
                       disabled={isSavingInlineNote || (!inlineNoteTitle.trim() && !inlineNoteContent.trim())}
                       onClick={handleSaveInlineNote}
-                      className="w-full py-1.5 bg-[#10B981] hover:bg-[#10B981]/90 disabled:opacity-40 text-white rounded-lg text-xs font-semibold transition-all shadow-xs flex items-center justify-center gap-1 cursor-pointer box-border focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none"
+                      className="w-full min-h-[34px] py-1.5 bg-primary hover:bg-primary-hover disabled:opacity-40 text-on-primary rounded-lg text-xs font-semibold transition-all shadow-xs flex items-center justify-center gap-1 cursor-pointer box-border focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
                     >
                       <span className="material-symbols-outlined text-sm">save</span>
                       <span>{isSavingInlineNote ? 'Saving...' : 'Save to Session'}</span>
@@ -2842,11 +2897,12 @@ export function LiveRoom() {
 
                   {/* Notes List for this session */}
                   <div className="space-y-2 min-w-0">
-                    <div className="flex items-center justify-between text-xs font-medium text-[#A5A3C7] px-1 min-w-0">
+                    <div className="flex items-center justify-between text-xs font-medium text-muted dark:text-[#A5A3C7] px-1 min-w-0">
                       <span className="truncate min-w-0 flex-1">Notes in this Lecture ({sessionNotesList.length})</span>
                       <button
+                        type="button"
                         onClick={loadSessionNotesList}
-                        className="hover:text-[#ECEBFA] transition-colors cursor-pointer p-1 rounded-md shrink-0 flex items-center justify-center text-[#A5A3C7] hover:bg-[#202244] focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none"
+                        className="hover:text-text dark:hover:text-[#ECEBFA] transition-colors cursor-pointer p-1 rounded-md shrink-0 flex items-center justify-center text-muted dark:text-[#A5A3C7] hover:bg-surface-2 dark:hover:bg-[#202244] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none"
                         title="Refresh session notes"
                         aria-label="Refresh session notes"
                       >
@@ -2855,14 +2911,14 @@ export function LiveRoom() {
                     </div>
 
                     {loadingSessionNotes ? (
-                      <div className="py-6 text-center text-xs text-[#A5A3C7] font-medium animate-pulse">
+                      <div className="py-6 text-center text-xs text-muted dark:text-[#A5A3C7] font-medium animate-pulse motion-reduce:animate-none">
                         Loading session notes...
                       </div>
                     ) : sessionNotesList.length === 0 ? (
-                      <div className="p-4 text-center bg-[#202244]/50 border border-white/[0.07] rounded-xl space-y-1.5 min-w-0">
-                        <span className="material-symbols-outlined text-xl text-[#A5A3C7]">description</span>
-                        <p className="text-xs font-semibold text-[#ECEBFA]">No notes yet</p>
-                        <p className="text-xs text-[#A5A3C7] leading-relaxed">
+                      <div className="p-4 text-center bg-surface-2 dark:bg-[#202244]/50 border border-border dark:border-white/[0.07] rounded-xl space-y-1.5 min-w-0">
+                        <span className="material-symbols-outlined text-xl text-muted dark:text-[#A5A3C7]">description</span>
+                        <p className="text-xs font-semibold text-text dark:text-[#ECEBFA]">No notes yet</p>
+                        <p className="text-xs text-muted dark:text-[#A5A3C7] leading-relaxed">
                           Write quick notes in the sidebar or launch the full editor for markdown and rich attachments.
                         </p>
                       </div>
@@ -2872,66 +2928,67 @@ export function LiveRoom() {
                         const isAuthor = n.authorId === currentUser?.id;
                         const preview = (n.content || '').replace(/<[^>]*>/g, ' ').slice(0, 100);
                         return (
-                          <div
+                          <button
+                            type="button"
                             key={n.id}
                             onClick={() => setIsSessionNotesPanelOpen(true)}
-                            className="p-2.5 rounded-xl border border-white/[0.07] bg-[#202244] hover:border-[#10B981]/50 transition-all cursor-pointer space-y-1.5 shadow-2xs group min-w-0 box-border"
+                            className="w-full text-left p-2.5 rounded-xl border border-border dark:border-white/[0.07] bg-surface-2 dark:bg-[#202244] hover:border-primary/50 transition-all cursor-pointer space-y-1.5 shadow-2xs group min-w-0 box-border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           >
                             <div className="flex items-center justify-between gap-2 min-w-0">
-                              <span className="text-xs font-semibold text-[#ECEBFA] group-hover:text-[#10B981] truncate min-w-0 flex-1">
+                              <span className="text-xs font-semibold text-text dark:text-[#ECEBFA] group-hover:text-primary-text truncate min-w-0 flex-1">
                                 {n.title || 'Untitled Note'}
                               </span>
                               {isShared ? (
-                                <span className="px-2 py-0.5 rounded-md bg-[#10B981]/15 text-[#10B981] text-xs font-semibold shrink-0 border border-[#10B981]/30">
+                                <span className="px-2 py-0.5 rounded-md bg-primary-tint text-primary-text text-xs font-semibold shrink-0 border border-primary/30">
                                   {isAuthor ? 'Shared' : 'Shared by Mentor'}
                                 </span>
                               ) : (
-                                <span className="px-2 py-0.5 rounded-md bg-[#171830] text-[#A5A3C7] text-xs font-medium shrink-0 border border-white/[0.07]">
+                                <span className="px-2 py-0.5 rounded-md bg-surface dark:bg-[#171830] text-muted dark:text-[#A5A3C7] text-xs font-medium shrink-0 border border-border dark:border-white/[0.07]">
                                   Private
                                 </span>
                               )}
                             </div>
-                            <p className="text-xs text-[#A5A3C7] line-clamp-2 leading-relaxed">
+                            <p className="text-xs text-muted dark:text-[#A5A3C7] line-clamp-2 leading-relaxed">
                               {preview || 'No content...'}
                             </p>
-                          </div>
+                          </button>
                         );
                       })
                     )}
                   </div>
                 </div>
               ) : (
-                <div className="flex-1 min-h-0 min-w-0 flex flex-col bg-[#171830] p-3 overflow-y-auto custom-scrollbar space-y-3 box-border text-[#ECEBFA]">
-                  <div className="text-xs font-semibold text-[#A5A3C7] uppercase tracking-wider px-1">
+                <div className="flex-1 min-h-0 min-w-0 flex flex-col bg-surface dark:bg-[#171830] p-3 overflow-y-auto custom-scrollbar space-y-3 box-border text-text dark:text-[#ECEBFA]">
+                  <div className="text-xs font-semibold text-muted dark:text-[#A5A3C7] uppercase tracking-wider px-1">
                     In this session ({remoteParticipants.length + 1})
                   </div>
                   
                   {/* You */}
-                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#202244] border border-white/[0.07]">
+                  <div className="flex items-center justify-between p-2.5 rounded-xl bg-surface-2 dark:bg-[#202244] border border-border dark:border-white/[0.07]">
                     <div className="flex items-center gap-2 min-w-0">
-                      <div className="w-8 h-8 rounded-lg bg-[#10B981] text-white flex items-center justify-center font-semibold text-xs shrink-0">
+                      <div className="w-8 h-8 rounded-lg bg-primary text-on-primary flex items-center justify-center font-semibold text-xs shrink-0">
                         {userName.slice(0, 1).toUpperCase()}
                       </div>
                       <div className="min-w-0">
-                        <p className="text-xs font-semibold text-[#ECEBFA] truncate">{userName} (You)</p>
-                        <p className="text-[10px] text-[#A5A3C7] capitalize">{isTeacher ? 'Host / Instructor' : userRole}</p>
+                        <p className="text-xs font-semibold text-text dark:text-[#ECEBFA] truncate">{userName} (You)</p>
+                        <p className="text-xs text-muted dark:text-[#A5A3C7] capitalize">{isTeacher ? 'Host / Instructor' : userRole}</p>
                       </div>
                     </div>
-                    <span className="text-[10px] font-semibold px-2 py-0.5 rounded-full bg-[#10B981]/15 text-[#10B981] border border-[#10B981]/30">
+                    <span className="text-xs font-semibold px-2 py-0.5 rounded-full bg-primary-tint text-primary-text border border-primary/30">
                       Active
                     </span>
                   </div>
 
                   {/* Remote Participants */}
                   {remoteParticipants.map(p => (
-                    <div key={p.id} className="flex items-center justify-between p-2.5 rounded-xl bg-[#202244] border border-white/[0.07]">
+                    <div key={p.id} className="flex items-center justify-between p-2.5 rounded-xl bg-surface-2 dark:bg-[#202244] border border-border dark:border-white/[0.07]">
                       <div className="flex items-center gap-2 min-w-0">
-                        <div className="w-8 h-8 rounded-lg bg-[#171830] border border-white/[0.07] flex items-center justify-center font-semibold text-xs text-[#ECEBFA] shrink-0">
+                        <div className="w-8 h-8 rounded-lg bg-surface dark:bg-[#171830] border border-border dark:border-white/[0.07] flex items-center justify-center font-semibold text-xs text-text dark:text-[#ECEBFA] shrink-0">
                           {p.name.slice(0, 1).toUpperCase()}
                         </div>
                         <div className="min-w-0">
-                          <p className="text-xs font-semibold text-[#ECEBFA] truncate">{p.name}</p>
-                          <p className="text-[10px] text-[#A5A3C7] capitalize">{p.role}</p>
+                          <p className="text-xs font-semibold text-text dark:text-[#ECEBFA] truncate">{p.name}</p>
+                          <p className="text-xs text-muted dark:text-[#A5A3C7] capitalize">{p.role}</p>
                         </div>
                       </div>
 
@@ -2940,7 +2997,7 @@ export function LiveRoom() {
                           type="button"
                           onClick={() => setKickConfirmTarget({ id: p.id, name: p.name, peerId: p.id })}
                           data-testid="remove-student-btn"
-                          className="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500 text-red-400 hover:text-white text-xs font-medium transition-colors cursor-pointer shrink-0 border border-red-500/30"
+                          className="px-2.5 py-1 rounded-lg bg-red-500/15 hover:bg-red-500 text-red-700 dark:text-red-400 hover:text-white text-xs font-medium transition-colors cursor-pointer shrink-0 border border-red-500/30 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
                           title="Remove student from class"
                         >
                           Remove
@@ -2985,52 +3042,65 @@ export function LiveRoom() {
           </section>
         )}
 
-        {/* Bottom Control Bar in Standard View (Floating Centered Dock + Small Status Dot + Separated Leave Button) */}
-        <footer className="mt-2 flex items-center justify-between gap-2 rounded-2xl border border-white/[0.07] bg-[#171830] px-3 py-2 shadow-xl sm:px-4 shrink-0 z-30 relative text-[#ECEBFA]">
+        {/* Bottom Control Bar (Dual Theme) */}
+        <footer className={clsx(
+          "mt-2 flex items-center justify-between gap-2 rounded-2xl backdrop-blur-xl px-3 py-2 sm:px-4 shrink-0 z-30 relative transition-all duration-200",
+          isDarkTheme
+            ? "border border-white/[0.08] bg-[#0E101D]/95 shadow-2xl text-[#ECEBFA]"
+            : "border border-slate-200/90 bg-white/95 shadow-lg text-slate-800"
+        )}>
           {/* Left: Small connection status dot with tooltip */}
           <div className="flex items-center gap-2 min-w-0">
             <div 
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#202244] border border-white/[0.07] text-xs text-[#A5A3C7] shadow-xs cursor-default shrink-0"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-2 dark:bg-[#181B2E] border border-border dark:border-white/10 text-xs text-muted dark:text-[#A5A3C7] shadow-xs cursor-default shrink-0"
               title={`ICE Status: ${iceDiagnostic} · WebRTC Active`}
               aria-label={`Connection status: ${iceDiagnostic}`}
             >
               <span className={clsx(
                 "h-2 w-2 rounded-full shrink-0",
-                iceDiagnostic === 'Direct P2P' ? "bg-[#10B981] animate-pulse" :
+                iceDiagnostic === 'Direct P2P' ? "bg-primary animate-pulse motion-reduce:animate-none" :
                 iceDiagnostic === 'TURNS Relay 443' ? "bg-sky-400" :
-                iceDiagnostic === 'Connection Failed' ? "bg-red-500" : "bg-amber-400 animate-pulse"
+                iceDiagnostic === 'Connection Failed' ? "bg-red-500" : "bg-accent animate-pulse motion-reduce:animate-none"
               )} />
-              <span className="hidden sm:inline font-medium text-[11px] text-[#ECEBFA]">
+              <span className="hidden sm:inline font-medium text-xs text-text dark:text-[#ECEBFA]">
                 {iceDiagnostic === 'Direct P2P' ? 'Direct P2P' : iceDiagnostic}
               </span>
             </div>
-            <div className="hidden xl:flex text-xs text-[#A5A3C7] font-normal truncate max-w-[200px]">
+            <div className="hidden xl:flex text-xs text-muted dark:text-[#A5A3C7] font-normal truncate max-w-[200px]">
               <span className="truncate">{notice}</span>
             </div>
           </div>
           
-          {/* Center: Floating Centered Control Dock */}
-          <div className="flex items-center justify-center gap-1.5 sm:gap-2 bg-[#202244]/80 backdrop-blur-md border border-white/[0.07] shadow-xl rounded-full px-2.5 sm:px-3 py-1">
+          {/* Center: Floating Centered Control Dock (Dual Theme) */}
+          <div className={clsx(
+            "flex items-center justify-center gap-1.5 sm:gap-2 backdrop-blur-md rounded-full px-3.5 sm:px-4 py-1.5 transition-all",
+            isDarkTheme
+              ? "bg-[#181B2E]/90 border border-white/10 shadow-2xl"
+              : "bg-surface/95 border border-border shadow-md"
+          )}>
             {/* Microphone Pill Control (Soft red state when muted) */}
             <div className="relative flex items-center rounded-full">
               <button
+                type="button"
                 onClick={toggleMicWithPermission}
                 title={micOn ? 'Mute microphone' : 'Unmute microphone'}
                 aria-label={micOn ? 'Mute microphone' : 'Unmute microphone'}
                 className={clsx(
-                  'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer',
+                  'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer',
                   !micOn
-                    ? 'bg-red-500/15 text-red-400 border border-red-500/30 hover:bg-red-500/25'
-                    : 'bg-[#171830] text-[#10B981] border border-white/[0.07] hover:bg-[#171830]/80'
+                    ? 'bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30 hover:bg-red-500/25'
+                    : 'bg-primary-tint text-primary-text border border-primary/30 hover:bg-primary/20'
                 )}
               >
                 <span className="material-symbols-outlined text-[19px]">{micOn ? 'mic' : 'mic_off'}</span>
               </button>
               <button
+                type="button"
                 onClick={() => setShowAudioMenu(v => !v)}
-                className="h-10 pr-2 pl-0.5 flex items-center justify-center text-[#A5A3C7] hover:text-[#ECEBFA] transition-colors border-l border-white/[0.07] focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none rounded-r-full cursor-pointer"
+                className="h-10 pr-2 pl-0.5 flex items-center justify-center text-muted dark:text-[#A5A3C7] hover:text-text dark:hover:text-[#ECEBFA] transition-colors border-l border-border dark:border-white/[0.07] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none rounded-r-full cursor-pointer"
                 title="Select microphone device"
                 aria-label="Select microphone device"
+                aria-expanded={showAudioMenu}
               >
                 <span className="material-symbols-outlined text-[16px] hover:scale-110 transition-transform">keyboard_arrow_up</span>
               </button>
@@ -3038,21 +3108,22 @@ export function LiveRoom() {
               {showAudioMenu && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setShowAudioMenu(false)} />
-                  <div className="absolute bottom-12 left-0 w-64 rounded-2xl border border-white/[0.07] bg-[#171830] text-[#ECEBFA] p-2 shadow-2xl z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
-                    <div className="text-xs font-semibold text-[#A5A3C7] px-2.5 py-1.5 border-b border-white/[0.07] uppercase tracking-wider flex items-center gap-1.5">
-                      <span className="material-symbols-outlined text-sm text-[#10B981]">mic</span> Select Microphone
+                  <div className="absolute bottom-12 left-0 w-64 rounded-2xl border border-border dark:border-white/[0.07] bg-surface dark:bg-[#171830] text-text dark:text-[#ECEBFA] p-2 shadow-2xl z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
+                    <div className="text-xs font-semibold text-muted dark:text-[#A5A3C7] px-2.5 py-1.5 border-b border-border dark:border-white/[0.07] uppercase tracking-wider flex items-center gap-1.5">
+                      <span className="material-symbols-outlined text-sm text-primary-text">mic</span> Select Microphone
                     </div>
                     <div className="max-h-48 overflow-y-auto space-y-0.5 mt-1.5 custom-scrollbar">
                       {audioDevices.length === 0 ? (
-                        <div className="text-xs text-[#A5A3C7] p-2.5 italic">No physical microphones detected</div>
+                        <div className="text-xs text-muted dark:text-[#A5A3C7] p-2.5 italic">No physical microphones detected</div>
                       ) : (
                         audioDevices.map(d => (
                           <button
+                            type="button"
                             key={d.deviceId}
                             onClick={() => changeAudioDevice(d.deviceId)}
                             className={clsx(
-                              "w-full text-left px-2.5 py-1.5 text-xs rounded-xl transition-colors flex items-center justify-between cursor-pointer",
-                              selectedAudioId === d.deviceId ? "bg-[#10B981] text-white font-semibold" : "hover:bg-[#202244] text-[#ECEBFA]"
+                              "w-full text-left px-2.5 py-1.5 text-xs rounded-xl transition-colors flex items-center justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                              selectedAudioId === d.deviceId ? "bg-primary text-on-primary font-semibold" : "hover:bg-surface-2 dark:hover:bg-[#202244] text-text dark:text-[#ECEBFA]"
                             )}
                           >
                             <span className="truncate">{d.label || `Microphone ${d.deviceId.slice(0, 5)}`}</span>
@@ -3069,23 +3140,26 @@ export function LiveRoom() {
             {/* Camera Pill Control (Soft red state when muted) */}
             <div className="relative flex items-center rounded-full">
               <button
+                type="button"
                 onClick={toggleCameraWithPermission}
                 title={cameraOn ? 'Turn camera off' : 'Turn camera on'}
                 aria-label={cameraOn ? 'Turn camera off' : 'Turn camera on'}
                 className={clsx(
-                  'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer',
+                  'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer',
                   !cameraOn
-                    ? 'bg-red-500/15 text-red-400 border border-red-500/30 hover:bg-red-500/25'
-                    : 'bg-[#171830] text-[#10B981] border border-white/[0.07] hover:bg-[#171830]/80'
+                    ? 'bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30 hover:bg-red-500/25'
+                    : 'bg-primary-tint text-primary-text border border-primary/30 hover:bg-primary/20'
                 )}
               >
                 <span className="material-symbols-outlined text-[19px]">{cameraOn ? 'videocam' : 'videocam_off'}</span>
               </button>
               <button
+                type="button"
                 onClick={() => setShowVideoMenu(v => !v)}
-                className="h-10 pr-2 pl-0.5 flex items-center justify-center text-[#A5A3C7] hover:text-[#ECEBFA] transition-colors border-l border-white/[0.07] focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none rounded-r-full"
+                className="h-10 pr-2 pl-0.5 flex items-center justify-center text-muted dark:text-[#A5A3C7] hover:text-text dark:hover:text-[#ECEBFA] transition-colors border-l border-border dark:border-white/[0.07] focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none rounded-r-full cursor-pointer"
                 title="Select camera device"
                 aria-label="Select camera device"
+                aria-expanded={showVideoMenu}
               >
                 <span className="material-symbols-outlined text-[16px] hover:scale-110 transition-transform">keyboard_arrow_up</span>
               </button>
@@ -3093,10 +3167,11 @@ export function LiveRoom() {
               {showVideoMenu && (
                 <>
                   <div className="fixed inset-0 z-40" onClick={() => setShowVideoMenu(false)} />
-                  <div className="absolute bottom-12 left-0 w-64 rounded-2xl border border-white/[0.07] bg-[#171830] text-[#ECEBFA] p-2 shadow-2xl z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
-                    <div className="text-xs font-semibold text-[#A5A3C7] px-2.5 py-1.5 border-b border-white/[0.07] uppercase tracking-wider flex items-center justify-between">
-                      <span className="flex items-center gap-1.5"><span className="material-symbols-outlined text-sm text-[#10B981]">videocam</span> Select Camera</span>
+                  <div className="absolute bottom-12 left-0 w-64 rounded-2xl border border-border dark:border-white/[0.07] bg-surface dark:bg-[#171830] text-text dark:text-[#ECEBFA] p-2 shadow-2xl z-50 animate-in fade-in slide-in-from-bottom-2 duration-200">
+                    <div className="text-xs font-semibold text-muted dark:text-[#A5A3C7] px-2.5 py-1.5 border-b border-border dark:border-white/[0.07] uppercase tracking-wider flex items-center justify-between">
+                      <span className="flex items-center gap-1.5"><span className="material-symbols-outlined text-sm text-primary-text">videocam</span> Select Camera</span>
                       <button
+                        type="button"
                         onClick={async (e) => {
                           e.stopPropagation();
                           try {
@@ -3105,7 +3180,7 @@ export function LiveRoom() {
                           } catch {}
                           await loadDevices();
                         }}
-                        className="text-xs font-semibold text-[#10B981] hover:underline flex items-center gap-0.5 cursor-pointer"
+                        className="text-xs font-semibold text-primary-text hover:underline flex items-center gap-0.5 cursor-pointer"
                         title="Re-scan connected camera hardware"
                       >
                         <span className="material-symbols-outlined text-xs">sync</span> Rescan
@@ -3114,15 +3189,16 @@ export function LiveRoom() {
                     <div className="max-h-48 overflow-y-auto space-y-0.5 mt-1.5 custom-scrollbar">
                       {videoDevices.length === 0 ? (
                         <div className="p-2 space-y-1.5 text-center">
-                          <p className="text-xs text-[#A5A3C7] italic font-medium">No physical camera detected or permission blocked.</p>
+                          <p className="text-xs text-muted dark:text-[#A5A3C7] italic font-medium">No physical camera detected or permission blocked.</p>
                           <button
+                            type="button"
                             onClick={async () => {
                               try {
                                 await toggleCameraWithPermission();
                               } catch {}
                               await loadDevices();
                             }}
-                            className="w-full py-1.5 px-2 bg-[#10B981] hover:bg-[#10B981]/90 text-white rounded-xl text-xs font-semibold transition-all shadow-xs"
+                            className="w-full py-1.5 px-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-semibold transition-all shadow-xs cursor-pointer"
                           >
                             Grant Camera Access
                           </button>
@@ -3132,11 +3208,12 @@ export function LiveRoom() {
                           const isLaptopCam = /integrated|built-in|laptop|internal|webcam|hd camera/i.test(d.label);
                           return (
                             <button
+                              type="button"
                               key={d.deviceId}
                               onClick={() => changeVideoDevice(d.deviceId)}
                               className={clsx(
-                                "w-full text-left px-2.5 py-1.5 text-xs rounded-xl transition-colors flex items-center justify-between",
-                                selectedVideoId === d.deviceId ? "bg-[#10B981] text-white font-semibold" : "hover:bg-[#202244] text-[#ECEBFA]"
+                                "w-full text-left px-2.5 py-1.5 text-xs rounded-xl transition-colors flex items-center justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                                selectedVideoId === d.deviceId ? "bg-primary text-on-primary font-semibold" : "hover:bg-surface-2 dark:hover:bg-[#202244] text-text dark:text-[#ECEBFA]"
                               )}
                             >
                               <div className="flex items-center gap-1.5 truncate">
@@ -3157,14 +3234,15 @@ export function LiveRoom() {
             {/* Hand Raise Control (Students Only) */}
             {!isTeacher && (
               <button
+                type="button"
                 onClick={toggleHand}
                 title={raisedHand ? 'Lower hand' : 'Raise hand'}
                 aria-label={raisedHand ? 'Lower hand' : 'Raise hand'}
                 className={clsx(
-                  'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 border cursor-pointer',
+                  'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                   raisedHand
-                    ? 'bg-[#10B981] border-[#10B981] text-white shadow-xs'
-                    : 'bg-[#171830] border-white/[0.07] text-[#A5A3C7] hover:text-[#ECEBFA] hover:bg-[#202244]'
+                    ? 'bg-primary border-primary text-on-primary shadow-xs'
+                    : 'bg-surface hover:bg-surface-2 dark:bg-white/[0.08] dark:hover:bg-white/[0.16] border border-border dark:border-white/10 text-text dark:text-white'
                 )}
               >
                 <span className="material-symbols-outlined text-[19px]">pan_tool</span>
@@ -3173,14 +3251,15 @@ export function LiveRoom() {
 
             {/* Screen Share Control */}
             <button
+              type="button"
               onClick={toggleShare}
               title={sharing ? 'Stop sharing screen' : 'Share screen'}
               aria-label={sharing ? 'Stop sharing screen' : 'Share screen'}
               className={clsx(
-                'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 border cursor-pointer',
+                'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 border cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                 sharing
-                  ? 'bg-[#10B981] border-[#10B981] text-white shadow-xs'
-                  : 'bg-[#171830] border-white/[0.07] text-[#A5A3C7] hover:text-[#ECEBFA] hover:bg-[#202244]'
+                  ? 'bg-primary border-primary text-on-primary shadow-xs'
+                  : 'bg-surface hover:bg-surface-2 dark:bg-white/[0.08] dark:hover:bg-white/[0.16] border border-border dark:border-white/10 text-text dark:text-white'
               )}
             >
               <span className="material-symbols-outlined text-[19px]">present_to_all</span>
@@ -3188,10 +3267,11 @@ export function LiveRoom() {
 
             {/* Chat Toggle Button */}
             <button
+              type="button"
               onClick={() => setChatOpen(value => !value)}
               className={clsx(
-                "grid h-10 w-10 place-items-center rounded-full border transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 shadow-xs focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer",
-                chatOpen ? "bg-[#10B981] text-white border-[#10B981]" : "border-white/[0.07] bg-[#171830] text-[#A5A3C7] hover:bg-[#202244] hover:text-[#ECEBFA]"
+                "grid h-10 w-10 place-items-center rounded-full border transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 shadow-xs focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer",
+                chatOpen ? "bg-primary text-on-primary border-primary" : "border-border dark:border-white/10 bg-surface hover:bg-surface-2 dark:bg-white/[0.08] dark:hover:bg-white/[0.16] text-text dark:text-white"
               )}
               title={chatOpen ? "Close Live Chat" : "Toggle Live Chat"}
               aria-label="Toggle live chat"
@@ -3202,8 +3282,9 @@ export function LiveRoom() {
             {/* Session Notes Panel Toggle Button */}
             {currentSession && (
               <button
+                type="button"
                 onClick={() => setIsSessionNotesPanelOpen(true)}
-                className="grid h-10 w-10 place-items-center rounded-full border border-white/[0.07] bg-[#171830] text-[#A5A3C7] hover:bg-[#202244] hover:text-[#ECEBFA] transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 shadow-xs focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer"
+                className="grid h-10 w-10 place-items-center rounded-full border border-border dark:border-white/[0.07] bg-surface dark:bg-[#171830] text-muted dark:text-[#A5A3C7] hover:bg-surface-2 dark:hover:bg-[#202244] hover:text-text dark:hover:text-[#ECEBFA] transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 shadow-xs focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer"
                 title="View & Add Session Notes"
                 aria-label="Open session notes editor"
               >
@@ -3215,6 +3296,7 @@ export function LiveRoom() {
           {/* Right: Leave / End Call Button Separated */}
           <div className="flex items-center justify-end">
             <button
+              type="button"
               onClick={handleLeaveOrEndClick}
               data-testid={isTeacher ? "end-session-btn" : "leave-room-btn"}
               className="flex items-center justify-center gap-1.5 h-10 px-3.5 sm:px-4 rounded-full bg-red-600 hover:bg-red-500 text-white shadow-md transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 active:scale-95 focus-visible:ring-2 focus-visible:ring-red-500 focus-visible:outline-none cursor-pointer text-xs font-semibold"
@@ -3229,17 +3311,23 @@ export function LiveRoom() {
 
         {/* Responsive Mobile Bottom Sheet for Right Panel on Narrow Screens */}
         {chatOpen && (
-          <div className="lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex flex-col justify-end animate-in fade-in duration-200">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="mobile-cohort-panel-title"
+            className="lg:hidden fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex flex-col justify-end animate-in fade-in duration-200"
+          >
             <div className="fixed inset-0" onClick={() => setChatOpen(false)} />
-            <div className="relative w-full max-h-[82vh] bg-[#171830] rounded-t-3xl border-t border-white/[0.07] flex flex-col shadow-2xl z-10 overflow-hidden text-[#ECEBFA]">
-              <div className="flex items-center justify-between p-3 border-b border-white/[0.07]">
+            <div className="relative w-full max-h-[82dvh] bg-surface dark:bg-[#171830] rounded-t-3xl border-t border-border dark:border-white/[0.07] flex flex-col shadow-2xl z-10 overflow-hidden text-text dark:text-[#ECEBFA]">
+              <div className="flex items-center justify-between p-3 border-b border-border dark:border-white/[0.07]">
                 <div className="flex items-center gap-2">
-                  <span className="w-1.5 h-4 rounded-full bg-[#10B981]" />
-                  <h3 className="text-xs font-semibold text-[#ECEBFA]">Live Cohort Panel</h3>
+                  <span className="w-1.5 h-4 rounded-full bg-primary" />
+                  <h2 id="mobile-cohort-panel-title" className="text-xs font-semibold text-text dark:text-[#ECEBFA]">Live Cohort Panel</h2>
                 </div>
                 <button
+                  type="button"
                   onClick={() => setChatOpen(false)}
-                  className="p-1 rounded-lg text-[#A5A3C7] hover:text-[#ECEBFA] hover:bg-[#202244] transition-colors"
+                  className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-muted dark:text-[#A5A3C7] hover:text-text dark:hover:text-[#ECEBFA] hover:bg-surface-2 dark:hover:bg-[#202244] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   aria-label="Close panel"
                 >
                   <span className="material-symbols-outlined text-base">close</span>
@@ -3261,22 +3349,27 @@ export function LiveRoom() {
 
       {/* FULLSCREEN EXPLANATION WORKSPACE OVERLAY */}
       {isFullscreenWorkspace && (
-        <div className="fixed inset-0 z-50 bg-[#0F1020]/95 backdrop-blur-md flex flex-col p-2 sm:p-3 animate-in fade-in zoom-in-95 duration-200 overflow-hidden text-[#ECEBFA]">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Focus mode classroom"
+          className="fixed inset-0 z-50 bg-bg/95 dark:bg-[#0F1020]/95 backdrop-blur-md flex flex-col p-2 sm:p-3 animate-in fade-in zoom-in-95 duration-200 overflow-hidden text-text dark:text-[#ECEBFA]"
+        >
           {/* Fullscreen Top Navigation */}
-          <header className="mb-2 flex items-center justify-between gap-2 rounded-2xl bg-[#171830] border border-white/[0.07] px-4 py-2 text-[#ECEBFA] shadow-xl">
+          <header className="mb-2 flex items-center justify-between gap-2 rounded-2xl bg-surface dark:bg-[#171830] border border-border dark:border-white/[0.07] px-4 py-2 text-text dark:text-[#ECEBFA] shadow-xl">
             <div className="flex items-center gap-3">
-              <span className="grid h-8 w-8 place-items-center rounded-xl bg-[#10B981] text-white">
+              <span className="grid h-8 w-8 place-items-center rounded-xl bg-primary text-on-primary">
                 <span className="material-symbols-outlined text-[19px]">fit_screen</span>
               </span>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-semibold tracking-tight text-[#ECEBFA]">Focus mode</span>
-                  <span className="rounded-full bg-[#10B981]/15 border border-[#10B981]/30 px-2 py-0.5 text-[11px] font-medium text-[#10B981]">
+                  <span className="text-xs font-semibold tracking-tight text-text dark:text-[#ECEBFA]">Focus mode</span>
+                  <span className="rounded-full bg-primary-tint border border-primary/30 px-2 py-0.5 text-xs font-medium text-primary-text">
                     ● Live
                   </span>
                 </div>
-                <p className="text-[11px] text-[#A5A3C7] font-normal truncate max-w-xs sm:max-w-md">
-                  {roomId === 'practice' ? 'Practice Room' : (currentSession?.title || 'Live Session')} · Press <kbd className="bg-[#202244] px-1.5 py-0.5 rounded text-[11px] border border-white/[0.07] text-[#ECEBFA] font-mono">ESC</kbd> to exit
+                <p className="text-xs text-muted dark:text-[#A5A3C7] font-normal truncate max-w-xs sm:max-w-md">
+                  {roomId === 'practice' ? 'Practice Room' : (currentSession?.title || 'Live Session')} · Press <kbd className="bg-surface-2 dark:bg-[#202244] px-1.5 py-0.5 rounded text-xs border border-border dark:border-white/[0.07] text-text dark:text-[#ECEBFA] font-mono">ESC</kbd> to exit
                 </p>
               </div>
             </div>
@@ -3284,10 +3377,11 @@ export function LiveRoom() {
             {/* Quick Actions in Fullscreen */}
             <div className="flex items-center gap-2">
               <button
+                type="button"
                 onClick={() => setShowPipVideos(v => !v)}
                 className={clsx(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border active:scale-95 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer",
-                  showPipVideos ? "bg-[#202244] border-white/[0.07] text-[#10B981]" : "bg-transparent border-white/[0.07] text-[#A5A3C7] hover:bg-[#202244]"
+                  "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border active:scale-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer",
+                  showPipVideos ? "bg-surface-2 dark:bg-[#202244] border-border dark:border-white/[0.07] text-primary-text" : "bg-transparent border-border dark:border-white/[0.07] text-muted dark:text-[#A5A3C7] hover:bg-surface-2 dark:hover:bg-[#202244]"
                 )}
                 title="Toggle Floating Video Feeds"
                 aria-label="Toggle floating video feeds"
@@ -3297,10 +3391,11 @@ export function LiveRoom() {
               </button>
 
               <button
+                type="button"
                 onClick={() => setShowFullscreenChat(v => !v)}
                 className={clsx(
-                  "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border active:scale-95 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer",
-                  showFullscreenChat ? "bg-[#10B981] border-[#10B981] text-white" : "bg-[#202244] border-white/[0.07] text-[#ECEBFA] hover:bg-[#202244]/80"
+                  "flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border active:scale-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer",
+                  showFullscreenChat ? "bg-primary border-primary text-on-primary" : "bg-surface-2 dark:bg-[#202244] border-border dark:border-white/[0.07] text-text dark:text-[#ECEBFA] hover:bg-border/40 dark:hover:bg-[#202244]/80"
                 )}
                 title="Open Chat Drawer"
                 aria-label="Open chat drawer"
@@ -3310,8 +3405,9 @@ export function LiveRoom() {
               </button>
 
               <button
+                type="button"
                 onClick={() => toggleFullscreenMode(false)}
-                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#202244] hover:bg-[#202244]/80 text-[#ECEBFA] text-xs font-semibold border border-white/[0.07] transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-[#10B981] focus-visible:outline-none cursor-pointer"
+                className="flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-surface-2 hover:bg-border/40 dark:bg-[#202244] dark:hover:bg-[#202244]/80 text-text dark:text-[#ECEBFA] text-xs font-semibold border border-border dark:border-white/[0.07] transition-all active:scale-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer"
                 title="Exit Fullscreen Mode"
                 aria-label="Exit Fullscreen Mode"
               >
@@ -3322,9 +3418,9 @@ export function LiveRoom() {
           </header>
 
           {/* Fullscreen Workspace Main Body */}
-          <div className="relative flex-1 min-h-0 rounded-2xl overflow-hidden border border-white/[0.07] bg-[#171830] shadow-2xl flex">
+          <div className="relative flex-1 min-h-0 rounded-2xl overflow-hidden border border-border dark:border-white/[0.07] bg-surface dark:bg-[#171830] shadow-2xl flex">
             {/* Main Interactive Expanded View */}
-            <div className="flex-1 flex flex-col min-h-0 bg-[#171830] text-[#ECEBFA]">
+            <div className="flex-1 flex flex-col min-h-0 bg-surface dark:bg-[#171830] text-text dark:text-[#ECEBFA]">
               <WorkspaceContent
                 workspace={workspace}
                 chooseWorkspace={chooseWorkspace}
@@ -3367,15 +3463,16 @@ export function LiveRoom() {
 
             {/* Fullscreen Floating Video PiP Box in Bottom Right (never covering top-right editor controls) */}
             {showPipVideos && (
-              <div data-testid="fullscreen-pip-box" className="absolute bottom-4 right-4 z-40 flex flex-col gap-2 p-2 bg-[#171830]/95 border border-white/[0.07] rounded-2xl shadow-2xl backdrop-blur-md w-60 sm:w-64 max-w-[calc(100vw-2rem)] animate-in fade-in slide-in-from-bottom-4 duration-300">
-                <div className="flex items-center justify-between px-1 text-[11px] font-semibold text-[#A5A3C7]">
+              <div data-testid="fullscreen-pip-box" className="absolute bottom-4 right-4 z-40 flex flex-col gap-2 p-2 bg-surface/95 dark:bg-[#171830]/95 border border-border dark:border-white/[0.07] rounded-2xl shadow-2xl backdrop-blur-md w-60 sm:w-64 max-w-[calc(100vw-2rem)] animate-in fade-in slide-in-from-bottom-4 duration-300">
+                <div className="flex items-center justify-between px-1 text-xs font-semibold text-muted dark:text-[#A5A3C7]">
                   <span className="flex items-center gap-1.5">
-                    <span className={clsx("h-2 w-2 rounded-full", totalParticipantsCount > 1 ? "bg-[#10B981] animate-pulse" : "bg-amber-400")} />
-                    <span className="text-[#ECEBFA]">Video Feeds ({totalParticipantsCount})</span>
+                    <span className={clsx("h-2 w-2 rounded-full", totalParticipantsCount > 1 ? "bg-primary animate-pulse motion-reduce:animate-none" : "bg-accent")} />
+                    <span className="text-text dark:text-[#ECEBFA]">Video Feeds ({totalParticipantsCount})</span>
                   </span>
                   <button 
+                    type="button"
                     onClick={() => setShowPipVideos(false)}
-                    className="text-[#A5A3C7] hover:text-[#ECEBFA] transition-colors cursor-pointer"
+                    className="text-muted dark:text-[#A5A3C7] hover:text-text dark:hover:text-[#ECEBFA] transition-colors cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     title="Minimize Video Box"
                     aria-label="Minimize video feeds"
                   >
@@ -3421,15 +3518,15 @@ export function LiveRoom() {
                   {overflowAudioParticipants.map(p => (
                     <div 
                       key={p.id} 
-                      className="relative overflow-hidden rounded-xl border border-white/[0.07] bg-[#202244] p-1.5 flex flex-col items-center justify-center text-center shadow-xs h-20 sm:h-24 w-full"
+                      className="relative overflow-hidden rounded-xl border border-border dark:border-white/[0.07] bg-surface-2 dark:bg-[#202244] p-1.5 flex flex-col items-center justify-center text-center shadow-xs h-20 sm:h-24 w-full"
                       title="Audio-only mode"
                     >
-                      <div className="h-7 w-7 rounded-full bg-[#171830] border border-white/[0.07] flex items-center justify-center text-[#ECEBFA] font-semibold text-xs mb-0.5">
+                      <div className="h-7 w-7 rounded-full bg-surface dark:bg-[#171830] border border-border dark:border-white/[0.07] flex items-center justify-center text-text dark:text-[#ECEBFA] font-semibold text-xs mb-0.5">
                         {p.name.slice(0, 1).toUpperCase()}
                       </div>
-                      <div className="text-[10px] font-semibold text-[#ECEBFA] truncate max-w-[80px]">{p.name}</div>
-                      <span className="text-[8px] text-[#A5A3C7] font-medium mt-0.5 flex items-center gap-0.5 bg-[#171830] px-1 py-0.5 rounded-full border border-white/[0.07]">
-                        <span className="material-symbols-outlined text-[9px]">volume_up</span> Audio
+                      <div className="text-xs font-semibold text-text dark:text-[#ECEBFA] truncate max-w-[80px]">{p.name}</div>
+                      <span className="text-xs text-muted dark:text-[#A5A3C7] font-medium mt-0.5 flex items-center gap-0.5 bg-surface dark:bg-[#171830] px-1.5 py-0.5 rounded-full border border-border dark:border-white/[0.07]">
+                        <span className="material-symbols-outlined text-xs">volume_up</span> Audio
                       </span>
                     </div>
                   ))}
@@ -3450,24 +3547,25 @@ export function LiveRoom() {
             )}
           </div>
 
-          {/* Fullscreen Docked Bottom Control Bar */}
-          <footer className="mt-2 flex items-center justify-between gap-2 rounded-2xl bg-[#171830]/90 border border-white/[0.07] px-4 py-2 text-[#ECEBFA] shadow-xl shrink-0 z-30">
-            <div className="hidden sm:flex items-center gap-2 text-xs text-[#A5A3C7] font-medium">
-              <span className="w-2 h-2 rounded-full bg-[#10B981] animate-pulse" />
-              <span>In Focus Mode</span>
+          {/* Fullscreen Floating Island Bottom Control Dock */}
+          <footer className="mt-2 flex items-center justify-between gap-2 rounded-full bg-surface/95 dark:bg-[#171830]/90 backdrop-blur-xl border border-border dark:border-white/[0.12] px-5 py-2 text-text dark:text-[#ECEBFA] shadow-2xl shrink-0 z-30 transition-all">
+            <div className="hidden sm:flex items-center gap-2 text-xs text-muted dark:text-[#A5A3C7] font-medium pl-1">
+              <span className="w-2 h-2 rounded-full bg-primary animate-pulse motion-reduce:animate-none" />
+              <span>Live Room Active</span>
             </div>
 
             <div className="flex flex-1 items-center justify-center gap-2 sm:gap-3">
               {/* Microphone Toggle (Soft red state when muted) */}
               <button
+                type="button"
                 onClick={toggleMicWithPermission}
-                title={micOn ? 'Mute microphone' : 'Unmute microphone'}
+                title={micOn ? 'Mute microphone (M)' : 'Unmute microphone (M)'}
                 aria-label={micOn ? 'Mute microphone' : 'Unmute microphone'}
                 className={clsx(
-                  'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 active:scale-95 border cursor-pointer',
+                  'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 active:scale-95 border cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                   !micOn
-                    ? 'bg-red-500/15 border-red-500/30 text-red-400 hover:bg-red-500/25'
-                    : 'bg-[#202244] border-white/[0.07] text-[#10B981] hover:bg-[#202244]/80'
+                    ? 'bg-red-500/15 border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-500/25'
+                    : 'bg-primary-tint border-primary/30 text-primary-text hover:bg-primary/20'
                 )}
               >
                 <span className="material-symbols-outlined text-[19px]">{micOn ? 'mic' : 'mic_off'}</span>
@@ -3475,14 +3573,15 @@ export function LiveRoom() {
 
               {/* Camera Toggle (Soft red state when off) */}
               <button
+                type="button"
                 onClick={toggleCameraWithPermission}
-                title={cameraOn ? 'Turn camera off' : 'Turn camera on'}
+                title={cameraOn ? 'Turn camera off (V)' : 'Turn camera on (V)'}
                 aria-label={cameraOn ? 'Turn camera off' : 'Turn camera on'}
                 className={clsx(
-                  'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 active:scale-95 border cursor-pointer',
+                  'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 active:scale-95 border cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                   !cameraOn
-                    ? 'bg-red-500/15 border-red-500/30 text-red-400 hover:bg-red-500/25'
-                    : 'bg-[#202244] border-white/[0.07] text-[#10B981] hover:bg-[#202244]/80'
+                    ? 'bg-red-500/15 border-red-500/30 text-red-600 dark:text-red-400 hover:bg-red-500/25'
+                    : 'bg-primary-tint border-primary/30 text-primary-text hover:bg-primary/20'
                 )}
               >
                 <span className="material-symbols-outlined text-[19px]">{cameraOn ? 'videocam' : 'videocam_off'}</span>
@@ -3491,14 +3590,15 @@ export function LiveRoom() {
               {/* Raise Hand (Students Only) */}
               {!isTeacher && (
                 <button
+                  type="button"
                   onClick={toggleHand}
-                  title={raisedHand ? 'Lower hand' : 'Raise hand'}
+                  title={raisedHand ? 'Lower hand (H)' : 'Raise hand (H)'}
                   aria-label={raisedHand ? 'Lower hand' : 'Raise hand'}
                   className={clsx(
-                    'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 active:scale-95 border cursor-pointer',
+                    'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 active:scale-95 border cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                     raisedHand
-                      ? 'bg-[#10B981] border-[#10B981] text-white font-semibold'
-                      : 'bg-[#202244] border-white/[0.07] text-[#A5A3C7] hover:text-[#ECEBFA]'
+                      ? 'bg-primary border-primary text-on-primary font-semibold'
+                      : 'bg-surface hover:bg-surface-2 dark:bg-white/[0.08] dark:hover:bg-white/[0.16] text-text dark:text-white border border-border dark:border-white/10 shadow-2xs'
                   )}
                 >
                   <span className="material-symbols-outlined text-[19px]">pan_tool</span>
@@ -3507,14 +3607,15 @@ export function LiveRoom() {
 
               {/* Screen Share */}
               <button
+                type="button"
                 onClick={toggleShare}
-                title={sharing ? 'Stop sharing screen' : 'Share screen'}
+                title={sharing ? 'Stop sharing screen (S)' : 'Share screen (S)'}
                 aria-label={sharing ? 'Stop sharing screen' : 'Share screen'}
                 className={clsx(
-                  'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 active:scale-95 border cursor-pointer',
+                  'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 active:scale-95 border cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                   sharing
-                    ? 'bg-[#10B981] border-[#10B981] text-white'
-                    : 'bg-[#202244] border-white/[0.07] text-[#A5A3C7] hover:text-[#ECEBFA]'
+                    ? 'bg-primary border-primary text-on-primary'
+                    : 'bg-surface hover:bg-surface-2 dark:bg-white/[0.08] dark:hover:bg-white/[0.16] text-text dark:text-white border border-border dark:border-white/10 shadow-2xs'
                 )}
               >
                 <span className="material-symbols-outlined text-[19px]">present_to_all</span>
@@ -3522,14 +3623,15 @@ export function LiveRoom() {
 
               {/* Chat Toggle */}
               <button
+                type="button"
                 onClick={() => setShowFullscreenChat(v => !v)}
-                title="Toggle Live Chat"
+                title="Toggle Live Chat (C)"
                 aria-label="Toggle live chat"
                 className={clsx(
-                  'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 active:scale-95 border cursor-pointer',
+                  'grid h-10 w-10 place-items-center rounded-full transition-all duration-200 active:scale-95 border cursor-pointer hover:-translate-y-0.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary',
                   showFullscreenChat
-                    ? 'bg-[#10B981] border-[#10B981] text-white'
-                    : 'bg-[#202244] border-white/[0.07] text-[#A5A3C7] hover:text-[#ECEBFA]'
+                    ? 'bg-primary border-primary text-on-primary'
+                    : 'bg-surface hover:bg-surface-2 dark:bg-white/[0.08] dark:hover:bg-white/[0.16] text-text dark:text-white border border-border dark:border-white/10 shadow-2xs'
                 )}
               >
                 <span className="material-symbols-outlined text-[19px]">forum</span>
@@ -3538,15 +3640,16 @@ export function LiveRoom() {
 
             {/* Leave / End Call */}
             <button
+              type="button"
               onClick={handleLeaveOrEndClick}
               data-testid={isTeacher ? "end-session-btn" : "leave-room-btn"}
-              className="grid h-10 px-4 place-items-center rounded-full bg-red-600 hover:bg-red-500 text-white font-semibold text-xs shadow-xs transition hover:opacity-90 active:scale-95 cursor-pointer"
+              className="grid h-10 px-5 place-items-center rounded-full bg-red-600 hover:bg-red-500 text-white font-semibold text-xs shadow-md transition hover:opacity-95 active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-red-500"
               title={isTeacher ? "End session for everyone" : "Leave session"}
               aria-label={isTeacher ? "End session" : "Leave call"}
             >
               <span className="flex items-center gap-1.5">
                 <span className="material-symbols-outlined text-[18px]">call_end</span>
-                <span className="hidden sm:inline">{isTeacher ? "End" : "Leave"}</span>
+                <span className="hidden sm:inline">{isTeacher ? "End Session" : "Leave Room"}</span>
               </span>
             </button>
           </footer>
@@ -3556,6 +3659,9 @@ export function LiveRoom() {
       {/* Session Ended Modal */}
       {showEndedModal && (
         <div 
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="session-ended-modal-title"
           className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-200"
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowEndedModal(false);
@@ -3563,12 +3669,13 @@ export function LiveRoom() {
         >
           <div 
             data-testid="session-ended-modal"
-            className="bg-surface text-text rounded-2xl p-5 sm:p-6 max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-lg border border-border relative space-y-4 custom-scrollbar text-left"
+            className="bg-surface text-text rounded-2xl p-5 sm:p-6 max-w-lg w-full max-h-[90dvh] overflow-y-auto shadow-lg border border-border relative space-y-4 custom-scrollbar text-left"
           >
             {/* Close Button */}
             <button
+              type="button"
               onClick={() => setShowEndedModal(false)}
-              className="absolute top-4 right-4 text-muted hover:text-text p-1.5 rounded-lg hover:bg-surface-2 transition-colors cursor-pointer"
+              className="absolute top-4 right-4 text-muted hover:text-text p-1.5 rounded-lg hover:bg-surface-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-label="Close dialog"
               title="Close"
             >
@@ -3577,11 +3684,11 @@ export function LiveRoom() {
 
             {/* Header */}
             <div className="flex items-center gap-3 border-b border-border pb-3 pr-8">
-              <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-primary-tint text-primary-text flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-xl">task_alt</span>
               </div>
               <div className="min-w-0">
-                <h3 className="text-base font-semibold text-text">Session ended</h3>
+                <h2 id="session-ended-modal-title" className="text-base font-semibold text-text">Session ended</h2>
                 <p className="text-xs text-muted truncate mt-0.5">
                   {currentSession?.id === 'practice' 
                     ? 'Practice session device and network check completed.' 
@@ -3595,7 +3702,7 @@ export function LiveRoom() {
               <div className="bg-surface-2/60 border border-border rounded-xl p-4 space-y-2">
                 <div className="flex justify-between items-center text-xs font-semibold">
                   <span className="text-muted">Mentor Fee Due:</span>
-                  <span className="text-primary text-base font-bold">
+                  <span className="text-primary-text text-base font-bold">
                     ₹{currentSession?.pricePerStudent || currentSession?.amount || 499}
                   </span>
                 </div>
@@ -3603,8 +3710,9 @@ export function LiveRoom() {
                   Pay your mentor directly via UPI to settle this session.
                 </p>
                 <button
+                  type="button"
                   onClick={handlePayPostLecture}
-                  className="w-full py-2.5 bg-primary hover:bg-primary-hover text-white rounded-lg text-xs font-semibold transition-colors shadow-xs flex items-center justify-center gap-1.5 cursor-pointer mt-1"
+                  className="w-full py-2.5 bg-primary hover:bg-primary-hover text-on-primary rounded-lg text-xs font-semibold transition-colors shadow-xs flex items-center justify-center gap-1.5 cursor-pointer mt-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <span className="material-symbols-outlined text-[16px]">qr_code_2</span>
                   <span>Pay ₹{currentSession?.pricePerStudent || currentSession?.amount || 499} via UPI</span>
@@ -3831,12 +3939,18 @@ export function LiveRoom() {
 
       {/* P5.20: Removed From Room Full-Page Notice (D-KICK-1, D-KICK-2) */}
       {isKickedFromRoom && (
-        <div className="fixed inset-0 z-50 bg-surface flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-200" data-testid="kicked-notice-overlay">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="removed-from-class-title"
+          className="fixed inset-0 z-50 bg-surface flex flex-col items-center justify-center p-6 text-center animate-in fade-in duration-200"
+          data-testid="kicked-notice-overlay"
+        >
           <div className="max-w-md w-full bg-surface-2 border border-border rounded-2xl p-6 sm:p-8 shadow-xl space-y-4">
             <div className="w-14 h-14 mx-auto rounded-full bg-danger/10 text-danger flex items-center justify-center">
               <span className="material-symbols-outlined text-3xl">person_remove</span>
             </div>
-            <h2 className="text-xl font-black text-text">Removed from Class</h2>
+            <h1 id="removed-from-class-title" className="text-xl font-black text-text">Removed from Class</h1>
             <p className="text-sm text-muted">
               You have been removed from this lecture session by the instructor. You cannot rejoin this session unless the instructor allows you back.
             </p>
@@ -3847,7 +3961,7 @@ export function LiveRoom() {
                   leaveActiveSession({ emitLeave: false });
                   navigate('/dashboard');
                 }}
-                className="w-full py-2.5 px-4 rounded-xl bg-primary text-on-primary font-bold text-sm shadow-xs hover:opacity-95 transition-all cursor-pointer"
+                className="w-full py-2.5 px-4 rounded-xl bg-primary text-on-primary font-bold text-sm shadow-xs hover:opacity-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 data-testid="removed-return-dashboard-btn"
               >
                 Return to Dashboard
@@ -3860,6 +3974,9 @@ export function LiveRoom() {
       {/* P5.21: End Session Confirm Modal (Host only) */}
       {showEndSessionConfirmModal && (
         <div 
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="end-session-modal-title"
           className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-200"
           onClick={(e) => {
             if (e.target === e.currentTarget) setShowEndSessionConfirmModal(false);
@@ -3872,7 +3989,7 @@ export function LiveRoom() {
                 <span className="material-symbols-outlined text-2xl">call_end</span>
               </div>
               <div>
-                <h3 className="text-base font-bold text-text">End session for everyone?</h3>
+                <h2 id="end-session-modal-title" className="text-base font-bold text-text">End session for everyone?</h2>
                 <p className="text-xs text-muted">This will conclude the meeting and disconnect all participants.</p>
               </div>
             </div>
@@ -3881,7 +3998,7 @@ export function LiveRoom() {
               <button
                 type="button"
                 onClick={() => setShowEndSessionConfirmModal(false)}
-                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-text hover:bg-surface-2 transition-colors cursor-pointer"
+                className="px-3.5 py-2 rounded-xl text-xs font-semibold text-text hover:bg-surface-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 Cancel
               </button>
@@ -3897,7 +4014,7 @@ export function LiveRoom() {
                   }, 200);
                 }}
                 data-testid="confirm-end-session-for-all-btn"
-                className="px-4 py-2 rounded-xl bg-danger text-white text-xs font-bold shadow-xs hover:bg-danger/90 active:scale-95 transition-all cursor-pointer"
+                className="px-4 py-2 rounded-xl bg-danger text-on-danger text-xs font-bold shadow-xs hover:bg-danger/90 active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
               >
                 End Session for All
               </button>
@@ -3909,6 +4026,9 @@ export function LiveRoom() {
       {/* P5.20: Kick Student Confirm Modal */}
       {kickConfirmTarget && (
         <div 
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="kick-confirm-modal-title"
           className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-200"
           onClick={(e) => {
             if (e.target === e.currentTarget) setKickConfirmTarget(null);
@@ -3921,7 +4041,7 @@ export function LiveRoom() {
                 <span className="material-symbols-outlined text-2xl">person_remove</span>
               </div>
               <div>
-                <h3 className="text-base font-bold text-text">Remove student from class?</h3>
+                <h2 id="kick-confirm-modal-title" className="text-base font-bold text-text">Remove student from class?</h2>
                 <p className="text-xs text-muted">
                   Remove <strong>{kickConfirmTarget.name}</strong> from this session? They cannot rejoin unless you allow them back.
                 </p>
@@ -4041,19 +4161,20 @@ function WorkspaceContent({
   onUnlockAudio?: () => void;
 }) {
   return (
-    <div className={clsx("flex flex-col h-full w-full min-h-0 overflow-hidden", isFullscreen ? "bg-[#171830]" : "flex-1 rounded-2xl border border-white/[0.07] bg-[#171830] shadow-xs")}>
-      {/* Workspace Subheader Navigation */}
-      <nav className="flex items-center justify-between gap-2 border-b border-white/[0.07] bg-[#202244]/60 p-1.5 overflow-x-auto text-[#ECEBFA]">
+    <div className={clsx("flex flex-col h-full w-full min-h-0 overflow-hidden", isFullscreen ? "bg-surface dark:bg-[#171830]" : "flex-1 rounded-2xl border border-border dark:border-white/[0.07] bg-surface dark:bg-[#0E101D] shadow-xs")}>
+      {/* Workspace Subheader Navigation (Dual Theme) */}
+      <nav aria-label="Workspace tool selector" className="flex items-center justify-between gap-2 border-b border-border dark:border-white/[0.08] bg-surface-2 dark:bg-[#111322]/90 backdrop-blur-md px-3 py-1.5 overflow-x-auto text-text dark:text-[#ECEBFA]">
         <div className="flex items-center gap-1.5">
           {toolTabs.map(tab => (
             <button
+              type="button"
               key={tab.id}
               onClick={() => chooseWorkspace(tab.id)}
               className={clsx(
-                'flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-all duration-150 active:scale-95 focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+                'flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-all duration-150 active:scale-95 focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer',
                 workspace === tab.id
-                  ? 'bg-emerald-600 text-white shadow-xs font-semibold'
-                  : 'text-[#A5A3C7] hover:bg-[#202244] hover:text-[#ECEBFA]'
+                  ? 'bg-primary text-on-primary shadow-xs font-semibold'
+                  : 'text-muted dark:text-[#A5A3C7] hover:bg-surface dark:hover:bg-[#202244] hover:text-text dark:hover:text-[#ECEBFA]'
               )}
             >
               <span className="material-symbols-outlined text-[16px]">{tab.icon}</span>
@@ -4063,12 +4184,13 @@ function WorkspaceContent({
 
           {(sharing || isPeerScreenSharing) && (
             <button
+              type="button"
               onClick={() => chooseWorkspace('screenshare')}
               className={clsx(
-                'flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-all duration-150 active:scale-95 border focus-visible:ring-2 focus-visible:ring-emerald-500 focus-visible:outline-none',
+                'flex shrink-0 items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-medium transition-all duration-150 active:scale-95 border focus-visible:ring-2 focus-visible:ring-primary focus-visible:outline-none cursor-pointer',
                 workspace === 'screenshare'
-                  ? 'bg-emerald-600 text-white border-emerald-500 shadow-xs animate-pulse font-semibold'
-                  : 'bg-emerald-500/10 text-emerald-400 border-emerald-500/20 hover:bg-emerald-500/20'
+                  ? 'bg-primary text-on-primary border-primary shadow-xs animate-pulse motion-reduce:animate-none font-semibold'
+                  : 'bg-primary-tint text-primary-text border-primary/20 hover:bg-primary/20'
               )}
             >
               <span className="material-symbols-outlined text-[16px]">screen_share</span>
@@ -4079,7 +4201,7 @@ function WorkspaceContent({
       </nav>
 
       {/* Main Workspace Body */}
-      <div className="relative min-h-0 flex-1 bg-[#171830] overflow-hidden flex flex-col">
+      <div className="relative min-h-0 flex-1 bg-surface dark:bg-[#171830] overflow-hidden flex flex-col">
         {/* 1. Whiteboard Canvas */}
         {workspace === 'whiteboard' && (
           <WhiteboardCanvas
@@ -4128,11 +4250,11 @@ function WorkspaceContent({
 
         {/* 4. Live Shared Screen Viewport */}
         {workspace === 'screenshare' && (
-          <div className="relative h-full w-full bg-[#0F1020] flex flex-col items-center justify-center overflow-hidden">
-            <div className="absolute top-3 left-3 z-20 flex items-center gap-2.5 px-3 py-1.5 bg-[#171830]/90 border border-white/[0.07] rounded-xl text-[#ECEBFA] text-xs font-medium backdrop-blur-md shadow-lg">
-              <span className="w-2 h-2 rounded-full bg-emerald-400 animate-pulse" />
+          <div className="relative h-full w-full bg-surface-2 dark:bg-[#0F1020] flex flex-col items-center justify-center overflow-hidden">
+            <div className="absolute top-3 left-3 z-20 flex items-center gap-2.5 px-3 py-1.5 bg-surface/95 dark:bg-[#171830]/90 border border-border dark:border-white/[0.07] rounded-xl text-text dark:text-[#ECEBFA] text-xs font-medium backdrop-blur-md shadow-lg">
+              <span className="w-2 h-2 rounded-full bg-primary animate-pulse motion-reduce:animate-none" />
               <span>{sharing ? 'You are sharing your screen' : `${sharerName || 'Teacher'} is sharing screen`}</span>
-              <span className="px-1.5 py-0.5 bg-emerald-500/20 text-emerald-300 text-[10px] rounded uppercase font-semibold">HD Stream</span>
+              <span className="px-1.5 py-0.5 bg-primary-tint text-primary-text text-xs rounded uppercase font-semibold">HD Stream</span>
             </div>
 
             <StreamVideo
@@ -4140,7 +4262,7 @@ function WorkspaceContent({
               muted={sharing}
               isRemote={!sharing}
               onUnlockAudio={onUnlockAudio}
-              className="h-full w-full bg-[#0F1020] object-contain"
+              className="h-full w-full bg-slate-900 dark:bg-[#0F1020] object-contain"
             />
           </div>
         )}

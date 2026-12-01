@@ -481,15 +481,16 @@ sys.stderr = sys_stderr_backup
   };
 
   return (
-    <div className="flex flex-col h-full bg-slate-950 text-cyan-200 overflow-hidden select-none">
+    <div className="flex flex-col h-full bg-surface text-text dark:bg-slate-950 dark:text-cyan-200 overflow-hidden">
       {/* Top Code Toolbar */}
-      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 bg-slate-900/90 px-3.5 py-2 shrink-0">
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-border dark:border-slate-800 bg-surface-2 dark:bg-slate-900/90 px-3.5 py-2 shrink-0">
         <div className="flex items-center gap-2">
-          <label className="text-xs font-bold text-slate-300">Language:</label>
+          <label htmlFor="code-runner-lang-select" className="text-xs font-bold text-text dark:text-slate-300">Language:</label>
           <select
+            id="code-runner-lang-select"
             value={selectedCodeLang}
             onChange={e => handleLangChange(e.target.value)}
-            className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-xs font-bold text-white outline-none cursor-pointer hover:border-slate-600 transition-colors"
+            className="rounded-lg border border-border dark:border-slate-700 bg-surface dark:bg-slate-800 px-2.5 py-1 text-xs font-bold text-text dark:text-white cursor-pointer hover:border-primary/50 dark:hover:border-slate-600 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <option value="javascript">JavaScript (Live Sandbox)</option>
             <option value="typescript">TypeScript (Live Sandbox)</option>
@@ -501,12 +502,12 @@ sys.stderr = sys_stderr_backup
 
           {/* Prominent Simulated vs Live Executed Badge */}
           {isSimulated ? (
-            <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-amber-500/20 text-amber-300 border border-amber-500/40 flex items-center gap-1 shadow-xs">
+            <span className="px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider bg-accent-tint text-accent-text border border-accent/40 flex items-center gap-1 shadow-xs">
               <span className="material-symbols-outlined text-[13px]">info</span>
               Simulated
             </span>
           ) : (
-            <span className="px-2 py-0.5 rounded text-[10px] font-black uppercase tracking-wider bg-emerald-500/20 text-emerald-300 border border-emerald-500/40 flex items-center gap-1 shadow-xs">
+            <span className="px-2 py-0.5 rounded text-xs font-bold uppercase tracking-wider bg-primary-tint text-primary-text border border-primary/40 flex items-center gap-1 shadow-xs">
               <span className="material-symbols-outlined text-[13px]">bolt</span>
               Live Executed
             </span>
@@ -515,20 +516,22 @@ sys.stderr = sys_stderr_backup
 
         <div className="flex items-center gap-2">
           <button
+            type="button"
             onClick={() => {
               const starter = STARTER_TEMPLATES[selectedCodeLang] || STARTER_TEMPLATES.javascript;
               setCode(starter);
               emitRoomEvent({ type: 'code', value: starter });
             }}
-            className="px-2 py-1 text-xs font-bold text-slate-400 hover:text-white rounded-lg hover:bg-slate-800 transition-all"
+            className="min-h-[32px] px-2 py-1 text-xs font-bold text-muted dark:text-slate-400 hover:text-text dark:hover:text-white rounded-lg hover:bg-surface dark:hover:bg-slate-800 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             title="Reset to starter template"
           >
             Reset
           </button>
 
           <button
+            type="button"
             onClick={handleCopyCode}
-            className="px-2.5 py-1 text-xs font-bold text-slate-300 hover:text-white bg-slate-800 hover:bg-slate-700 rounded-lg flex items-center gap-1 transition-all active:scale-95"
+            className="min-h-[32px] px-2.5 py-1 text-xs font-bold text-text dark:text-slate-200 hover:bg-surface dark:hover:bg-slate-700 bg-surface/80 dark:bg-slate-800 border border-border dark:border-slate-700 rounded-lg flex items-center gap-1 transition-all active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
           >
             <span className="material-symbols-outlined text-xs">content_copy</span>
             <span>{copiedCode ? 'Copied' : 'Copy'}</span>
@@ -536,9 +539,10 @@ sys.stderr = sys_stderr_backup
 
           {/* User-driven Run Code Button */}
           <button
+            type="button"
             onClick={runCode}
             disabled={internalRunning || isRunningCode}
-            className="flex items-center gap-1.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 disabled:opacity-50 text-white px-3.5 py-1 text-xs font-extrabold shadow-md active:scale-95 transition-all"
+            className="min-h-[32px] flex items-center gap-1.5 rounded-xl bg-primary hover:bg-primary-hover disabled:opacity-50 text-on-primary px-3.5 py-1 text-xs font-extrabold shadow-md active:scale-95 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             title="Execute Code (Ctrl + Enter)"
           >
             <span className="material-symbols-outlined text-sm">play_arrow</span>
@@ -550,8 +554,9 @@ sys.stderr = sys_stderr_backup
       {/* Editor & Console Split Panes */}
       <div className="flex flex-col md:flex-row flex-1 min-h-0 overflow-hidden">
         {/* Code Editor Textarea */}
-        <div className="flex-1 min-h-0 p-3 bg-slate-950 font-mono text-xs flex flex-col">
+        <div className="flex-1 min-h-0 p-3 bg-surface dark:bg-slate-950 font-mono text-xs flex flex-col">
           <textarea
+            aria-label="Live collaborative code editor"
             ref={textareaRef}
             value={code}
             onChange={e => {
@@ -565,33 +570,34 @@ sys.stderr = sys_stderr_backup
                 runCode();
               }
             }}
-            className="flex-1 w-full resize-none bg-transparent text-slate-200 outline-none leading-5 font-mono text-xs custom-scrollbar select-text"
+            className="flex-1 w-full resize-none bg-transparent text-text dark:text-slate-200 leading-5 font-mono text-xs custom-scrollbar select-text rounded-lg p-1 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/40"
             placeholder="Write live cohort code here... (Ctrl + Enter to run)"
             spellCheck={false}
           />
         </div>
 
         {/* Output Console Pane */}
-        <div className="h-44 md:h-full md:w-84 lg:w-96 bg-slate-900/95 p-3.5 font-mono text-xs overflow-y-auto border-t md:border-t-0 md:border-l border-slate-800 custom-scrollbar flex flex-col shrink-0">
-          <div className="flex items-center justify-between border-b border-slate-800 pb-2 mb-2 shrink-0">
-            <span className="text-[11px] font-extrabold uppercase text-slate-400 flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-xs text-primary">terminal</span>
+        <div className="h-44 md:h-full md:w-84 lg:w-96 bg-surface-2 dark:bg-slate-900/95 p-3.5 font-mono text-xs overflow-y-auto border-t md:border-t-0 md:border-l border-border dark:border-slate-800 custom-scrollbar flex flex-col shrink-0">
+          <div className="flex items-center justify-between border-b border-border dark:border-slate-800 pb-2 mb-2 shrink-0">
+            <span className="text-xs font-extrabold uppercase text-muted dark:text-slate-400 flex items-center gap-1.5">
+              <span className="material-symbols-outlined text-xs text-primary-text">terminal</span>
               Console Output
             </span>
             {localOutput && (
               <button
+                type="button"
                 onClick={() => {
                   setLocalOutput(null);
                   onClearCodeOutput();
                 }}
-                className="text-[10px] text-slate-400 hover:text-white"
+                className="text-xs text-muted dark:text-slate-400 hover:text-text dark:hover:text-white rounded px-1.5 py-0.5 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 Clear
               </button>
             )}
           </div>
 
-          <pre className="flex-1 whitespace-pre-wrap text-slate-200 leading-5 font-mono text-xs overflow-x-auto select-text">
+          <pre className="flex-1 whitespace-pre-wrap text-text dark:text-slate-200 leading-5 font-mono text-xs overflow-x-auto select-text">
             {localOutput || '// Output will appear here after clicking "Run Code".\n// Remote edits are synced in real time but never auto-executed.'}
           </pre>
         </div>

@@ -100,7 +100,7 @@ export function PreSessionState({
   const partnerAvatar = partnerObj.avatar || (userRole === 'teacher' ? 'https://i.pravatar.cc/150?img=11' : 'https://i.pravatar.cc/150?img=12');
 
   return (
-    <div className="flex flex-col items-center justify-center min-h-[calc(100vh-120px)] p-6 select-none">
+    <div className="flex flex-col items-center justify-center min-h-[calc(100dvh-120px)] p-6">
       <div className="w-full max-w-xl bg-surface border border-outline-variant rounded-3xl p-6 md:p-8 shadow-elevation-2 text-center flex flex-col items-center">
         {/* CASE 1: Confirmed but Early */}
         {state === 'confirmed-early' && (
@@ -127,21 +127,21 @@ export function PreSessionState({
                 <span className="text-2xl md:text-3xl font-black text-primary font-mono">
                   {String(timeLeft.hours).padStart(2, '0')}
                 </span>
-                <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mt-1">Hours</span>
+                <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mt-1">Hours</span>
               </div>
               <span className="text-xl font-bold text-on-surface-variant">:</span>
               <div className="flex flex-col items-center bg-surface-container border border-outline-variant rounded-2xl px-4 py-3 min-w-[72px]">
                 <span className="text-2xl md:text-3xl font-black text-primary font-mono">
                   {String(timeLeft.minutes).padStart(2, '0')}
                 </span>
-                <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mt-1">Mins</span>
+                <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mt-1">Mins</span>
               </div>
               <span className="text-xl font-bold text-on-surface-variant">:</span>
               <div className="flex flex-col items-center bg-surface-container border border-outline-variant rounded-2xl px-4 py-3 min-w-[72px]">
                 <span className="text-2xl md:text-3xl font-black text-primary font-mono">
                   {String(timeLeft.seconds).padStart(2, '0')}
                 </span>
-                <span className="text-[10px] font-bold text-on-surface-variant uppercase tracking-wider mt-1">Secs</span>
+                <span className="text-xs font-bold text-on-surface-variant uppercase tracking-wider mt-1">Secs</span>
               </div>
             </div>
 
@@ -154,7 +154,7 @@ export function PreSessionState({
               />
               <div className="min-w-0">
                 <p className="text-xs font-bold text-on-surface truncate">{partnerName}</p>
-                <p className="text-[11px] text-on-surface-variant truncate">
+                <p className="text-xs text-on-surface-variant truncate">
                   {userRole === 'teacher' ? 'Enrolled Student' : 'Host Mentor'} • {session?.durationMin || 60} mins
                 </p>
               </div>
