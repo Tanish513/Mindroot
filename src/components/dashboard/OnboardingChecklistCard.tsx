@@ -86,9 +86,9 @@ export function OnboardingChecklistCard({
                 <div
                   className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold shrink-0 transition-colors mt-0.5 sm:mt-0 ${
                     step.isDone
-                      ? 'bg-primary text-white'
+                      ? 'bg-primary text-on-primary'
                       : isCurrent
-                        ? 'bg-primary/20 text-primary border border-primary/40 font-bold'
+                        ? 'bg-primary/20 text-primary-text border border-primary/40 font-bold'
                         : 'bg-surface border border-border text-muted'
                   }`}
                 >
@@ -106,7 +106,7 @@ export function OnboardingChecklistCard({
 
               <div className="shrink-0 self-end sm:self-center pl-9 sm:pl-0">
                 {step.isDone ? (
-                  <span className="text-xs font-semibold text-primary flex items-center gap-1">
+                  <span className="text-xs font-semibold text-primary-text flex items-center gap-1">
                     <span className="material-symbols-outlined text-sm">check</span>
                     Done
                   </span>
@@ -114,7 +114,7 @@ export function OnboardingChecklistCard({
                   <button
                     type="button"
                     onClick={step.onAction}
-                    className="px-3 sm:px-3.5 py-1.5 text-xs font-medium text-white bg-primary hover:bg-primary-hover rounded-lg shadow-xs transition-colors cursor-pointer min-h-[44px] sm:min-h-0 flex items-center justify-center"
+                    className="px-3 sm:px-3.5 py-1.5 text-xs font-medium text-on-primary bg-primary hover:bg-primary-hover rounded-lg shadow-xs transition-colors cursor-pointer min-h-[44px] sm:min-h-0 flex items-center justify-center"
                   >
                     {step.actionLabel}
                   </button>

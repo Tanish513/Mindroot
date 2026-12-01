@@ -41,7 +41,7 @@ export function DashboardHeroHeader({
   onClaimBonus
 }: DashboardHeroHeaderProps) {
   return (
-    <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-4 py-1 select-none">
+    <div className="flex flex-col md:flex-row md:items-center justify-between gap-2.5 sm:gap-4 py-1">
       {/* Left: Greeting + Streak Chip + Subtitle (Directly on page background) */}
       <div className="space-y-1 min-w-0">
         <div className="flex items-center gap-3 flex-wrap">
@@ -65,7 +65,7 @@ export function DashboardHeroHeader({
             {/* Tooltip on hover/focus */}
             <div
               className="absolute left-0 top-full mt-2 z-40 opacity-0 pointer-events-none group-hover:opacity-100 group-hover:pointer-events-auto group-focus-within:opacity-100 group-focus-within:pointer-events-auto transition-all duration-150 bg-surface border border-border rounded-xl p-3 shadow-lg flex flex-col gap-2 min-w-[260px]"
-              data-testid="streak-tracker-container"
+              data-testid="streak-header-tooltip"
               role="tooltip"
             >
               <div className="flex items-center justify-between text-xs border-b border-border pb-1.5">
@@ -90,13 +90,13 @@ export function DashboardHeroHeader({
                       title={`${item.full} (${item.dateStr})`}
                       aria-label={ariaLabel}
                       role="group"
-                      data-testid={`streak-day-container-${item.num}`}
+                      data-testid={`streak-header-day-${item.num}`}
                     >
                       {item.isToday ? (
                         <div
                           className={`w-6 h-6 rounded-full flex items-center justify-center text-xs font-semibold border ${
                             item.isVisited
-                              ? 'bg-primary text-white border-primary'
+                              ? 'bg-primary text-on-primary border-primary'
                               : 'bg-surface text-text border-primary'
                           }`}
                           data-testid="streak-day-today"
@@ -142,7 +142,7 @@ export function DashboardHeroHeader({
                   type="button"
                   disabled={isClaimingStreak}
                   onClick={onClaimBonus}
-                  className="mt-1 text-xs font-semibold py-1 px-2.5 rounded-lg bg-accent text-white hover:opacity-90 transition-opacity cursor-pointer text-center"
+                  className="mt-1 text-xs font-bold py-1.5 px-2.5 rounded-lg bg-accent text-slate-950 hover:opacity-90 transition-opacity cursor-pointer text-center"
                 >
                   {isClaimingStreak ? 'Claiming...' : 'Claim 20 pts'}
                 </button>
@@ -166,14 +166,14 @@ export function DashboardHeroHeader({
         <button
           type="button"
           onClick={onFindMatch}
-          className="w-full sm:w-auto text-center border border-border sm:border-transparent text-xs sm:text-sm font-semibold text-text sm:text-muted hover:text-text px-3 py-2 rounded-xl hover:bg-surface-2 transition-colors duration-150 cursor-pointer min-h-[44px] flex items-center justify-center"
+          className="w-full sm:w-auto text-center border border-border sm:border-transparent text-xs sm:text-sm font-semibold text-text sm:text-muted hover:text-text px-3 py-2 rounded-xl hover:bg-surface-2 transition-colors duration-150 cursor-pointer min-h-[44px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
           Find Peer Match
         </button>
         <button
           type="button"
           onClick={onSchedule}
-          className="w-full sm:w-auto text-center px-4 py-2.5 sm:py-2 text-xs sm:text-sm font-bold text-white bg-primary hover:bg-primary-hover rounded-xl transition-colors duration-150 shadow-xs focus:outline-none focus:ring-2 focus:ring-primary/40 cursor-pointer min-h-[44px] flex items-center justify-center"
+          className="w-full sm:w-auto text-center px-4 py-2.5 sm:py-2 text-xs sm:text-sm font-bold text-on-primary bg-primary hover:bg-primary-hover rounded-xl transition-colors duration-150 shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer min-h-[44px] flex items-center justify-center"
         >
           Schedule Session
         </button>

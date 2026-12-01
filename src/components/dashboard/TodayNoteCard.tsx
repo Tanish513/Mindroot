@@ -33,10 +33,10 @@ export function TodayNoteCard({
       {/* Header */}
       <div className="flex items-center justify-between">
         <div className="flex items-center gap-2">
-          <span className="material-symbols-outlined text-primary text-[18px]" aria-hidden="true">
+          <span className="material-symbols-outlined text-primary-text text-[18px]" aria-hidden="true">
             note_alt
           </span>
-          <h3 className="text-base font-semibold text-text">Today's note</h3>
+          <h2 className="text-base font-semibold text-text">Today's note</h2>
         </div>
         {noteStreak > 0 && (
           <span className="text-xs font-medium text-muted">

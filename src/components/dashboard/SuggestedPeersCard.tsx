@@ -28,11 +28,11 @@ export function SuggestedPeersCard({
       {/* Card Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 sm:gap-4">
         <div className="flex items-start sm:items-center gap-2.5">
-          <span className="material-symbols-outlined text-primary text-[18px] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true">
+          <span className="material-symbols-outlined text-primary-text text-[18px] shrink-0 mt-0.5 sm:mt-0" aria-hidden="true">
             recommend
           </span>
           <div>
-            <h3 className="text-base font-semibold text-text">Suggested peers</h3>
+            <h2 className="text-base font-semibold text-text">Suggested peers</h2>
             <p className="text-[13px] text-muted font-normal">
               Recommended peers based on your skills and learning goals
             </p>

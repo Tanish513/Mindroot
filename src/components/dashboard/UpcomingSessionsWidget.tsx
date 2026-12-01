@@ -70,11 +70,11 @@ export function UpcomingSessionsWidget({
                   <span
                     className={`px-2 py-0.5 rounded text-xs font-semibold flex items-center gap-1 ${
                       isLive
-                        ? 'bg-primary text-white shadow-xs animate-pulse'
+                        ? 'bg-primary text-on-primary shadow-xs animate-pulse motion-reduce:animate-none'
                         : 'bg-primary/10 text-primary-text border border-primary/20'
                     }`}
                   >
-                    {isLive && <span className="w-1.5 h-1.5 rounded-full bg-white animate-ping" />}
+                    {isLive && <span className="w-1.5 h-1.5 rounded-full bg-on-primary animate-ping motion-reduce:animate-none" />}
                     {countdown}
                   </span>
                   <span className="text-xs text-muted font-medium">
@@ -140,7 +140,7 @@ export function UpcomingSessionsWidget({
                     onClick={() => onJoinRoom(session.id)}
                     className={`py-1 px-3 text-xs font-medium rounded-md transition-colors flex items-center justify-center gap-1 cursor-pointer ${
                       isLive
-                        ? 'bg-primary text-white hover:bg-primary-hover shadow-xs'
+                        ? 'bg-primary text-on-primary hover:bg-primary-hover shadow-xs'
                         : 'bg-surface hover:bg-surface-2 text-text border border-border'
                     }`}
                   >

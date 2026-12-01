@@ -30,11 +30,11 @@ export function PeerMatchCard({
     <section className="bg-surface border border-border rounded-xl p-5 shadow-xs">
       <div className="flex items-center justify-between mb-4">
         <div className="flex items-center gap-2.5">
-          <span className="material-symbols-outlined text-primary text-xl" aria-hidden="true">
+          <span className="material-symbols-outlined text-primary-text text-xl" aria-hidden="true">
             recommend
           </span>
           <div>
-            <h3 className="text-sm font-semibold text-text">Recommended Peer Match</h3>
+            <h2 className="text-sm font-semibold text-text">Recommended Peer Match</h2>
             <p className="text-[13px] text-muted font-normal">
               Top peer recommendation based on your mutual skills
             </p>
@@ -127,7 +127,7 @@ export function PeerMatchCard({
                 e.stopPropagation();
                 onProposeExchange(match.peer.id);
               }}
-              className="px-3 py-1.5 text-xs font-medium bg-primary text-white hover:bg-primary-hover rounded-lg transition-colors cursor-pointer shadow-xs"
+              className="px-3 py-1.5 text-xs font-medium bg-primary text-on-primary hover:bg-primary-hover rounded-lg transition-colors cursor-pointer shadow-xs"
             >
               Propose Exchange
             </button>

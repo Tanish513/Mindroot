@@ -1,4 +1,5 @@
 import { useState, useEffect, useMemo, useRef } from 'react';
+import { motion } from 'framer-motion';
 import { Button } from '../components/ui/Button';
 import { useAppStore } from '../store/useAppStore';
 import { api, onSessionsUpdated, onTransactionsUpdated, onPeersUpdated, getSessionApproverId, getAuthItem } from '../lib/api';
@@ -8,6 +9,12 @@ import { DashboardHeroHeader } from '../components/dashboard/DashboardHeroHeader
 import { SuggestedPeersCard } from '../components/dashboard/SuggestedPeersCard';
 import { UpcomingSessionsWidget } from '../components/dashboard/UpcomingSessionsWidget';
 import { OnboardingChecklistCard } from '../components/dashboard/OnboardingChecklistCard';
+import { NextSessionBentoCard } from '../components/dashboard/bento/NextSessionBentoCard';
+import { StreakBentoCard } from '../components/dashboard/bento/StreakBentoCard';
+import { MetricsBentoCard } from '../components/dashboard/bento/MetricsBentoCard';
+import { QuickActionsBar } from '../components/dashboard/bento/QuickActionsBar';
+import { TokenTrustBentoCard } from '../components/dashboard/bento/TokenTrustBentoCard';
+import { showAppToast } from '../components/NotificationManager';
 
 export function Dashboard() {
   const { currentUser, setCurrentUser, searchQuery, setSearchQuery, role, loginRole, addNotification } = useAppStore();
@@ -423,7 +430,7 @@ export function Dashboard() {
       });
       loadData();
     } catch (err: any) {
-      alert(err.message || 'Failed to accept booking');
+      showAppToast({ type: 'error', title: 'Accept Failed', body: err.message || 'Failed to accept booking' });
     } finally {
       setActingSessionId(null);
     }
@@ -441,7 +448,7 @@ export function Dashboard() {
       });
       loadData();
     } catch (err: any) {
-      alert(err.message || 'Failed to decline booking');
+      showAppToast({ type: 'error', title: 'Decline Failed', body: err.message || 'Failed to decline booking' });
     } finally {
       setActingSessionId(null);
     }
@@ -471,15 +478,14 @@ export function Dashboard() {
     return titleMatch || teacherMatch || studentMatch;
   });
 
-  // Total Spent by student (fees paid to teachers)
+  // Financial settlements calculation
   const studentSpentTransactions = transactions.filter(t => 
-    t.type === 'SPENT' && t.userId === currentUser.id
+    t.type === 'SPENT' && t.userId === currentUser?.id
   );
   const totalSpent = studentSpentTransactions.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
 
-  // Total Earned by teacher (fees received from students)
   const teacherEarnedTransactions = transactions.filter(t => 
-    t.type === 'EARNED' && t.userId === currentUser.id
+    t.type === 'EARNED' && t.userId === currentUser?.id
   );
   const totalEarned = teacherEarnedTransactions.reduce((sum, t) => sum + (Number(t.amount) || 0), 0);
 
@@ -493,17 +499,6 @@ export function Dashboard() {
   const hoursTaught = teacherSessions.reduce((sum, s) => sum + ((s.durationMin || 60) / 60), 0);
 
   const trustScoreNum = typeof currentUser?.trustScore === 'number' ? currentUser.trustScore : 4.95;
-
-  const teachSkills = Array.isArray(currentUser?.userSkills)
-    ? currentUser.userSkills.filter((s: any) => s.type === 'teaches').map((s: any) => s.skill?.name || 'Skill')
-    : (Array.isArray(currentUser?.skillsTaught) ? currentUser.skillsTaught : []);
-
-  const learnSkills = Array.isArray(currentUser?.userSkills)
-    ? currentUser.userSkills.filter((s: any) => s.type === 'wants_to_learn').map((s: any) => s.skill?.name || 'Skill')
-    : (Array.isArray(currentUser?.skillsLearned) ? currentUser.skillsLearned : ['Python', 'UI Design']);
-
-  const activeSkillsList = isTeacherRole ? teachSkills : (learnSkills.length ? learnSkills : teachSkills);
-  const activeTopicsCount = activeSkillsList.length.toString();
 
   // Contextual time greeting
   const getGreeting = () => {
@@ -595,70 +590,9 @@ export function Dashboard() {
   const hasBookedSession = confirmedSessions.length > 0 || sessions.length > 0;
   const showOnboarding = sessions.length === 0 || (!isProfileComplete || !hasVisitedMatchFinder || !hasBookedSession);
 
-  // Build Stat Cards dynamically per role for slim strip
-  const statCards = isTeacherRole ? [
-    { 
-      label: 'Mentoring Revenue', 
-      value: `₹${totalEarned.toLocaleString('en-IN')}`, 
-      unit: 'earned',
-      icon: 'payments',
-      path: '/wallet' 
-    },
-    { 
-      label: 'Hours Taught', 
-      value: hoursTaught.toString(), 
-      unit: 'hrs',
-      icon: 'schedule',
-      path: '/teacher' 
-    },
-    { 
-      label: 'Teaching Skills', 
-      value: teachSkills.length.toString(), 
-      unit: 'skills',
-      icon: 'school',
-      path: '/profile' 
-    },
-    { 
-      label: 'Trust Rating', 
-      value: trustScoreNum.toFixed(2), 
-      unit: '/ 5.0',
-      icon: 'star',
-      path: '/feedback' 
-    }
-  ] : [
-    { 
-      label: 'Mentoring Payments', 
-      value: `₹${totalSpent.toLocaleString('en-IN')}`, 
-      unit: 'spent',
-      icon: 'payments',
-      path: '/wallet' 
-    },
-    { 
-      label: 'Hours Learned', 
-      value: hoursLearned.toString(), 
-      unit: 'hrs',
-      icon: 'schedule',
-      path: '/schedule' 
-    },
-    { 
-      label: isBothRole ? 'Active Skills' : 'Learning Goals', 
-      value: activeTopicsCount, 
-      unit: 'skills',
-      icon: 'psychology',
-      path: '/marketplace' 
-    },
-    { 
-      label: 'Reliability Score', 
-      value: `${Math.min(100, Math.round(trustScoreNum * 20))}%`, 
-      unit: 'score',
-      icon: 'verified_user',
-      path: '/feedback' 
-    }
-  ];
-
   return (
     <>
-      <div className="max-w-[1200px] mx-auto space-y-3 md:space-y-6 px-0 md:px-6 pb-4 md:pb-20 select-none">
+      <div className="max-w-[1200px] mx-auto space-y-3 md:space-y-6 px-0 md:px-6 pb-4 md:pb-20">
 
       {/* Search Results Banner when search query is active */}
       {query && (
@@ -742,17 +676,17 @@ export function Dashboard() {
         <div className="bg-surface border border-primary/30 rounded-xl p-5 shadow-xs space-y-3">
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <span className="material-symbols-outlined text-primary text-xl">mark_email_unread</span>
-              <h3 className="text-sm font-semibold text-text">
+              <span className="material-symbols-outlined text-primary-text text-xl" aria-hidden="true">mark_email_unread</span>
+              <h2 className="text-sm font-semibold text-text">
                 Pending Student Booking Requests ({pendingRequestsForMe.length})
                 {isBothRole && role === 'student' && (
-                  <span className="bg-amber-500/15 text-amber-700 dark:text-amber-400 text-xs font-semibold px-2 py-0.5 rounded-full border border-amber-500/30 ml-2">
+                  <span className="bg-amber-500/15 text-accent-text text-xs font-semibold px-2 py-0.5 rounded-full border border-amber-500/30 ml-2">
                     Mentor Action Required
                   </span>
                 )}
-              </h3>
+              </h2>
             </div>
-            <span className="text-xs text-muted">Review & approve to unlock live classroom</span>
+            <span className="text-xs text-muted">Review &amp; approve to unlock live classroom</span>
           </div>
 
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -765,12 +699,15 @@ export function Dashboard() {
                     className="w-10 h-10 rounded-full object-cover border border-border shrink-0"
                   />
                   <div className="min-w-0 flex-1">
-                    <h4 className="text-xs font-semibold text-text truncate">{req.title}</h4>
+                    <h3 className="text-xs font-semibold text-text truncate">{req.title}</h3>
                     <p className="text-xs text-muted mt-0.5">
                       Student: <strong className="text-text font-medium">{req.student?.name || 'Learner'}</strong>
                     </p>
                     <div className="flex items-center gap-2 text-xs text-muted mt-1">
-                      <span>📅 {req.scheduledAt ? new Date(req.scheduledAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : 'Flexible'}</span>
+                      <span className="flex items-center gap-1">
+                        <span className="material-symbols-outlined text-xs text-primary">calendar_today</span>
+                        <span>{req.scheduledAt ? new Date(req.scheduledAt).toLocaleString([], { dateStyle: 'short', timeStyle: 'short' }) : 'Flexible'}</span>
+                      </span>
                       {req.paymentStatus === 'held' && (
                         <span className="px-1.5 py-0.5 rounded bg-accent/10 text-accent-text font-semibold border border-accent/20 text-xs">
                           Tokens Held
@@ -806,103 +743,117 @@ export function Dashboard() {
         </div>
       )}
 
-      {/* Slim Stats Strip - Single white card divided by vertical hairlines */}
-      <div className="bg-surface border border-border rounded-xl shadow-xs grid grid-cols-2 lg:grid-cols-4 divide-y divide-border lg:divide-y-0 lg:divide-x overflow-hidden">
-        {statCards.map((stat, i) => (
-          <div 
-            key={i} 
-            onClick={() => navigate(stat.path)}
-            className="p-2 sm:p-2.5 sm:px-5 sm:py-3.5 flex items-center gap-2 sm:gap-3.5 hover:bg-surface-2/60 cursor-pointer transition-colors duration-150 min-w-0"
-          >
-            <div className="w-6 h-6 sm:w-8 sm:h-8 rounded-full bg-primary/10 flex items-center justify-center text-primary shrink-0">
-              <span className="material-symbols-outlined text-[15px] sm:text-[18px]" aria-hidden="true">
-                {stat.icon}
-              </span>
-            </div>
-            <div className="min-w-0 flex-1">
-              <p className="text-xs sm:text-xs text-muted font-medium whitespace-normal leading-tight lg:truncate">{stat.label}</p>
-              <div className="flex items-baseline mt-0.5 min-w-0 flex-wrap sm:flex-nowrap">
-                <span className="text-base sm:text-xl lg:text-2xl font-bold text-text leading-tight tracking-tight tabular-nums truncate">
-                  {stat.value}
-                </span>
-                <span className="text-xs sm:text-xs text-muted font-normal ml-1 shrink-0">
-                  {stat.unit}
-                </span>
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
+      {showOnboarding && (
+        <OnboardingChecklistCard
+          isProfileComplete={isProfileComplete}
+          isMatched={hasVisitedMatchFinder}
+          hasBookedSession={hasBookedSession}
+          onEditProfile={() => navigate('/profile')}
+          onFindMatch={() => {
+            localStorage.setItem('mindroot_onboarding_matched', 'true');
+            setHasVisitedMatchFinder(true);
+            navigate('/match-finder');
+          }}
+          onSchedule={() => navigate('/schedule')}
+        />
+      )}
 
-      {/* Main Row 1: Your Next Step (8 cols) & Upcoming Sessions (4 cols) - Equal Height Stretch */}
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-3.5 md:gap-6 lg:items-stretch">
-        {/* Left Column (8 cols): Your next step */}
-        <div className="lg:col-span-8 flex flex-col">
-          {showOnboarding ? (
-            <OnboardingChecklistCard
-              isProfileComplete={isProfileComplete}
-              isMatched={hasVisitedMatchFinder}
-              hasBookedSession={hasBookedSession}
-              onEditProfile={() => navigate('/profile')}
-              onFindMatch={() => {
-                localStorage.setItem('mindroot_onboarding_matched', 'true');
-                setHasVisitedMatchFinder(true);
-                navigate('/match-finder');
-              }}
-              onSchedule={() => navigate('/schedule')}
-            />
-          ) : filteredSessions.length > 0 ? (
-            <div className="bg-surface border border-border rounded-xl p-5 shadow-xs flex items-center justify-between gap-4 h-full">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-xl">event</span>
-                </div>
-                <div className="min-w-0">
-                  <span className="text-xs font-bold uppercase tracking-wider text-primary">Your Next Step</span>
-                  <h4 className="text-sm font-semibold text-text truncate mt-0.5">
-                    {filteredSessions[0].title}
-                  </h4>
-                  <p className="text-xs text-muted truncate">
-                    {filteredSessions[0].scheduledAt ? new Date(filteredSessions[0].scheduledAt).toLocaleString([], { dateStyle: 'medium', timeStyle: 'short' }) : 'Scheduled'}
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => navigate(`/live/${filteredSessions[0].id}`)}
-                className="px-4 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg shadow-xs transition-colors shrink-0 cursor-pointer flex items-center gap-1.5"
-              >
-                <span className="material-symbols-outlined text-base">videocam</span>
-                <span>Enter Room</span>
-              </button>
-            </div>
-          ) : (
-            <div className="bg-surface border border-border rounded-xl p-5 shadow-xs flex items-center justify-between gap-4 h-full">
-              <div className="flex items-center gap-3.5 min-w-0">
-                <div className="w-10 h-10 rounded-full bg-primary/10 text-primary flex items-center justify-center shrink-0">
-                  <span className="material-symbols-outlined text-xl">school</span>
-                </div>
-                <div className="min-w-0">
-                  <span className="text-xs font-bold uppercase tracking-wider text-primary">Your Next Step</span>
-                  <h4 className="text-sm font-semibold text-text truncate mt-0.5">
-                    Find your next study partner or mentor
-                  </h4>
-                  <p className="text-xs text-muted truncate">
-                    Explore peer topics and schedule a 1-on-1 collaborative exchange
-                  </p>
-                </div>
-              </div>
-              <button
-                onClick={() => navigate('/marketplace')}
-                className="px-4 py-2 text-xs font-semibold text-white bg-primary hover:bg-primary-hover rounded-lg shadow-xs transition-colors shrink-0 cursor-pointer"
-              >
-                Find Peers
-              </button>
-            </div>
-          )}
-        </div>
+      {/* Modern Bento Box Grid with Staggered Entrance Animation */}
+      <motion.div 
+        initial="hidden"
+        animate="show"
+        variants={{
+          hidden: { opacity: 0 },
+          show: {
+            opacity: 1,
+            transition: {
+              staggerChildren: 0.05,
+              delayChildren: 0.02
+            }
+          }
+        }}
+        className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3.5 sm:gap-4 items-stretch"
+      >
+        <motion.div
+          variants={{
+            hidden: { opacity: 0, y: 12 },
+            show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] } }
+          }}
+          className="col-span-1 md:col-span-2 lg:col-span-2 flex flex-col"
+        >
+          <NextSessionBentoCard
+            session={filteredSessions[0] || null}
+            onJoin={(sessionId) => navigate(`/live/${sessionId}`)}
+            onFindMentor={() => navigate('/marketplace')}
+            isSessionLiveNow={(s) => isSessionLiveNow(s?.scheduledAt)}
+            getCountdownLabel={getCountdownLabel}
+          />
+        </motion.div>
 
-        {/* Right Column (4 cols): Upcoming Sessions Widget */}
-        <div className="lg:col-span-4 flex flex-col">
+        <motion.div
+          variants={{
+            hidden: { opacity: 0, y: 12 },
+            show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] } }
+          }}
+          className="col-span-1 flex flex-col"
+        >
+          <StreakBentoCard
+            streakCount={currentStreak}
+            isTodayCompleted={isTodayCompleted}
+            weeklyTrackerDays={weeklyTrackerDays}
+            canClaimBonus={canClaimBonus}
+            isClaimingStreak={isClaimingStreak}
+            streakClaimSuccess={streakClaimSuccess}
+            onClaimBonus={handleClaimStreakReward}
+          />
+        </motion.div>
+
+        <motion.div
+          variants={{
+            hidden: { opacity: 0, y: 12 },
+            show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] } }
+          }}
+          className="col-span-1 flex flex-col"
+        >
+          <TokenTrustBentoCard
+            tokenBalance={currentUser?.tokenBalance ?? 0}
+            trustScore={trustScoreNum}
+            role={role || 'Student'}
+            isVerified={currentUser?.officialIdStatus === 'verified'}
+          />
+        </motion.div>
+
+        <motion.div
+          variants={{
+            hidden: { opacity: 0, y: 12 },
+            show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] } }
+          }}
+          className="col-span-1 md:col-span-2 flex flex-col"
+        >
+          <MetricsBentoCard
+            trustScore={trustScoreNum}
+            hoursLearned={hoursLearned}
+            hoursTaught={hoursTaught}
+            totalSessions={confirmedSessions.length}
+            totalEscrowAmount={isTeacherRole ? totalEarned : totalSpent}
+            isTeacherRole={isTeacherRole}
+          />
+        </motion.div>
+
+        <motion.div
+          variants={{
+            hidden: { opacity: 0, y: 12 },
+            show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: [0.16, 1, 0.3, 1] } }
+          }}
+          className="col-span-1 md:col-span-2 flex flex-col"
+        >
+          <QuickActionsBar />
+        </motion.div>
+      </motion.div>
+
+      {/* Secondary Row: Upcoming Sessions Widget & Suggested Peers */}
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div className="lg:col-span-5 flex flex-col">
           <UpcomingSessionsWidget
             sessions={filteredSessions}
             currentUserId={currentUser?.id}
@@ -917,16 +868,14 @@ export function Dashboard() {
             onOpenSchedule={() => navigate('/schedule')}
           />
         </div>
-      </div>
-
-      {/* Main Row 2: Suggested Peers (12 cols full-width 3-card grid with 0 gap) */}
-      <div className="w-full">
-        <SuggestedPeersCard
-          peers={suggestedPeersList}
-          loading={peers.length === 0}
-          onBrowseAll={() => navigate('/match-finder')}
-          onConnect={(peerId) => navigate(`/messages?peerId=${peerId}`, { state: { peerId } })}
-        />
+        <div className="lg:col-span-7 flex flex-col">
+          <SuggestedPeersCard
+            peers={suggestedPeersList}
+            loading={peers.length === 0}
+            onBrowseAll={() => navigate('/match-finder')}
+            onConnect={(peerId) => navigate(`/messages?peerId=${peerId}`, { state: { peerId } })}
+          />
+        </div>
       </div>
 
       </div>
