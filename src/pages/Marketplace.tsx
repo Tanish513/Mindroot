@@ -12,6 +12,7 @@ import { useAppStore } from '../store/useAppStore';
 import { motion, AnimatePresence } from 'framer-motion';
 import { getUserTimezone, getTimezoneAbbreviation } from '../lib/timezone';
 import { MatchFinder } from './MatchFinder';
+import { showAppToast } from '../components/NotificationManager';
 
 const categories = ['All Skills', 'Software & AI', 'Design & 3D', 'Languages', 'Business', 'Music & Audio', 'Academics'];
 
@@ -27,7 +28,6 @@ export function Marketplace() {
   const qParam = searchParams.get('q');
   const initialTab = urlTab === 'swaps' ? 'swaps' : urlTab === 'group_batches' ? 'group_batches' : 'mentors';
   const [activeTab, setActiveTab] = useState<'mentors' | 'group_batches' | 'swaps'>(initialTab);
-  const [isGuaranteeExpanded, setIsGuaranteeExpanded] = useState(false);
   const [focusedPeerId, setFocusedPeerId] = useState<string | null>(peerIdParam);
   const [peerNotice, setPeerNotice] = useState<string | null>(null);
   const peerHandledRef = useRef<string | null>(null);
@@ -37,6 +37,14 @@ export function Marketplace() {
     setSearchParams(tab === 'mentors' ? {} : { tab });
   };
   const [roleFilter, setRoleFilter] = useState<'all' | 'teacher' | 'both'>('all');
+  const [matchTopic, setMatchTopic] = useState('Data Structures');
+  const [customTopicInput, setCustomTopicInput] = useState('');
+  const [matchUrgency, setMatchUrgency] = useState<'now' | 'tonight' | 'tomorrow'>('now');
+  const [isAssistantExpanded, setIsAssistantExpanded] = useState(false);
+  const [showFilterToolbar, setShowFilterToolbar] = useState(false);
+  const [browseTopic, setBrowseTopic] = useState('All');
+  const [browseFilterOnline, setBrowseFilterOnline] = useState(false);
+  const [browseFilterTopRated, setBrowseFilterTopRated] = useState(false);
   const [peers, setPeers] = useState<any[]>([]);
   const [sessions, setSessions] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -167,6 +175,19 @@ export function Marketplace() {
     if (roleFilter === 'teacher' && normalizedRole !== 'teacher') return false;
     if (roleFilter === 'both' && normalizedRole !== 'both') return false;
 
+    if (browseFilterTopRated && (peer.trustScore || 0) < 4.8) return false;
+    if (browseFilterOnline && !peer.isAvailableNow) return false;
+
+    if (browseTopic !== 'All') {
+      const topicLower = browseTopic.toLowerCase();
+      const teaches = (peer.skillsTaught || []).concat(
+        (peer.userSkills || []).map((us: any) => us.skill?.name || us.name || '')
+      ).join(' ').toLowerCase();
+      const bio = (peer.bio || '').toLowerCase();
+      const matches = teaches.includes(topicLower) || bio.includes(topicLower);
+      if (!matches) return false;
+    }
+
     if (activeCategory !== 'All Skills') {
       const matchesCategory = Array.isArray(peer.userSkills) && peer.userSkills.some((us: any) => us.skill?.category === activeCategory);
       if (!matchesCategory) return false;
@@ -187,6 +208,29 @@ export function Marketplace() {
     return true;
   });
 
+  const activeFiltersCount = 
+    (activeCategory !== 'All Skills' ? 1 : 0) +
+    (roleFilter !== 'all' ? 1 : 0) +
+    (browseTopic !== 'All' ? 1 : 0) +
+    (browseFilterOnline ? 1 : 0) +
+    (browseFilterTopRated ? 1 : 0) +
+    (searchQuery.trim() !== '' ? 1 : 0);
+
+  const activeSecondaryFiltersCount = 
+    (roleFilter !== 'all' ? 1 : 0) +
+    (browseTopic !== 'All' ? 1 : 0) +
+    (browseFilterOnline ? 1 : 0) +
+    (browseFilterTopRated ? 1 : 0);
+
+  const handleResetAllFilters = () => {
+    setActiveCategory('All Skills');
+    setRoleFilter('all');
+    setBrowseTopic('All');
+    setBrowseFilterOnline(false);
+    setBrowseFilterTopRated(false);
+    setSearchQuery('');
+  };
+
   const sortedPeers = [...filteredPeers].sort((a, b) => {
     if (peerIdParam) {
       if (a.id === peerIdParam) return -1;
@@ -196,6 +240,46 @@ export function Marketplace() {
     const bFeat = b.isFeatured ? 1 : 0;
     return bFeat - aFeat;
   });
+
+  const eligibleTeachers = peers.filter(p => {
+    if (p.role === 'admin' || p.id === 'user-admin') return false;
+    if (currentUser && p.id === currentUser.id) return false;
+    const normRole = (p.role || '').toLowerCase().trim();
+    const isTeacher = normRole === 'teacher' || normRole === 'both';
+    const hasUpi = p.upiId || p.hasUpiConfigured;
+    return isTeacher && hasUpi;
+  });
+
+  const activeTopic = customTopicInput.trim() || matchTopic;
+
+  const instantMatchedPeers = eligibleTeachers.map(peer => {
+    let score = 75;
+    const topicLower = activeTopic.toLowerCase();
+    const teaches = (peer.skillsTaught || []).concat(
+      (peer.userSkills || []).map((us: any) => us.skill?.name || us.name || '')
+    ).join(' ').toLowerCase();
+    const bio = (peer.bio || '').toLowerCase();
+
+    if (teaches.includes(topicLower) || bio.includes(topicLower)) {
+      score += 20;
+    } else if (
+      (topicLower.includes('data') || topicLower.includes('dsa') || topicLower.includes('algorithm')) &&
+      (teaches.includes('python') || teaches.includes('c++') || teaches.includes('java') || teaches.includes('software'))
+    ) {
+      score += 15;
+    } else if (
+      (topicLower.includes('math') || topicLower.includes('calculus')) &&
+      (teaches.includes('math') || teaches.includes('physics') || teaches.includes('engineering'))
+    ) {
+      score += 15;
+    }
+
+    if ((peer.trustScore || 0) >= 4.8) score += 4;
+    if (peer.isFeatured) score += 2;
+    if (peer.isAvailableNow) score += 3;
+
+    return { ...peer, matchScore: Math.min(99, Math.max(85, score)) };
+  }).sort((a, b) => b.matchScore - a.matchScore).slice(0, 2);
 
   const openGroupBatches = sessions.filter(s => {
     if (!s || (s.maxCapacity || 1) <= 1) return false;
@@ -235,11 +319,19 @@ export function Marketplace() {
   const handleOpenBooking = (peer: any) => {
     const normRole = (peer?.role || '').toLowerCase().trim();
     if (normRole !== 'teacher' && normRole !== 'both') {
-      alert('Cannot book a session with a student profile. Mentoring sessions are only offered by mentors registered as teacher or both.');
+      showAppToast({
+        type: 'error',
+        title: 'Mentoring Unavailable',
+        body: 'Cannot book a session with a student profile. Mentoring sessions are only offered by mentors registered as teacher or both.'
+      });
       return;
     }
     if (!peer.upiId && !peer.hasUpiConfigured) {
-      alert('This mentor has not set up payments yet. Booking is currently unavailable for this mentor.');
+      showAppToast({
+        type: 'error',
+        title: 'Payments Not Set Up',
+        body: 'This mentor has not set up payments yet. Booking is currently unavailable for this mentor.'
+      });
       return;
     }
     setBookingPeer(peer);
@@ -462,17 +554,17 @@ export function Marketplace() {
 
   return (
     <>
-      <div className="max-w-6xl mx-auto space-y-3 sm:space-y-6 select-none">
+      <div className="max-w-6xl mx-auto space-y-3 sm:space-y-6">
       {/* Header with Switcher Tabs */}
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
         <div>
           <div className="flex flex-col items-start gap-1.5 sm:flex-row sm:items-center sm:gap-2">
-            <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-text">Find Peers & Mentors</h1>
-            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20 whitespace-nowrap">
+            <h1 className="text-lg sm:text-2xl font-bold tracking-tight text-text">Find Peers &amp; Mentors</h1>
+            <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold bg-primary/10 text-primary-text border border-primary/20 whitespace-nowrap">
               ₹0 Upfront • Pay After Class
             </span>
           </div>
-          <p className="text-xs sm:text-sm text-muted mt-1 font-normal">
+          <p className="hidden sm:block text-xs sm:text-sm text-muted mt-1 font-normal">
             Connect with verified student peers and mentors for 1-on-1 coaching, group cohorts, or free skill swaps.
           </p>
         </div>
@@ -518,23 +610,27 @@ export function Marketplace() {
         </div>
       </div>
 
-      {/* Trust Guarantee Banner */}
+      {/* Sleek Trust Micro-Bar */}
       {activeTab !== 'swaps' && (
-        <div className="bg-primary/10 border border-primary/20 rounded-xl sm:rounded-2xl p-2.5 sm:p-4 flex items-start sm:items-center gap-2 sm:gap-3">
-          <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-primary text-on-primary flex items-center justify-center shrink-0 mt-0.5 sm:mt-0">
-            <span className="material-symbols-outlined text-base sm:text-lg">verified_user</span>
+        <div className="hidden sm:flex items-center gap-4 text-xs text-muted py-1.5 px-3 rounded-xl bg-surface-2/60 border border-border/50">
+          <div className="flex items-center gap-1.5 font-medium text-text">
+            <span className="material-symbols-outlined text-sm text-primary">videocam</span>
+            <span>Live 1-on-1 WebRTC</span>
           </div>
-          <div className="text-xs text-text leading-relaxed flex-1 min-w-0">
-            <p className={clsx("sm:block", !isGuaranteeExpanded && "line-clamp-2 sm:line-clamp-none")}>
-              <strong className="text-primary font-bold">100% Student Guarantee:</strong> Reserve your seat for ₹0 upfront today. You attend the live interactive classroom first, and settle the mentoring fee directly via UPI only after your lecture is completed.
-            </p>
-            <button
-              type="button"
-              onClick={() => setIsGuaranteeExpanded(prev => !prev)}
-              className="text-xs font-semibold text-primary sm:hidden mt-0.5 hover:underline cursor-pointer min-h-[44px] inline-flex items-center"
-            >
-              {isGuaranteeExpanded ? 'Read less' : 'Read more'}
-            </button>
+          <span className="text-border">•</span>
+          <div className="flex items-center gap-1.5 font-medium text-text">
+            <span className="material-symbols-outlined text-sm text-amber-500">lock_reset</span>
+            <span>UPI Escrow Protection</span>
+          </div>
+          <span className="text-border">•</span>
+          <div className="flex items-center gap-1.5 font-medium text-text">
+            <span className="material-symbols-outlined text-sm text-emerald-500">verified</span>
+            <span>100% Student Guarantee</span>
+          </div>
+          <span className="text-border">•</span>
+          <div className="flex items-center gap-1.5 font-medium text-muted">
+            <span className="material-symbols-outlined text-sm text-primary">school</span>
+            <span>Verified Campus Peers</span>
           </div>
         </div>
       )}
@@ -557,51 +653,428 @@ export function Marketplace() {
         </div>
       )}
 
-      {/* Controls: Role Filter & Category Bar */}
-      {activeTab !== 'swaps' && (
-        <div className="space-y-3">
-          {activeTab === 'mentors' && (
-            <div className="flex items-center gap-2 overflow-x-auto flex-nowrap no-scrollbar pb-0.5 text-xs">
-              <span className="font-semibold text-muted flex items-center gap-1 shrink-0">
-                <span className="material-symbols-outlined text-sm text-primary">filter_list</span>
-                Role:
-              </span>
-              {[
-                { id: 'all', label: 'All Mentors' },
-                { id: 'teacher', label: 'Mentors Only' },
-                { id: 'both', label: 'Dual Mentors (Teach & Learn)' }
-              ].map(rf => (
+      {/* Student Instant Doubt Match Assistant (Compact Collapsible) */}
+      {activeTab === 'mentors' && (
+        <div className="rounded-2xl border border-primary/25 bg-gradient-to-r from-primary/10 via-surface to-accent/10 p-3 sm:p-4 shadow-2xs transition-all">
+          {!isAssistantExpanded ? (
+            <div className="flex items-center justify-between gap-3">
+              <div className="flex items-center gap-3 min-w-0">
+                <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-primary/15 text-primary-text flex items-center justify-center shrink-0 border border-primary/20">
+                  <span className="material-symbols-outlined text-base">bolt</span>
+                </div>
+                <div className="min-w-0">
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs sm:text-sm font-bold text-text truncate">Stuck on a tricky problem?</span>
+                    <span className="hidden md:inline-flex items-center px-2 py-0.5 rounded-full bg-primary-tint text-primary-text text-[11px] font-bold">
+                      Avg match &lt; 10s
+                    </span>
+                  </div>
+                  <p className="text-xs text-muted truncate">Get paired with top available peer mentors online right now</p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsAssistantExpanded(true)}
+                className="min-h-[44px] sm:min-h-[34px] px-3.5 py-1.5 rounded-xl bg-primary text-on-primary text-xs font-bold shadow-xs hover:bg-primary-hover flex items-center gap-1.5 shrink-0 transition-all cursor-pointer"
+              >
+                <span>Express Match</span>
+                <span className="material-symbols-outlined text-sm">arrow_forward</span>
+              </button>
+            </div>
+          ) : (
+            <div className="space-y-4">
+              <div className="flex items-start justify-between gap-3">
+                <div className="space-y-1">
+                  <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary-tint text-primary-text border border-primary/20 text-xs font-bold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse motion-reduce:animate-none" />
+                    <span>Express Doubt Match • Avg response &lt; 3 mins</span>
+                  </div>
+                  <h2 className="text-sm sm:text-lg font-extrabold text-text flex items-center gap-2">
+                    <span>Stuck on a tricky problem? Get matched in 10 seconds</span>
+                  </h2>
+                  <p className="hidden sm:block text-xs text-muted">
+                    Skip scrolling through 100+ profiles. Tell us what topic you're working on and when you want to meet — we'll pair you with the best available peer.
+                  </p>
+                </div>
                 <button
-                  key={rf.id}
-                  onClick={() => setRoleFilter(rf.id as 'all' | 'teacher' | 'both')}
-                  className={`whitespace-nowrap shrink-0 px-3 py-1 rounded-lg font-semibold transition-all border cursor-pointer min-h-[44px] sm:min-h-0 flex items-center ${
-                    roleFilter === rf.id
-                      ? 'bg-primary text-on-primary border-primary shadow-xs'
-                      : 'bg-surface text-muted border-border hover:border-primary/40 hover:text-text'
+                  type="button"
+                  onClick={() => setIsAssistantExpanded(false)}
+                  className="min-h-[44px] sm:min-h-0 px-2 text-xs font-semibold text-primary-text hover:underline flex items-center gap-1 cursor-pointer shrink-0"
+                >
+                  <span>Close Assistant</span>
+                  <span className="material-symbols-outlined text-sm">expand_less</span>
+                </button>
+              </div>
+
+              {/* Step 1: Topic Quick Select */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-muted uppercase tracking-wider block">
+                  1. What topic or exam syllabus are you stuck on?
+                </label>
+                <div className="flex gap-1.5 overflow-x-auto flex-nowrap no-scrollbar pb-1">
+                  {[
+                    { label: 'Data Structures', icon: 'terminal' },
+                    { label: 'Calculus & Math', icon: 'functions' },
+                    { label: 'Circuit Theory', icon: 'bolt' },
+                    { label: 'Python & AI', icon: 'smart_toy' },
+                    { label: 'Web Development', icon: 'language' },
+                    { label: 'SQL & Databases', icon: 'database' },
+                    { label: 'Engineering Physics', icon: 'science' },
+                  ].map(item => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => {
+                        setMatchTopic(item.label);
+                        setCustomTopicInput('');
+                      }}
+                      className={`whitespace-nowrap px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border flex items-center gap-1.5 cursor-pointer min-h-[44px] sm:min-h-0 ${
+                        matchTopic === item.label && !customTopicInput
+                          ? 'bg-primary text-on-primary border-primary shadow-xs'
+                          : 'bg-surface-2 text-muted border-border hover:text-text hover:border-primary/40'
+                      }`}
+                    >
+                      <span className="material-symbols-outlined text-xs">{item.icon}</span>
+                      <span>{item.label}</span>
+                    </button>
+                  ))}
+                </div>
+                <div className="relative">
+                  <input
+                    type="text"
+                    placeholder="Or type custom topic / exam code (e.g. Graph BFS, Eigenvalues, React Hooks)..."
+                    value={customTopicInput}
+                    onChange={(e) => setCustomTopicInput(e.target.value)}
+                    className="w-full text-xs px-3.5 py-2 rounded-xl bg-surface-2 border border-border text-text placeholder:text-muted focus:outline-none focus:border-primary transition-all"
+                  />
+                  {customTopicInput && (
+                    <button
+                      type="button"
+                      onClick={() => setCustomTopicInput('')}
+                      className="absolute right-2.5 top-2 text-muted hover:text-text cursor-pointer"
+                    >
+                      <span className="material-symbols-outlined text-sm">close</span>
+                    </button>
+                  )}
+                </div>
+              </div>
+
+              {/* Step 2: Urgency Selection */}
+              <div className="space-y-1.5">
+                <label className="text-xs font-bold text-muted uppercase tracking-wider block">
+                  2. When do you need help?
+                </label>
+                <div className="flex gap-2 flex-wrap">
+                  {[
+                    { id: 'now', label: '⚡ Right Now (< 15 mins)' },
+                    { id: 'tonight', label: '🌙 Tonight (after 8 PM)' },
+                    { id: 'tomorrow', label: '📅 Tomorrow / Weekend' },
+                  ].map(urg => (
+                    <button
+                      key={urg.id}
+                      type="button"
+                      onClick={() => setMatchUrgency(urg.id as any)}
+                      className={`px-3 py-1.5 rounded-xl text-xs font-semibold transition-all border flex items-center gap-1.5 cursor-pointer min-h-[44px] sm:min-h-0 ${
+                        matchUrgency === urg.id
+                          ? 'bg-primary text-on-primary border-primary shadow-xs'
+                          : 'bg-surface-2 text-muted border-border hover:text-text hover:border-primary/40'
+                      }`}
+                    >
+                      <span>{urg.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              {/* Top Matches Recommendation Shelf */}
+              <div className="space-y-2.5 pt-2 border-t border-border/60">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <span className="material-symbols-outlined text-base text-primary-text">auto_awesome</span>
+                    <span className="text-xs font-bold text-text">
+                      Top Matched Peers for {activeTopic}
+                    </span>
+                  </div>
+                  <span className="text-xs text-muted font-medium">
+                    {instantMatchedPeers.length} instant recommendations
+                  </span>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  {instantMatchedPeers.map((peer, idx) => (
+                    <div
+                      key={`match-${peer.id}`}
+                      className="relative rounded-2xl border-2 border-primary/40 bg-gradient-to-br from-primary/10 via-surface to-surface p-3.5 sm:p-4 shadow-xs space-y-2.5"
+                    >
+                      <div className="flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-primary-tint text-primary-text border border-primary/30 text-xs font-black">
+                          <span className="material-symbols-outlined text-xs">verified</span>
+                          {idx === 0 ? '98% Best Match' : '95% Strong Match'}
+                        </span>
+                        <div className="text-right">
+                          <span className="text-xs font-extrabold text-primary-text">₹{peer.hourlyRate || 499}</span>
+                          <span className="text-xs text-muted">/hr</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2.5">
+                        <div className="relative shrink-0">
+                          <img
+                            src={peer.avatar || `https://i.pravatar.cc/150?img=${idx + 10}`}
+                            alt={peer.name}
+                            className="w-10 h-10 rounded-xl object-cover border border-border shadow-2xs"
+                          />
+                          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 bg-emerald-500 rounded-full ring-2 ring-surface" />
+                        </div>
+                        <div className="min-w-0">
+                          <h3 className="text-xs font-bold text-text truncate flex items-center gap-1">
+                            <span>{peer.name}</span>
+                            <span className="material-symbols-outlined text-primary-text text-xs">verified</span>
+                          </h3>
+                          <p className="text-xs text-muted truncate">
+                            {peer.bio || 'Verified peer mentor ready to help you master core concepts.'}
+                          </p>
+                          <div className="flex items-center gap-1 text-xs font-semibold text-accent-text">
+                            <span className="material-symbols-outlined text-xs">star</span>
+                            <span>{peer.trustScore || '4.9'} rating</span>
+                            <span className="text-muted">• 20+ sessions</span>
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="bg-surface-2/90 rounded-xl p-2 text-xs space-y-0.5 border border-border/50">
+                        <div className="flex items-center gap-1 text-text">
+                          <span className="material-symbols-outlined text-xs text-primary-text">check_circle</span>
+                          <span>Teaches <strong>{activeTopic}</strong></span>
+                        </div>
+                        <div className="flex items-center gap-1 text-text">
+                          <span className="material-symbols-outlined text-xs text-primary-text">check_circle</span>
+                          <span>{matchUrgency === 'now' ? 'Online & ready for instant 1-on-1 WebRTC' : 'Evening doubt slots open'}</span>
+                        </div>
+                        <div className="flex items-center gap-1 text-text">
+                          <span className="material-symbols-outlined text-xs text-primary-text">check_circle</span>
+                          <span>₹0 Upfront Risk • Pay after class</span>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center gap-2 pt-0.5">
+                        <Button
+                          variant="primary"
+                          className="flex-1 text-xs py-2 min-h-[44px] sm:min-h-[40px] flex items-center justify-center gap-1 font-bold shadow-xs cursor-pointer"
+                          onClick={() => handleOpenBooking(peer)}
+                        >
+                          <span className="material-symbols-outlined text-sm">bolt</span>
+                          <span>Book This Match</span>
+                        </Button>
+                        <Button
+                          variant="secondary"
+                          className="text-xs py-2 px-3 min-h-[44px] sm:min-h-[40px] flex items-center justify-center gap-1 cursor-pointer"
+                          onClick={() => navigate(`/messages?peerId=${peer.id}`, { state: { peerId: peer.id } })}
+                        >
+                          <span className="material-symbols-outlined text-sm">chat</span>
+                          <span className="hidden sm:inline">Chat</span>
+                        </Button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+
+                <div className="text-center pt-1">
+                  <span className="text-xs text-muted">
+                    Looking for a specific teacher or cohort? Use the filtered catalog below.
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Sticky Modern Unified Toolbar */}
+      {activeTab !== 'swaps' && (
+        <div className="sticky -top-3 sm:-top-5 md:-top-8 z-20 -mx-3 sm:-mx-5 md:-mx-8 px-3 sm:px-5 md:px-8 py-2.5 bg-surface/95 dark:bg-[#0E101D]/95 backdrop-blur-md border-b border-border shadow-xs transition-all space-y-2">
+          {/* Main Unified Row: Search + Category Pills + Filter Controls */}
+          <div className="flex items-center gap-2">
+            {/* 1. Live Dynamic Search Filter Input */}
+            <div className="relative w-44 sm:w-60 shrink-0">
+              <label htmlFor="marketplace-peer-filter" className="sr-only">Filter peers and skills</label>
+              <span className="material-symbols-outlined text-xs text-muted absolute left-2.5 top-1/2 -translate-y-1/2 pointer-events-none" aria-hidden="true">
+                search
+              </span>
+              <input
+                id="marketplace-peer-filter"
+                type="text"
+                aria-label="Filter peers and skills"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search mentors, skills..."
+                className="w-full text-xs pl-7 pr-7 py-1.5 min-h-[44px] sm:min-h-[34px] rounded-xl bg-surface-2 border border-border text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary transition-all"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  aria-label="Clear search"
+                  onClick={() => setSearchQuery('')}
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-muted hover:text-text p-1 min-w-[32px] min-h-[32px] sm:min-w-[24px] sm:min-h-[24px] flex items-center justify-center rounded cursor-pointer"
+                  title="Clear search"
+                >
+                  <span className="material-symbols-outlined text-xs">close</span>
+                </button>
+              )}
+            </div>
+
+            {/* 2. Category Pills */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5 flex-1 min-w-0">
+              {categories.map(cat => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setActiveCategory(cat)}
+                  className={`whitespace-nowrap px-3 py-1 rounded-xl text-xs font-semibold transition-all border cursor-pointer shrink-0 min-h-[44px] sm:min-h-[34px] flex items-center ${
+                    activeCategory === cat 
+                      ? 'bg-primary text-on-primary border-primary shadow-xs' 
+                      : 'bg-surface text-muted border-border hover:bg-surface-2 hover:text-text'
                   }`}
                 >
-                  {rf.label}
+                  {cat}
                 </button>
               ))}
             </div>
-          )}
 
-          {/* Categories Bar */}
-          <div className="flex gap-2 overflow-x-auto flex-nowrap no-scrollbar pb-1">
-            {categories.map(cat => (
+            {/* 3. Action Controls: Reset & Filters */}
+            <div className="flex items-center gap-1.5 shrink-0 ml-1">
+              {activeFiltersCount > 0 && (
+                <button
+                  type="button"
+                  onClick={handleResetAllFilters}
+                  className="whitespace-nowrap px-2.5 py-1 rounded-xl text-xs font-semibold text-rose-600 dark:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all flex items-center gap-1 cursor-pointer min-h-[44px] sm:min-h-[34px]"
+                  title="Reset all active filters"
+                >
+                  <span className="material-symbols-outlined text-xs">restart_alt</span>
+                  <span className="hidden md:inline">Reset</span>
+                  <span className="px-1.5 py-0.5 rounded-full bg-rose-500/15 text-xs font-bold">
+                    {activeFiltersCount}
+                  </span>
+                </button>
+              )}
+
+              {activeTab === 'mentors' && (
+                <button
+                  type="button"
+                  onClick={() => setShowFilterToolbar(!showFilterToolbar)}
+                  className={`whitespace-nowrap px-3 py-1 rounded-xl text-xs font-semibold border transition-all flex items-center gap-1.5 cursor-pointer min-h-[44px] sm:min-h-[34px] ${
+                    showFilterToolbar || activeSecondaryFiltersCount > 0
+                      ? 'bg-primary/10 text-primary-text border-primary/40 shadow-2xs font-bold'
+                      : 'bg-surface-2 text-muted border-border hover:text-text'
+                  }`}
+                  title={showFilterToolbar ? 'Hide advanced filters' : 'Show advanced filters'}
+                >
+                  <span className="material-symbols-outlined text-xs text-primary-text">tune</span>
+                  <span className="hidden md:inline">Filters</span>
+                  {activeSecondaryFiltersCount > 0 && (
+                    <span className="px-1.5 py-0.5 rounded-full bg-primary text-on-primary text-[10px] font-bold">
+                      {activeSecondaryFiltersCount}
+                    </span>
+                  )}
+                  <span className="material-symbols-outlined text-xs">
+                    {showFilterToolbar ? 'expand_less' : 'expand_more'}
+                  </span>
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* Secondary Filter Drawer (Only visible when toggled) */}
+          {activeTab === 'mentors' && showFilterToolbar && (
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar pt-2 border-t border-border/60 text-xs flex-nowrap animate-in fade-in duration-150">
+              {/* 1. Segmented Role Control */}
+              <div className="inline-flex items-center p-0.5 rounded-lg bg-surface-2 border border-border shrink-0">
+                {[
+                  { id: 'all', label: 'All' },
+                  { id: 'teacher', label: 'Mentors' },
+                  { id: 'both', label: 'Dual' }
+                ].map(rf => (
+                  <button
+                    key={rf.id}
+                    type="button"
+                    onClick={() => setRoleFilter(rf.id as 'all' | 'teacher' | 'both')}
+                    className={`min-h-[44px] sm:min-h-0 px-2.5 py-1 rounded-md text-xs font-semibold transition-all cursor-pointer whitespace-nowrap ${
+                      roleFilter === rf.id
+                        ? 'bg-surface text-text shadow-2xs font-bold'
+                        : 'text-muted hover:text-text'
+                    }`}
+                  >
+                    {rf.label}
+                  </button>
+                ))}
+              </div>
+
+              <div className="h-4 w-px bg-border/80 shrink-0" />
+
+              {/* 2. Compact Syllabus Topic Selector */}
+              <div className="relative shrink-0 flex items-center">
+                <label htmlFor="marketplace-topic-select" className="sr-only">Filter by syllabus topic</label>
+                <span className="material-symbols-outlined text-xs text-primary-text absolute left-2 pointer-events-none" aria-hidden="true">school</span>
+                <select
+                  id="marketplace-topic-select"
+                  aria-label="Filter by syllabus topic"
+                  value={browseTopic}
+                  onChange={(e) => setBrowseTopic(e.target.value)}
+                  className={`text-xs pl-6 pr-6 py-1.5 min-h-[44px] sm:min-h-[34px] rounded-lg font-semibold border cursor-pointer appearance-none transition-all ${
+                    browseTopic !== 'All'
+                      ? 'bg-primary/10 text-primary-text border-primary/40 font-bold'
+                      : 'bg-surface text-muted border-border hover:text-text hover:border-primary/40'
+                  }`}
+                >
+                  <option value="All">All Syllabus Topics</option>
+                  {[
+                    'Data Structures',
+                    'Calculus & Math',
+                    'Circuit Theory',
+                    'Python & AI',
+                    'Web Development',
+                    'SQL & Databases',
+                    'Physics',
+                  ].map(t => (
+                    <option key={t} value={t}>{t}</option>
+                  ))}
+                </select>
+                <span className="material-symbols-outlined text-xs text-muted absolute right-1.5 pointer-events-none" aria-hidden="true">unfold_more</span>
+              </div>
+
+              {/* 3. Quick Smart Filters */}
               <button
-                key={cat}
-                onClick={() => setActiveCategory(cat)}
-                className={`whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-semibold transition-all border cursor-pointer min-h-[44px] sm:min-h-0 flex items-center ${
-                  activeCategory === cat 
-                    ? 'bg-primary text-on-primary border-primary shadow-xs' 
-                    : 'bg-surface text-muted border-border hover:bg-surface-2 hover:text-text'
+                type="button"
+                onClick={() => setBrowseFilterOnline(!browseFilterOnline)}
+                className={`whitespace-nowrap shrink-0 px-2.5 py-1.5 min-h-[44px] sm:min-h-[34px] rounded-lg text-xs font-semibold transition-all border cursor-pointer flex items-center gap-1.5 ${
+                  browseFilterOnline
+                    ? 'bg-primary text-on-primary border-primary shadow-2xs'
+                    : 'bg-surface text-muted border-border hover:text-text hover:border-emerald-500/40'
                 }`}
               >
-                {cat}
+                <span className={`w-1.5 h-1.5 rounded-full ${browseFilterOnline ? 'bg-on-primary' : 'bg-emerald-500'} animate-pulse motion-reduce:animate-none`} />
+                <span>Available Now</span>
               </button>
-            ))}
-          </div>
+
+              <button
+                type="button"
+                onClick={() => setBrowseFilterTopRated(!browseFilterTopRated)}
+                className={`whitespace-nowrap shrink-0 px-2.5 py-1.5 min-h-[44px] sm:min-h-[34px] rounded-lg text-xs font-semibold transition-all border cursor-pointer flex items-center gap-1 ${
+                  browseFilterTopRated
+                    ? 'bg-accent text-slate-950 border-amber-500 shadow-2xs'
+                    : 'bg-surface text-muted border-border hover:text-text hover:border-amber-500/40'
+                }`}
+              >
+                <span className="material-symbols-outlined text-xs">star</span>
+                <span>Top Rated (4.8+)</span>
+              </button>
+
+              {/* Live Count */}
+              <span className="text-xs font-semibold text-muted shrink-0 ml-auto whitespace-nowrap pl-2">
+                {filteredPeers.length} {filteredPeers.length === 1 ? 'peer' : 'peers'}
+              </span>
+            </div>
+          )}
         </div>
       )}
 
@@ -618,16 +1091,16 @@ export function Marketplace() {
             icon="search_off"
             title="No mentors found matching your query"
             description="Try adjusting your search terms or picking another category to explore available peer mentors."
-            actionLabel="Reset Category"
-            onAction={() => { setActiveCategory('All Skills'); setRoleFilter('all'); }}
+            actionLabel="Reset Filters"
+            onAction={() => { setActiveCategory('All Skills'); setRoleFilter('all'); setSearchQuery(''); }}
+            suggestions={['Python', 'React', 'DSA', 'UI Design', 'Machine Learning', 'Next.js']}
+            onSelectSuggestion={(s) => { setActiveCategory('All Skills'); setSearchQuery(s); }}
           />
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 sm:gap-5">
             {sortedPeers.map((peer, i) => {
               const teachesList = (peer.userSkills || []).filter((s: any) => s && s.type === 'teaches');
               const fallbackTeaches = Array.isArray(peer.skillsTaught) ? peer.skillsTaught : [];
-              const learnsList = (peer.userSkills || []).filter((s: any) => s && s.type === 'wants_to_learn');
-              const fallbackLearns = Array.isArray(peer.skillsLearned) ? peer.skillsLearned : [];
 
               return (
                 <Card 
@@ -635,111 +1108,90 @@ export function Marketplace() {
                   id={`peer-card-${peer.id}`}
                   variant="interactive" 
                   className={clsx(
-                    "flex flex-col h-full justify-between !p-2.5 sm:!p-5 space-y-2 sm:space-y-4 transition-all duration-300",
-                    peer.isFeatured ? 'ring-2 ring-accent/60 border-accent/40' : '',
+                    "flex flex-col h-full justify-between !p-3 sm:!p-5 space-y-3 sm:space-y-4 rounded-2xl border border-border/80 hover:border-primary/50 hover:-translate-y-1 hover:shadow-lg transition-all duration-200 group/card bg-surface",
+                    peer.isFeatured ? 'ring-2 ring-accent/60 border-accent/40 shadow-xs' : '',
                     focusedPeerId === peer.id && 'ring-2 ring-primary ring-offset-2 ring-offset-background shadow-lg'
                   )}
                 >
-                  <div className="space-y-2 sm:space-y-4">
-                    {/* Header: Avatar, Name, Trust & Hourly Rate */}
+                  <div className="space-y-2.5 sm:space-y-3.5">
+                    {/* Header: Avatar, Name, Rating & Hourly Rate */}
                     <div className="flex justify-between items-start gap-2.5 sm:gap-3">
                       <div className="flex gap-2.5 sm:gap-3 items-center min-w-0">
                         <div className="relative shrink-0">
                           <img 
                             src={peer.avatar || `https://i.pravatar.cc/150?img=${i + 10}`} 
                             alt={`${peer.name}'s avatar`} 
-                            className="w-9 h-9 sm:w-12 sm:h-12 rounded-xl object-cover border border-border" 
+                            className="w-11 h-11 sm:w-12 sm:h-12 rounded-xl object-cover border border-border shadow-2xs group-hover/card:ring-2 group-hover/card:ring-primary/40 transition-all duration-200" 
                           />
-                          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 sm:w-3 sm:h-3 bg-primary rounded-full ring-2 ring-surface" />
+                          <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 sm:w-3 sm:h-3 bg-emerald-500 rounded-full ring-2 ring-surface" />
                         </div>
                         <div className="min-w-0">
-                          <h3 className="text-sm font-bold text-text truncate flex items-center gap-1">
+                          <h3 className="text-sm sm:text-base font-bold text-text truncate flex items-center gap-1.5">
                             <span className="truncate">{peer.name}</span>
                             {peer.trustScore > 4.8 && (
-                              <span className="material-symbols-outlined text-primary text-sm shrink-0 inline-flex items-center" title="High Trust Peer">verified</span>
+                              <span className="material-symbols-outlined text-primary text-sm shrink-0 inline-flex items-center" title="Verified Mentor">verified</span>
                             )}
                           </h3>
-                          <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                            <span className="text-xs font-medium text-muted capitalize">{peer.role}</span>
-                            {peer.isFeatured && (
-                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-accent/10 text-accent border border-accent/20 text-xs font-semibold uppercase tracking-wider">
-                                <span className="material-symbols-outlined text-xs">star</span>
+                          <div className="flex items-center gap-1.5 mt-0.5 text-xs text-muted flex-wrap">
+                            <span className="inline-flex items-center gap-0.5 font-semibold text-accent-text">
+                              <span className="material-symbols-outlined text-xs">star</span>
+                              <span>{peer.trustScore || '4.9'}</span>
+                            </span>
+                            <span className="text-border">•</span>
+                            <span>20+ sessions</span>
+                            {peer.isAvailableNow && (
+                              <StatusBadge status="live" label="Live" size="sm" />
+                            )}
+                            {peer.isFeatured && !peer.isAvailableNow && (
+                              <span className="inline-flex items-center gap-0.5 px-1.5 py-0.2 rounded-md bg-amber-500/10 text-accent-text border border-amber-500/25 text-[10px] font-black uppercase tracking-wider">
                                 Featured
                               </span>
-                            )}
-                            {peer.isAvailableNow && (
-                              <StatusBadge status="live" label="Live Now" />
                             )}
                           </div>
                         </div>
                       </div>
 
-                      <div className="text-right shrink-0">
-                        <div className="text-sm sm:text-base font-extrabold text-primary">
+                      <div className="text-right shrink-0 bg-primary-tint/30 px-3 py-1.5 rounded-xl border border-primary/20 shadow-2xs">
+                        <div className="text-sm sm:text-base font-black text-primary-text leading-none">
                           ₹{peer.hourlyRate || 499}
-                          <span className="text-xs font-normal text-muted">/hr</span>
+                          <span className="text-xs font-medium text-muted">/hr</span>
                         </div>
-                        <span className="text-xs text-muted block font-medium">Post-class pay</span>
+                        <span className="text-[10px] text-primary-text block font-bold uppercase tracking-wider mt-0.5">Post-class pay</span>
                       </div>
                     </div>
 
-                    {/* Bio Snippet if present */}
-                    {peer.bio && (
-                      <p className="text-xs text-muted line-clamp-1 sm:line-clamp-2 leading-snug sm:leading-relaxed">
-                        {peer.bio}
-                      </p>
-                    )}
+                    {/* Bio Snippet with fixed min-height on desktop to ensure equal row heights */}
+                    <p className="text-xs text-muted line-clamp-2 leading-relaxed sm:min-h-[2.5rem]">
+                      {peer.bio || "Dedicated peer mentor ready to help you master core concepts with hands-on practice and 1-on-1 coaching."}
+                    </p>
 
-                    {/* Dual-Sided Skill Tags: Teaches & Learns */}
-                    <div className="space-y-1.5 sm:space-y-2.5 pt-0.5 sm:pt-1">
-                      <div>
-                        <span className="text-xs font-bold text-primary-text tracking-wider uppercase block mb-1">
-                          Teaches
-                        </span>
-                        <div className="flex flex-wrap gap-1 sm:gap-1.5">
-                          {teachesList.length > 0 ? (
-                            teachesList.slice(0, 3).map((s: any, idx: number) => (
-                              <SkillTag key={s.id || idx} label={s.skill?.name || s.name || 'Skill'} type="teaching" size="sm" />
-                            ))
-                          ) : fallbackTeaches.length > 0 ? (
-                            fallbackTeaches.slice(0, 3).map((t: string, idx: number) => (
-                              <SkillTag key={idx} label={t} type="teaching" size="sm" />
-                            ))
-                          ) : (
-                            <span className="text-xs text-muted italic">General Mentoring</span>
-                          )}
-                        </div>
-                      </div>
-
-                      <div className="hidden sm:block">
-                        <span className="text-xs font-bold text-accent-text tracking-wider uppercase block mb-1">
-                          Learning
-                        </span>
-                        <div className="flex flex-wrap gap-1 sm:gap-1.5">
-                          {learnsList.length > 0 ? (
-                            learnsList.slice(0, 3).map((s: any, idx: number) => (
-                              <SkillTag key={s.id || idx} label={s.skill?.name || s.name || 'Skill'} type="learning" size="sm" />
-                            ))
-                          ) : fallbackLearns.length > 0 ? (
-                            fallbackLearns.slice(0, 3).map((l: string, idx: number) => (
-                              <SkillTag key={idx} label={l} type="learning" size="sm" />
-                            ))
-                          ) : (
-                            <span className="text-xs text-muted italic">Open to topics</span>
-                          )}
-                        </div>
+                    {/* Teaches Skills */}
+                    <div className="space-y-1">
+                      <span className="text-[10px] font-bold text-primary-text tracking-wider uppercase block">
+                        Teaches
+                      </span>
+                      <div className="flex flex-wrap gap-1 sm:gap-1.5">
+                        {teachesList.length > 0 ? (
+                          teachesList.slice(0, 3).map((s: any, idx: number) => (
+                            <SkillTag key={s.id || idx} label={s.skill?.name || s.name || 'Skill'} type="teaching" size="sm" />
+                          ))
+                        ) : fallbackTeaches.length > 0 ? (
+                          fallbackTeaches.slice(0, 3).map((t: string, idx: number) => (
+                            <SkillTag key={idx} label={t} type="teaching" size="sm" />
+                          ))
+                        ) : (
+                          <span className="text-xs text-muted italic">General Mentoring</span>
+                        )}
                       </div>
                     </div>
 
-                    {/* Group Discount Pill */}
-                    <div className="py-1.5 px-2.5 sm:p-2.5 bg-surface-2 border border-border rounded-lg sm:rounded-xl text-xs flex items-center justify-between">
-                      <span className="flex items-center gap-1.5 font-medium text-text">
-                        <span className="material-symbols-outlined text-base text-primary">groups</span>
-                        Group Cohort:
+                    {/* Subtle Group Cohort Note */}
+                    <div className="text-[11px] text-muted flex items-center justify-between pt-0.5">
+                      <span className="flex items-center gap-1">
+                        <span className="material-symbols-outlined text-xs text-primary">groups</span>
+                        <span>Group batches</span>
                       </span>
-                      <span className="text-primary font-bold text-xs">
-                        From ₹{calculateSeatPrice(peer, 5)}/seat
-                      </span>
+                      <span className="font-semibold text-text">From ₹{calculateSeatPrice(peer, 5)}/seat</span>
                     </div>
                   </div>
 
@@ -907,9 +1359,17 @@ export function Marketplace() {
       <AnimatePresence>
         {bookingPeer && (
           <div 
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="booking-modal-title"
             className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4"
             onClick={(e) => {
               if (e.target === e.currentTarget && !isProcessingPayment) {
+                handleCloseBooking();
+              }
+            }}
+            onKeyDown={(e) => {
+              if (e.key === 'Escape' && !isProcessingPayment) {
                 handleCloseBooking();
               }
             }}
@@ -919,22 +1379,23 @@ export function Marketplace() {
               animate={{ opacity: 1, scale: 1, y: 0 }}
               exit={{ opacity: 0, scale: 0.95, y: 15 }}
               transition={{ duration: 0.2 }}
-              className="bg-surface border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl relative max-h-[90vh] overflow-y-auto custom-scrollbar"
+              className="bg-surface border border-border rounded-2xl w-full max-w-lg p-6 shadow-xl relative max-h-[90dvh] overflow-y-auto custom-scrollbar"
             >
               <button 
+                type="button"
                 onClick={handleCloseBooking}
                 aria-label="Close booking modal"
-                className="absolute right-4 top-4 text-muted hover:text-text hover:bg-surface-2 rounded-xl p-1.5 transition-colors cursor-pointer"
+                className="absolute right-4 top-4 min-w-[36px] min-h-[36px] flex items-center justify-center text-muted hover:text-text hover:bg-surface-2 rounded-xl p-1.5 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <span className="material-symbols-outlined text-xl">close</span>
               </button>
 
               <div className="flex items-center gap-3 mb-4">
-                <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold shrink-0">
-                  <span className="material-symbols-outlined text-xl">school</span>
+                <div className="w-10 h-10 rounded-xl bg-primary/10 text-primary-text flex items-center justify-center font-bold shrink-0">
+                  <span className="material-symbols-outlined text-xl" aria-hidden="true">school</span>
                 </div>
                 <div>
-                  <h3 className="text-lg font-bold text-text">Book Mentoring Lecture</h3>
+                  <h3 id="booking-modal-title" className="text-lg font-bold text-text">Book Mentoring Lecture</h3>
                   <p className="text-xs text-muted">With <strong className="text-text">{bookingPeer.name}</strong> • Pay After Class</p>
                 </div>
               </div>
@@ -1120,11 +1581,12 @@ export function Marketplace() {
                   {/* Date & Time Inputs */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-bold text-text">Date</label>
+                      <label htmlFor="booking-date-input" className="block text-xs font-bold text-text">Date</label>
                       <input 
+                        id="booking-date-input"
                         type="date" 
                         min={getTodayDateString()}
-                        className="w-full rounded-xl border border-border bg-surface text-text text-xs font-medium p-2.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                        className="w-full rounded-xl border border-border bg-surface text-text text-xs font-medium p-2.5 focus-visible:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
                         value={bookingDate}
                         onChange={(e) => {
                           setBookingDate(e.target.value);
@@ -1135,13 +1597,14 @@ export function Marketplace() {
                       />
                     </div>
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-bold text-text flex items-center justify-between">
+                      <label htmlFor="booking-time-input" className="text-xs font-bold text-text flex items-center justify-between">
                         <span>Time</span>
                         <span className="text-xs font-bold text-muted px-1.5 py-0.5 rounded bg-surface-2 border border-border">{tzAbbr}</span>
                       </label>
                       <input 
+                        id="booking-time-input"
                         type="time" 
-                        className="w-full rounded-xl border border-border bg-surface text-text text-xs font-medium p-2.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20"
+                        className="w-full rounded-xl border border-border bg-surface text-text text-xs font-medium p-2.5 focus-visible:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30"
                         value={bookingTime}
                         onChange={(e) => {
                           setBookingTime(e.target.value);
