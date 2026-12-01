@@ -72,8 +72,11 @@ critical_numbers = [
     "93.8%",
     "92.4",
     "68.0",
-    "BCA33424041036",
-    "BCA33424041079"
+    "Tanish Patel",
+    "Vatsal Shah",
+    "Siddhi Jain",
+    "Ragani Vaishnav",
+    "Sikha Mam"
 ]
 
 missing_stats = []

@@ -88,14 +88,23 @@ def build_deck():
         p_b.font.color.rgb = AMBER
         p_b.alignment = PP_ALIGN.CENTER
 
-        # 36pt Bold Slide Title
-        t_box = slide.shapes.add_textbox(Inches(0.6), Inches(0.68), Inches(12.133), Inches(0.72))
+        # Bold Slide Title (Dynamic sizing to guarantee 1-line fit and prevent card overlap)
+        t_box = slide.shapes.add_textbox(Inches(0.6), Inches(0.66), Inches(12.133), Inches(0.72))
         tf = t_box.text_frame
         tf.word_wrap = True
+        tf.margin_top = Pt(0)
+        tf.margin_bottom = Pt(0)
+        tf.margin_left = Pt(0)
+        tf.margin_right = Pt(0)
         p_t = tf.paragraphs[0]
         p_t.text = title
         p_t.font.name = FONT_FAMILY
-        p_t.font.size = Pt(36)
+        if len(title) > 48:
+            p_t.font.size = Pt(28)
+        elif len(title) > 38:
+            p_t.font.size = Pt(32)
+        else:
+            p_t.font.size = Pt(36)
         p_t.font.bold = True
         p_t.font.color.rgb = TEXT_PRIMARY
 
@@ -180,9 +189,9 @@ def build_deck():
 
     # Bottom Two Columns
     col_w = Inches(5.9)
-    # Left: Team Members
+    # Left: Team Members (4 Members)
     add_card(slide1, Inches(0.6), Inches(4.55), col_w, Inches(2.4), bg=CARD_ACCENT)
-    tb_m = slide1.shapes.add_textbox(Inches(0.9), Inches(4.7), col_w - Inches(0.6), Inches(2.1))
+    tb_m = slide1.shapes.add_textbox(Inches(0.9), Inches(4.68), col_w - Inches(0.6), Inches(2.15))
     tf_m = tb_m.text_frame
     tf_m.word_wrap = True
     p_m_t = tf_m.paragraphs[0]
@@ -192,22 +201,18 @@ def build_deck():
     p_m_t.font.bold = True
     p_m_t.font.color.rgb = TERRACOTTA
 
-    for m_name, m_seat in [("Nayak Pragati", "BCA33424041036"), ("Prajapati Vidhi", "BCA33424041079")]:
+    for m_name in ["Tanish Patel", "Vatsal Shah", "Siddhi Jain", "Ragani Vaishnav"]:
         p = tf_m.add_paragraph()
-        p.space_before = Pt(8)
+        p.space_before = Pt(5)
         r1 = p.add_run()
-        r1.text = m_name + "  "
+        r1.text = "•  " + m_name
         r1.font.bold = True
-        r1.font.size = Pt(17)
+        r1.font.size = Pt(16.5)
         r1.font.color.rgb = TEXT_PRIMARY
-        r2 = p.add_run()
-        r2.text = f"(Seat No: {m_seat})"
-        r2.font.size = Pt(15)
-        r2.font.color.rgb = TEXT_MUTED
 
     # Right: Mentor & Institution
     add_card(slide1, Inches(6.833), Inches(4.55), col_w, Inches(2.4), bg=CARD_GREEN)
-    tb_inst = slide1.shapes.add_textbox(Inches(7.133), Inches(4.7), col_w - Inches(0.6), Inches(2.1))
+    tb_inst = slide1.shapes.add_textbox(Inches(7.133), Inches(4.68), col_w - Inches(0.6), Inches(2.15))
     tf_inst = tb_inst.text_frame
     tf_inst.word_wrap = True
     p_i_t = tf_inst.paragraphs[0]
@@ -219,31 +224,35 @@ def build_deck():
 
     p_men = tf_inst.add_paragraph()
     p_men.space_before = Pt(8)
+    r_men_lbl = p_men.add_run()
+    r_men_lbl.text = "Project Mentor:  "
+    r_men_lbl.font.size = Pt(16)
+    r_men_lbl.font.bold = True
+    r_men_lbl.font.color.rgb = SAGE
     r1 = p_men.add_run()
-    r1.text = "Prof. Ronak Joshi  "
+    r1.text = "Sikha Mam"
     r1.font.bold = True
-    r1.font.size = Pt(17)
+    r1.font.size = Pt(20)
     r1.font.color.rgb = TEXT_PRIMARY
-    r2 = p_men.add_run()
-    r2.text = "• Assistant Professor"
-    r2.font.size = Pt(15)
-    r2.font.color.rgb = TEXT_MUTED
 
-    p_col = tf_inst.add_paragraph()
-    p_col.space_before = Pt(4)
-    r3 = p_col.add_run()
-    r3.text = "JG University, Ahmedabad  "
+    p_dept = tf_inst.add_paragraph()
+    p_dept.space_before = Pt(6)
+    r3 = p_dept.add_run()
+    r3.text = "Department of Computer Science & Engineering"
     r3.font.bold = True
     r3.font.size = Pt(16)
     r3.font.color.rgb = TEXT_PRIMARY
+
+    p_col = tf_inst.add_paragraph()
+    p_col.space_before = Pt(4)
     r4 = p_col.add_run()
-    r4.text = "• Dept of Computer Science & Engineering"
-    r4.font.size = Pt(14)
+    r4.text = "JG University, Ahmedabad"
+    r4.font.size = Pt(15)
     r4.font.color.rgb = TEXT_MUTED
 
-    set_notes(slide1, """Good morning respected faculty and mentors. We present 'Mindroot', a peer skill exchange platform engineered specifically for engineering and college students. 
-Mindroot addresses campus academic barriers, commercial coaching fees ($25-$80/hr or ₹1,500-₹5,000/hr), and study partner ghosting through direct student-to-student UPI micro-rates (₹150-₹300/hr), gamified reward tokens, and an integrated WebRTC classroom.
-Developed by Nayak Pragati and Prajapati Vidhi under the guidance of Prof. Ronak Joshi at JG University.""")
+    set_notes(slide1, """Good morning respected faculty and mentor Sikha Mam. We present 'Mindroot', a peer skill exchange platform engineered specifically for engineering and college students. 
+Mindroot addresses campus academic barriers, commercial coaching fees (₹1,500–₹5,000/hr), and study partner ghosting through direct student-to-student UPI micro-rates (₹150–₹300/hr), gamified reward tokens, and an integrated WebRTC classroom.
+Developed by Tanish Patel, Vatsal Shah, Siddhi Jain, and Ragani Vaishnav under the mentorship of Sikha Mam at JG University, Department of Computer Science & Engineering.""")
 
     # =========================================================================
     # SLIDE 2: Problem Background & Why Selected (3 Cards with Stat Callouts)
@@ -527,7 +536,7 @@ Research Methodologies:
 
     for qx, qy, qtitle, qcolor, qbg, qbullets in quads:
         add_card(slide5, qx, qy, grid_w, grid_h, bg=qbg, border=qcolor)
-        tb = slide5.shapes.add_textbox(qx + Inches(0.25), qy + Inches(0.12), grid_w - Inches(0.5), grid_h - Inches(0.2))
+        tb = slide5.shapes.add_textbox(qx + Inches(0.25), qy + Inches(0.12), grid_w - Inches(0.6), grid_h - Inches(0.2))
         tf = tb.text_frame
         tf.word_wrap = True
 
@@ -547,18 +556,18 @@ Research Methodologies:
             r.font.size = Pt(16)
             r.font.color.rgb = TEXT_PRIMARY
 
-    # Center Badge
-    center_oval = slide5.shapes.add_shape(MSO_SHAPE.OVAL, Inches(5.766), Inches(3.6), Inches(1.8), Inches(1.2))
+    # Center Badge (Cleanly centered in gap, no text overlap)
+    center_oval = slide5.shapes.add_shape(MSO_SHAPE.OVAL, Inches(5.866), Inches(3.68), Inches(1.6), Inches(1.0))
     center_oval.fill.solid()
     center_oval.fill.fore_color.rgb = RGBColor(0xFD, 0xE6, 0x8A)
     center_oval.line.color.rgb = TERRACOTTA
-    center_oval.line.width = Pt(3)
+    center_oval.line.width = Pt(2.5)
     tf_co = center_oval.text_frame
     tf_co.vertical_anchor = MSO_ANCHOR.MIDDLE
     p_co = tf_co.paragraphs[0]
     p_co.text = "B.TECH\nSTUDENT"
     p_co.font.name = FONT_FAMILY
-    p_co.font.size = Pt(16)
+    p_co.font.size = Pt(14)
     p_co.font.bold = True
     p_co.font.color.rgb = TERRACOTTA
     p_co.alignment = PP_ALIGN.CENTER
@@ -626,20 +635,20 @@ Research Methodologies:
     right_x6 = Inches(5.3)
 
     p_cards6 = [
-        ("Goals & Motivations", SAGE, CARD_GREEN, Inches(1.5), Inches(1.65), [
-            ("Clear DSA Exam with an 'A' grade before campus placements."),
-            ("Earn pocket money (₹200/session) teaching juniors React via direct UPI."),
-            ("Accumulate Mindroot Reward Tokens to unlock verified mentor badges.")
+        ("Goals & Motivations", SAGE, CARD_GREEN, Inches(1.5), Inches(1.7), [
+            ("Master DSA", "Grade 'A' in Sem-6 exam before placements."),
+            ("Earn Peer UPI", "₹200/session tutoring React to juniors."),
+            ("Credentials", "Earn tokens for verified resume badges.")
         ]),
-        ("Current Frustrations", TERRACOTTA, CARD_ACCENT, Inches(3.3), Inches(1.65), [
-            ("Coaching centers charge ₹1,500–₹5,000/hr — completely unaffordable."),
-            ("WhatsApp study partners cancel 10 minutes prior with zero notice."),
-            ("Screen-sharing on Google Meet is laggy, passive, and lacks a compiler.")
+        ("Current Frustrations", TERRACOTTA, CARD_ACCENT, Inches(3.35), Inches(1.7), [
+            ("Coaching Costs", "Centers charge ₹1,500–₹5,000/hr, unaffordable."),
+            ("Partner Ghosting", "WhatsApp study buddies cancel 10 mins prior."),
+            ("Toolchain Lag", "Juggling Meet and Docs lacks a live compiler.")
         ]),
-        ("Ideal Requirements", AMBER, CARD_HONEY, Inches(5.1), Inches(1.8), [
-            ("Direct UPI payments (₹150–₹300/session) transparently sent to peers."),
-            ("All-in-one browser room: WebRTC video, shared whiteboard, and code runner."),
-            ("Gamified token reward system recognizing study streaks and ratings.")
+        ("Ideal Requirements", AMBER, CARD_HONEY, Inches(5.2), Inches(1.7), [
+            ("Direct Peer UPI", "Transparent ₹150–₹300/hr micro-rates to mentors."),
+            ("All-in-One Room", "WebRTC video, shared whiteboard & compiler."),
+            ("Karma Badges", "Rewards for study streaks and 5-star ratings.")
         ])
     ]
 
@@ -656,13 +665,18 @@ Research Methodologies:
         p_h.font.bold = True
         p_h.font.color.rgb = pcolor
 
-        for b in pbullets:
+        for bh, bd in pbullets:
             p_b = tf_c.add_paragraph()
-            p_b.space_before = Pt(2)
-            r = p_b.add_run()
-            r.text = "• " + b
-            r.font.size = Pt(15)
-            r.font.color.rgb = TEXT_PRIMARY
+            p_b.space_before = Pt(5)
+            r1 = p_b.add_run()
+            r1.text = "• " + bh + ": "
+            r1.font.bold = True
+            r1.font.size = Pt(15)
+            r1.font.color.rgb = TEXT_PRIMARY
+            r2 = p_b.add_run()
+            r2.text = bd
+            r2.font.size = Pt(14)
+            r2.font.color.rgb = TEXT_MUTED
 
     set_notes(slide6, """User Persona Breakdown:
 - Aarav Patel embodies the typical technical student at JG University. He represents dual user needs: as a learner needing Data Structures guidance, and as an expert mentor teaching React and Frontend web technologies to juniors.
@@ -920,15 +934,15 @@ Research Methodologies:
     ]
     for mtitle, mdesc in methods_list:
         p = tf_m10.add_paragraph()
-        p.space_before = Pt(11)
+        p.space_before = Pt(6)
         r1 = p.add_run()
-        r1.text = "• " + mtitle + "\n"
+        r1.text = "• " + mtitle + ": "
         r1.font.bold = True
-        r1.font.size = Pt(17)
+        r1.font.size = Pt(16)
         r1.font.color.rgb = AMBER
         r2 = p.add_run()
-        r2.text = "   " + mdesc
-        r2.font.size = Pt(15)
+        r2.text = mdesc
+        r2.font.size = Pt(14.5)
         r2.font.color.rgb = TEXT_MUTED
 
     # Right: 5 Top Solution Concepts (Width 5.9")
@@ -953,15 +967,15 @@ Research Methodologies:
     ]
     for ctitle, cdesc in concepts_list:
         p = tf_i10.add_paragraph()
-        p.space_before = Pt(11)
+        p.space_before = Pt(6)
         r1 = p.add_run()
-        r1.text = "• " + ctitle + "\n"
+        r1.text = "• " + ctitle + ": "
         r1.font.bold = True
-        r1.font.size = Pt(17)
+        r1.font.size = Pt(16)
         r1.font.color.rgb = TEXT_PRIMARY
         r2 = p.add_run()
-        r2.text = "   " + cdesc
-        r2.font.size = Pt(15)
+        r2.text = cdesc
+        r2.font.size = Pt(14.5)
         r2.font.color.rgb = TEXT_MUTED
 
     set_notes(slide10, """Ideation Methodology & Selection:
@@ -1244,13 +1258,25 @@ Research Methodologies:
     sy2 = Inches(4.3)
 
     shots_data = [
-        (sx1, sy1, "1. Explore Mentors & Bilateral Matchmaker", "screenshots/03_matchmaker.png"),
-        (sx2, sy1, "2. Interactive Classroom & Monaco Code Editor", "screenshots/05_classroom.png"),
-        (sx1, sy2, "3. Direct UPI Payment & Booking Modal", "screenshots/04_booking.png"),
-        (sx2, sy2, "4. Real-Time Collaborative Vector Whiteboard", "screenshots/06_whiteboard_code.png")
+        (sx1, sy1, "1. Student Dashboard & Token Economy", "screenshots/slide14_01_dashboard.png", [
+            ("Habit Streaks", "6-day streak with active habit tracker."),
+            ("Token Economy", "250 karma tokens & 4.95 trust score.")
+        ]),
+        (sx2, sy1, "2. Interactive Classroom & Monaco Code Runner", "screenshots/slide14_02_classroom.png", [
+            ("Monaco Compiler", "Live in-browser JS, C++, Python execution."),
+            ("P2P Video & Chat", "Sub-200ms WebRTC feed & real-time chat.")
+        ]),
+        (sx1, sy2, "3. Collaborative Vector Whiteboard (Focus Mode)", "screenshots/slide14_03_whiteboard.png", [
+            ("Fullscreen Canvas", "Floating vector pen & diagramming tools."),
+            ("Floating Video PiP", "Sub-200ms peer video stream overlay.")
+        ]),
+        (sx2, sy2, "4. Direct UPI Payments & Tuition Ledger", "screenshots/slide14_04_payments.png", [
+            ("Direct Peer UPI", "1-tap settlement (₹399, ₹499) to mentors."),
+            ("Zero Platform Cut", "100% transferred directly to peer tutors.")
+        ])
     ]
 
-    for qx, qy, qcap, img_path in shots_data:
+    for qx, qy, qcap, img_rel, callouts in shots_data:
         add_card(slide14, qx, qy, shot_w, shot_h, bg=CARD_WHITE)
 
         # 16pt Caption Bar
@@ -1263,15 +1289,48 @@ Research Methodologies:
         p_cap.font.bold = True
         p_cap.font.color.rgb = TERRACOTTA
 
-        # Picture
-        if os.path.exists(img_path):
-            slide14.shapes.add_picture(img_path, qx + Inches(0.15), qy + Inches(0.44), width=shot_w - Inches(0.3), height=shot_h - Inches(0.52))
+        # Picture with robust absolute path resolution
+        img_full_path = img_rel
+        if not os.path.isabs(img_full_path):
+            candidates = [
+                os.path.abspath(img_rel),
+                os.path.abspath(os.path.join(os.path.dirname(__file__), "..", img_rel)),
+                os.path.abspath(os.path.join(os.getcwd(), img_rel))
+            ]
+            for cand in candidates:
+                if os.path.exists(cand):
+                    img_full_path = cand
+                    break
+
+        if os.path.exists(img_full_path):
+            slide14.shapes.add_picture(img_full_path, qx + Inches(0.18), qy + Inches(0.44), width=Inches(3.45), height=Inches(1.94))
+        else:
+            print(f"CRITICAL WARNING: Image not found: {img_rel}")
+
+        # Callout highlights on the right of the image
+        tb_call = slide14.shapes.add_textbox(qx + Inches(3.72), qy + Inches(0.42), Inches(2.05), Inches(2.0))
+        tf_call = tb_call.text_frame
+        tf_call.word_wrap = True
+
+        for idx, (chead, cdesc) in enumerate(callouts):
+            p_c = tf_call.paragraphs[0] if idx == 0 else tf_call.add_paragraph()
+            if idx > 0:
+                p_c.space_before = Pt(8)
+            r1 = p_c.add_run()
+            r1.text = "• " + chead + "\n"
+            r1.font.bold = True
+            r1.font.size = Pt(13)
+            r1.font.color.rgb = TEXT_PRIMARY
+            r2 = p_c.add_run()
+            r2.text = "   " + cdesc
+            r2.font.size = Pt(12)
+            r2.font.color.rgb = TEXT_MUTED
 
     set_notes(slide14, """Working Prototype Demonstration Script:
-1. Screen 1: Explore & Matchmaker: Search peer mentors by subject (Data Structures, React, Python). Displays hourly UPI rate (₹200/hr) and peer reputation score.
-2. Screen 2: WebRTC Classroom: Zero-install room with sub-200ms video call, Monaco code runner supporting C++, Java, and Python.
-3. Screen 3: Direct UPI Modal: Displays peer tutor's UPI QR code and payment verification with automated Google Calendar .ics export.
-4. Screen 4: Collaborative Whiteboard: Synchronized vector canvas for drawing binary trees, graph traversals, and system diagrams.""")
+1. Screen 1: Student Dashboard: Shows Aarav's active 6-day learning streak, wallet trust rating (4.95/5.0), and 250 Mindroot reward tokens earned from completed sessions.
+2. Screen 2: WebRTC Classroom: Monaco in-browser code editor with live syntax highlighting, multi-language sandbox, synchronized console output, and real-time peer chat.
+3. Screen 3: Collaborative Whiteboard: Fullscreen distraction-free focus mode with vector drawing tools and a floating picture-in-picture video feed for whiteboard problem solving.
+4. Screen 4: Direct UPI Payments: Transparent tuition wallet showing pending post-lecture sessions (₹399 and ₹499) payable directly to mentors via UPI with zero platform cuts.""")
 
     # =========================================================================
     # SLIDE 15: User Testing & Usability Validation (Native Bar Chart + 2 Big Stats)
@@ -1489,22 +1548,22 @@ Research Methodologies:
     p_c17h.font.color.rgb = TERRACOTTA
 
     conclusions = [
-        ("Democratized Higher Learning", "Affordable 1-on-1 peer tutoring at ₹150–₹300/session with zero middleman cuts."),
-        ("Elimination of Study Ghosting", "Calendar invites & direct UPI confirmation ensure >95% session attendance."),
-        ("All-in-One Technical Pedagogy", "Integrated browser room accelerates code comprehension by 35%."),
-        ("Empowering Student Mentors", "Converts engineering talent into income and verified resume leadership credentials.")
+        ("Democratized Learning", "Affordable 1-on-1 peer tutoring at ₹150–₹300/session with zero middleman cuts."),
+        ("Zero Study Ghosting", "Calendar invites & direct UPI confirmation ensure >95% session attendance."),
+        ("All-in-One Pedagogy", "Integrated browser room accelerates code comprehension by 35%."),
+        ("Empowering Mentors", "Converts engineering talent into income and verified resume credentials.")
     ]
     for ctitle, cdesc in conclusions:
         p = tf_c17.add_paragraph()
-        p.space_before = Pt(9)
+        p.space_before = Pt(5)
         r1 = p.add_run()
-        r1.text = "• " + ctitle + "\n"
+        r1.text = "• " + ctitle + ": "
         r1.font.bold = True
-        r1.font.size = Pt(17)
-        r1.font.color.rgb = AMBER
+        r1.font.size = Pt(15.5)
+        r1.font.color.rgb = TERRACOTTA
         r2 = p.add_run()
-        r2.text = "   " + cdesc
-        r2.font.size = Pt(15)
+        r2.text = cdesc
+        r2.font.size = Pt(14)
         r2.font.color.rgb = TEXT_MUTED
 
     # Right: Future Scope Roadmap (Width 5.9")
@@ -1521,22 +1580,22 @@ Research Methodologies:
     p_s17h.font.color.rgb = SAGE
 
     roadmap_items = [
-        ("Phase 1: React Native Mobile App", "Push notification reminders and instant 1-tap UPI deep-linking."),
-        ("Phase 2: AI Curriculum Buddy Matching", "Analyzes exam schedules to automatically recommend optimal peers."),
-        ("Phase 3: Whisper AI Lecture Summaries", "Generates searchable transcripts and study notes from live rooms."),
-        ("Phase 4: Inter-University Knowledge Network", "Scales Mindroot across universities in Gujarat with institutional SSO.")
+        ("Phase 1: React Native App", "Push notification reminders and instant 1-tap UPI deep-linking."),
+        ("Phase 2: AI Buddy Matching", "Analyzes exam schedules to automatically recommend optimal peers."),
+        ("Phase 3: Whisper AI Transcripts", "Generates searchable transcripts and study notes from live rooms."),
+        ("Phase 4: Inter-University Grid", "Scales Mindroot across universities in Gujarat with institutional SSO.")
     ]
     for rtitle, rdesc in roadmap_items:
         p = tf_s17.add_paragraph()
-        p.space_before = Pt(9)
+        p.space_before = Pt(5)
         r1 = p.add_run()
-        r1.text = "• " + rtitle + "\n"
+        r1.text = "• " + rtitle + ": "
         r1.font.bold = True
-        r1.font.size = Pt(17)
-        r1.font.color.rgb = TEXT_PRIMARY
+        r1.font.size = Pt(15.5)
+        r1.font.color.rgb = SAGE
         r2 = p.add_run()
-        r2.text = "   " + rdesc
-        r2.font.size = Pt(15)
+        r2.text = rdesc
+        r2.font.size = Pt(14)
         r2.font.color.rgb = TEXT_MUTED
 
     # Bottom Thank You & Q&A Strip
@@ -1564,9 +1623,16 @@ Research Methodologies:
   * Q: How do tokens differ from real money?
     A: Tokens cannot be bought or cashed out. They function strictly as an engagement and karma reputation score unlocking resume credentials and campus privileges.""")
 
-    output_pptx = "Mindroot_Master_Presentation_v2.pptx"
+    proj_root = os.path.abspath(os.path.join(os.path.dirname(__file__), "..")) if os.path.basename(os.path.dirname(os.path.abspath(__file__))) == "scripts" else os.path.abspath(".")
+    output_pptx = os.path.join(proj_root, "Mindroot_Master_Presentation_v2.pptx")
     prs.save(output_pptx)
     print(f"Presentation v2 successfully created and saved to {output_pptx}!")
+
+    deliv_dir = os.path.join(proj_root, "deliverables")
+    if os.path.exists(deliv_dir):
+        deliv_path = os.path.join(deliv_dir, "Mindroot_Master_Presentation.pptx")
+        prs.save(deliv_path)
+        print(f"Also saved copy to {deliv_path}!")
 
 if __name__ == "__main__":
     build_deck()
