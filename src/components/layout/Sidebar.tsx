@@ -44,8 +44,26 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
   const [isHovered, setIsHovered] = useState(false);
   const [moreExpanded, setMoreExpanded] = useState(false);
   const [flyoutOpen, setFlyoutOpen] = useState(false);
+  const [confirmingLogout, setConfirmingLogout] = useState(false);
   const hoverTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const leaveTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setMobileOpen?.(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [mobileOpen, setMobileOpen]);
+
+  useEffect(() => {
+    if (!confirmingLogout) return;
+    const timer = setTimeout(() => setConfirmingLogout(false), 4000);
+    return () => clearTimeout(timer);
+  }, [confirmingLogout]);
 
   // Check for currently joinable session to display pulsing dot on Live Room icon
   const [hasJoinableSession, setHasJoinableSession] = useState(false);
@@ -186,43 +204,46 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
   const isFloatingOverlay = isSidebarCollapsed && isHovered;
 
   const handleLogout = () => {
+    if (!confirmingLogout) {
+      setConfirmingLogout(true);
+      return;
+    }
+    setConfirmingLogout(false);
     logout();
     navigate('/login');
   };
 
   const renderNavContent = (isCollapsed: boolean) => (
-    <div style={{ backgroundColor: "var(--sidebar-bg)" }} className="flex flex-col h-full py-4 bg-sidebar-bg text-sidebar-icon select-none px-3.5 overflow-hidden">
+    <div style={{ backgroundColor: "var(--sidebar-bg)" }} className="flex flex-col h-full py-4 bg-sidebar-bg text-sidebar-icon px-3.5 overflow-hidden">
       {/* Brand Header */}
       <div className="flex items-center mb-4 h-11 w-full justify-between overflow-hidden">
-        <div 
-          className="flex items-center gap-3 overflow-hidden cursor-pointer group/brand focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary rounded-xl"
-          onClick={() => isCollapsed && toggleSidebarCollapsed()}
-          title={isCollapsed ? "Click to expand sidebar (⌘[)" : undefined}
-          tabIndex={isCollapsed ? 0 : -1}
-          onKeyDown={(e) => {
-            if (isCollapsed && (e.key === 'Enter' || e.key === ' ')) {
-              e.preventDefault();
-              toggleSidebarCollapsed();
-            }
-          }}
-        >
-          <div className="w-11 h-11 rounded-xl bg-sidebar-logo-tile border border-sidebar-border flex items-center justify-center text-sidebar-icon shadow-xs shrink-0 group-hover/brand:scale-105 transition-transform">
-            <span className="material-symbols-outlined text-2xl text-sidebar-icon">psychology</span>
-          </div>
-          <div
-            className={clsx(
-              "min-w-0 transition-all duration-300 ease-[cubic-bezier(0.2,0,0,1)] overflow-hidden whitespace-nowrap",
-              isCollapsed ? "max-w-0 opacity-0 -translate-x-2 pointer-events-none" : "max-w-[130px] opacity-100 translate-x-0"
-            )}
+        {isCollapsed ? (
+          <button
+            type="button"
+            className="flex items-center gap-3 overflow-hidden cursor-pointer group/brand focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-xl"
+            onClick={() => toggleSidebarCollapsed()}
+            title="Expand sidebar (⌘[)"
+            aria-label="Expand sidebar"
           >
-            <h1 className="text-base font-black tracking-tight text-sidebar-active-text leading-none truncate">
-              Mindroot
-            </h1>
-            <span className="inline-block text-xs font-bold text-sidebar-icon opacity-80 mt-0.5 tracking-wider uppercase truncate">
-              Skill Exchange
-            </span>
+            <div className="w-11 h-11 rounded-xl bg-sidebar-logo-tile border border-sidebar-border flex items-center justify-center text-sidebar-icon shadow-xs shrink-0 group-hover/brand:scale-105 transition-transform">
+              <span className="material-symbols-outlined text-2xl text-sidebar-icon" aria-hidden="true">psychology</span>
+            </div>
+          </button>
+        ) : (
+          <div className="flex items-center gap-3 overflow-hidden">
+            <div className="w-11 h-11 rounded-xl bg-sidebar-logo-tile border border-sidebar-border flex items-center justify-center text-sidebar-icon shadow-xs shrink-0">
+              <span className="material-symbols-outlined text-2xl text-sidebar-icon" aria-hidden="true">psychology</span>
+            </div>
+            <div className="min-w-0 overflow-hidden whitespace-nowrap">
+              <span className="block text-base font-black tracking-tight text-sidebar-active-text leading-none truncate">
+                Mindroot
+              </span>
+              <span className="inline-block text-xs font-bold text-sidebar-icon opacity-85 mt-0.5 tracking-wider uppercase truncate">
+                Skill Exchange
+              </span>
+            </div>
           </div>
-        </div>
+        )}
 
         {/* Desktop Collapse / Pin Button */}
         {!isCollapsed && (
@@ -298,7 +319,7 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
                 {/* Pulsing joinable session dot on Live Room icon */}
                 {item.label === 'Live Room' && hasJoinableSession && (
                   <span className="absolute top-2.5 right-2.5 flex h-2.5 w-2.5" title="Live lecture joinable now">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                    <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                     <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary ring-2 ring-sidebar-bg"></span>
                   </span>
                 )}
@@ -344,12 +365,12 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
                     {item.label}
                   </span>
                   {item.label === 'Live Room' && hasJoinableSession && (
-                    <span className="px-1.5 py-0.5 text-xs uppercase font-bold bg-primary text-on-primary rounded-full animate-pulse shrink-0">
+                    <span className="px-1.5 py-0.5 text-xs uppercase font-bold bg-primary text-on-primary rounded-full animate-pulse motion-reduce:animate-none shrink-0">
                       LIVE
                     </span>
                   )}
                   {item.path === '/teacher' && pendingCount > 0 && (
-                    <span className="px-1.5 py-0.2 rounded-full text-xs font-black bg-amber-500 text-white shrink-0">
+                    <span className="px-1.5 py-0.5 rounded-full text-xs font-black bg-accent text-slate-950 shrink-0">
                       {pendingCount}
                     </span>
                   )}
@@ -629,7 +650,7 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
             >
               <span>Switch to {activeRole === 'student' ? 'Teacher' : 'Student'}</span>
               {activeRole === 'student' && pendingCount > 0 && (
-                <span className="ml-1 text-xs text-amber-500 font-bold">({pendingCount})</span>
+                <span className="ml-1 text-xs text-accent-text font-bold">({pendingCount})</span>
               )}
             </div>
 
@@ -646,12 +667,18 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
 
         {/* Logout Button */}
         <button 
+          type="button"
           onClick={handleLogout}
-          aria-label="Sign Out"
-          className="group relative w-full min-h-[44px] md:min-h-0 md:h-10 rounded-xl text-xs font-semibold border border-sidebar-border text-sidebar-icon [@media(hover:hover)]:hover:bg-nav-hover [@media(hover:hover)]:hover:text-text focus-visible:bg-nav-hover focus-visible:text-text transition-colors duration-150 flex items-center cursor-pointer focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar-bg"
+          aria-label={confirmingLogout ? "Confirm sign out" : "Sign Out"}
+          className={clsx(
+            "group relative w-full min-h-[44px] md:min-h-0 md:h-10 rounded-xl text-xs font-semibold border transition-colors duration-150 flex items-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-sidebar-bg",
+            confirmingLogout
+              ? "border-danger/60 bg-danger/10 text-danger"
+              : "border-sidebar-border text-sidebar-icon [@media(hover:hover)]:hover:bg-nav-hover [@media(hover:hover)]:hover:text-text focus-visible:bg-nav-hover focus-visible:text-text"
+          )}
         >
           <div className="w-11 min-h-[44px] md:min-h-0 md:h-10 flex items-center justify-center shrink-0">
-            <span className="material-symbols-outlined text-lg text-sidebar-icon [@media(hover:hover)]:group-hover:text-primary-text group-focus-visible:text-primary-text transition-colors duration-150">logout</span>
+            <span className={clsx("material-symbols-outlined text-lg transition-colors duration-150", confirmingLogout ? "text-danger" : "text-sidebar-icon [@media(hover:hover)]:group-hover:text-primary-text group-focus-visible:text-primary-text")}>logout</span>
           </div>
 
           {/* Tooltip on collapsed logout */}
@@ -662,7 +689,7 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
               isCollapsed ? "hidden group-hover:flex group-focus-visible:flex" : "hidden"
             )}
           >
-            <span>Sign Out</span>
+            <span>{confirmingLogout ? 'Click again to Sign Out' : 'Sign Out'}</span>
           </div>
 
           <div
@@ -671,7 +698,9 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
               isCollapsed ? "max-w-0 opacity-0 -translate-x-2 pointer-events-none" : "max-w-[170px] opacity-100 translate-x-0"
             )}
           >
-            <span className="[@media(hover:hover)]:group-hover:text-text group-focus-visible:text-text transition-colors duration-150">Sign Out</span>
+            <span className={clsx("transition-colors duration-150", confirmingLogout ? "text-danger font-bold" : "[@media(hover:hover)]:group-hover:text-text group-focus-visible:text-text")}>
+              {confirmingLogout ? 'Confirm Sign Out?' : 'Sign Out'}
+            </span>
           </div>
         </button>
       </div>
@@ -699,6 +728,8 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
 
       {/* Mobile Drawer Overlay */}
       <div 
+        aria-hidden={!mobileOpen}
+        inert={!mobileOpen ? ('' as any) : undefined}
         className={clsx(
           "md:hidden fixed inset-0 z-50 transition-opacity duration-300 ease-[cubic-bezier(0.2,0,0,1)]",
           mobileOpen ? "opacity-100 pointer-events-auto" : "opacity-0 pointer-events-none"
@@ -709,6 +740,9 @@ export function Sidebar({ mobileOpen = false, setMobileOpen }: SidebarProps) {
           onClick={() => setMobileOpen?.(false)}
         />
         <aside 
+          role={mobileOpen ? "dialog" : undefined}
+          aria-modal={mobileOpen ? "true" : undefined}
+          aria-label="Mobile navigation drawer"
           className={clsx(
             "relative w-[280px] max-w-[85vw] h-full bg-sidebar-bg border-r border-sidebar-border shadow-elevation-3 z-50 transform transition-transform duration-300 ease-[cubic-bezier(0.2,0,0,1)]",
             mobileOpen ? "translate-x-0" : "-translate-x-full"

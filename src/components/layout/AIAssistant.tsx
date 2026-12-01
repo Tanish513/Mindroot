@@ -17,11 +17,11 @@ const PAGE_PROMPTS: Record<string, string> = {
 };
 
 const QUICK_CHIPS = [
-  "💳 How does UPI payment work?",
-  "⚡ Find a peer match",
-  "📅 How to book & pay a session?",
-  "🎥 Virtual Room features",
-  "🎓 How to set tutoring rates?"
+  { icon: 'payments', label: 'How does UPI payment work?' },
+  { icon: 'bolt', label: 'Find a peer match' },
+  { icon: 'calendar_month', label: 'How to book & pay a session?' },
+  { icon: 'videocam', label: 'Virtual Room features' },
+  { icon: 'school', label: 'How to set tutoring rates?' }
 ];
 
 function FormattedContent({ text }: { text: string }) {
@@ -54,7 +54,7 @@ function FormattedContent({ text }: { text: string }) {
               className="inline-flex items-center gap-0.5 px-1.5 py-0.5 mx-0.5 rounded bg-primary-container text-on-primary-container font-bold hover:bg-primary-container/80 transition-colors underline decoration-primary/40"
             >
               {title}
-              <span className="material-symbols-outlined text-xs md:text-[10px]">open_in_new</span>
+              <span className="material-symbols-outlined text-xs">open_in_new</span>
             </button>
           );
           lastIndex = linkRegex.lastIndex;
@@ -130,8 +130,9 @@ export function AIAssistant() {
     sendQuery(input);
   };
 
-  // Hide AI Assistant inside Live Room to prevent control obstruction
-  if (location.pathname.startsWith('/live') || location.pathname.startsWith('/live-room')) {
+  // Hide AI Assistant inside Live Room across all classroom aliases to prevent control obstruction
+  const isLiveRoute = ['/live', '/live-room', '/classroom', '/room'].some(prefix => location.pathname.startsWith(prefix));
+  if (isLiveRoute) {
     return null;
   }
 
@@ -151,16 +152,16 @@ export function AIAssistant() {
             <div className="bg-primary text-on-primary p-4 flex items-center justify-between shadow">
               <div className="flex items-center gap-3">
                 <div className="w-8 h-8 rounded-full bg-on-primary/15 p-1 flex items-center justify-center">
-                  <span className="material-symbols-outlined text-on-primary text-sm">smart_toy</span>
+                  <span className="material-symbols-outlined text-on-primary text-sm" aria-hidden="true">smart_toy</span>
                 </div>
                 <div>
-                  <h4 className="font-extrabold text-sm leading-tight text-on-primary">Mindroot AI Assistant</h4>
-                  <p className="text-xs md:text-[9px] text-on-primary/80 uppercase tracking-widest font-extrabold flex items-center gap-1">
-                    <span className="h-1.5 w-1.5 rounded-full bg-on-primary animate-pulse" /> Interactive Assistant
+                  <h2 className="font-extrabold text-sm leading-tight text-on-primary">Mindroot AI Assistant</h2>
+                  <p className="text-xs text-on-primary/85 uppercase tracking-wider font-extrabold flex items-center gap-1">
+                    <span className="h-1.5 w-1.5 rounded-full bg-on-primary animate-pulse motion-reduce:animate-none" /> Interactive Assistant
                   </p>
                 </div>
               </div>
-              <button onClick={() => setOpen(false)} aria-label="Close AI Assistant" className="hover:bg-on-primary/15 rounded-full p-1.5 transition-colors duration-200">
+              <button type="button" onClick={() => setOpen(false)} aria-label="Close AI Assistant" className="hover:bg-on-primary/15 rounded-full p-2 min-w-[36px] min-h-[36px] flex items-center justify-center transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-on-primary cursor-pointer">
                 <span className="material-symbols-outlined text-sm text-on-primary">close</span>
               </button>
             </div>
@@ -218,11 +219,13 @@ export function AIAssistant() {
               {QUICK_CHIPS.map((chip, cIdx) => (
                 <button
                   key={cIdx}
-                  onClick={() => sendQuery(chip)}
+                  type="button"
+                  onClick={() => sendQuery(chip.label)}
                   disabled={loading}
-                  className="whitespace-nowrap px-2.5 py-1 rounded-lg bg-surface border border-border text-xs md:text-[11px] font-semibold text-text hover:bg-primary-tint hover:text-primary-text hover:border-primary/30 transition-all shrink-0 shadow"
+                  className="whitespace-nowrap px-2.5 py-1.5 min-h-[32px] rounded-lg bg-surface border border-border text-xs font-semibold text-text hover:bg-primary-tint hover:text-primary-text hover:border-primary/30 transition-all shrink-0 shadow inline-flex items-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer"
                 >
-                  {chip}
+                  <span className="material-symbols-outlined text-[14px] text-primary" aria-hidden="true">{chip.icon}</span>
+                  <span>{chip.label}</span>
                 </button>
               ))}
             </div>
@@ -232,17 +235,19 @@ export function AIAssistant() {
               <div className="relative">
                 <input
                   type="text"
+                  aria-label="Ask Mindroot AI"
                   value={input}
                   onChange={e => setInput(e.target.value)}
                   onKeyDown={e => e.key === 'Enter' && handleSend()}
                   placeholder="Ask Mindroot AI..."
-                  className="w-full pl-4 pr-10 py-2.5 bg-surface-2 border border-border rounded-xl text-xs font-medium text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-surface transition-all duration-200"
+                  className="w-full pl-4 pr-11 py-2.5 bg-surface-2 border border-border rounded-xl text-xs font-medium text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary focus:bg-surface transition-all duration-200"
                   disabled={loading}
                 />
                 <button
+                  type="button"
                   onClick={handleSend}
                   aria-label="Send message"
-                  className="absolute right-2 top-1/2 -translate-y-1/2 text-primary hover:bg-primary-tint p-1.5 rounded-lg transition-colors disabled:opacity-40"
+                  className="absolute right-1.5 top-1/2 -translate-y-1/2 text-primary hover:bg-primary-tint p-2 min-w-[32px] min-h-[32px] rounded-lg transition-colors disabled:opacity-40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary cursor-pointer flex items-center justify-center"
                   disabled={loading || !input.trim()}
                 >
                   <span className="material-symbols-outlined text-sm font-bold">send</span>

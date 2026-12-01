@@ -103,6 +103,9 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
       if (e.key === 'Escape') {
         setIsSearchFocused(false);
         setShowThemeMenu(false);
+        setShowNotifications(false);
+        setShowDemoMenu(false);
+        setShowArchitectureModal(false);
         searchInputRef.current?.blur();
       }
     };
@@ -294,9 +297,9 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
   return (
     <>
       {!socketConnected && currentUser && !socketBannerDismissed && (
-        <div className="w-full bg-amber-500/15 border-b border-amber-500/30 px-3 sm:px-4 py-1.5 flex items-center justify-between text-xs text-amber-800 dark:text-amber-200 z-30 shrink-0 gap-2">
+        <div className="w-full bg-amber-500/15 border-b border-amber-500/30 px-3 sm:px-4 py-1.5 flex items-center justify-between text-xs text-amber-900 dark:text-amber-200 z-30 shrink-0 gap-2">
           <div className="flex items-center gap-2 min-w-0">
-            <span className="material-symbols-outlined text-base text-amber-600 animate-pulse shrink-0">cloud_off</span>
+            <span className="material-symbols-outlined text-base text-accent-text animate-pulse motion-reduce:animate-none shrink-0">cloud_off</span>
             <span className="truncate sm:whitespace-normal">
               <strong>Live socket disconnected.</strong> <span className="hidden sm:inline">Updates continue automatically over REST background refresh.</span>
             </span>
@@ -305,7 +308,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
             <button
               type="button"
               onClick={() => updateSocketAuth()}
-              className="px-2 sm:px-2.5 py-0.5 min-h-[44px] sm:min-h-0 inline-flex items-center justify-center rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-900 dark:text-amber-100 font-bold text-xs border border-amber-500/30 transition-colors cursor-pointer"
+              className="px-2.5 py-1 min-h-[44px] sm:min-h-[28px] inline-flex items-center justify-center rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-950 dark:text-amber-100 font-bold text-xs border border-amber-500/30 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               Reconnect
             </button>
@@ -318,7 +321,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                 } catch {}
               }}
               aria-label="Dismiss banner"
-              className="p-1 min-h-[44px] min-w-[44px] sm:min-h-0 sm:min-w-0 inline-flex items-center justify-center rounded-lg hover:bg-amber-500/20 text-amber-800 dark:text-amber-200 transition-colors cursor-pointer"
+              className="p-1 min-h-[44px] sm:min-h-[28px] min-w-[44px] sm:min-w-[28px] inline-flex items-center justify-center rounded-lg hover:bg-amber-500/20 text-amber-900 dark:text-amber-200 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               title="Dismiss"
             >
               <span className="material-symbols-outlined text-sm leading-none block">close</span>
@@ -326,7 +329,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
           </div>
         </div>
       )}
-      <header className="h-[50px] md:h-[64px] flex items-center justify-between px-3 sm:px-4 md:px-8 w-full bg-surface-2 border-b border-border z-40 shrink-0 select-none">
+      <header className="h-[50px] md:h-[64px] flex items-center justify-between px-3 sm:px-4 md:px-8 w-full bg-surface-2 border-b border-border z-40 shrink-0">
       <div className="flex items-center gap-2 sm:gap-4 flex-1">
         {/* Mobile Menu Hamburger Button */}
         {onOpenMobileMenu && (
@@ -378,10 +381,13 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
           )}
         >
           <form onSubmit={handleSearchSubmit} className="relative flex-1">
-            <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-muted text-sm">search</span>
+            <label htmlFor="global-spotlight-search" className="sr-only">Search skills, peers, and sessions</label>
+            <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-muted text-sm" aria-hidden="true">search</span>
             <input 
+              id="global-spotlight-search"
               ref={searchInputRef}
-              className="w-full pl-9 pr-16 py-2 bg-surface hover:bg-surface border border-border rounded-xl text-base md:text-xs font-medium text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary focus:bg-surface transition-all" 
+              aria-label="Search skills, peers, and sessions"
+              className="w-full pl-9 pr-16 py-2 bg-surface hover:bg-surface border border-border rounded-xl text-base md:text-xs font-medium text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40 focus:border-primary focus:bg-surface transition-all" 
               placeholder="Search skills, peers, sessions..." 
               type="text" 
               value={searchQuery}
@@ -391,11 +397,12 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
             {searchQuery ? (
               <button
                 type="button"
+                aria-label="Clear search"
                 onClick={() => {
                   setSearchQuery('');
                   searchInputRef.current?.focus();
                 }}
-                className="absolute right-2.5 top-1/2 -translate-y-1/2 p-0.5 text-muted hover:text-text rounded-full"
+                className="absolute right-2 top-1/2 -translate-y-1/2 p-1 min-w-[28px] min-h-[28px] flex items-center justify-center text-muted hover:text-text rounded-full cursor-pointer"
                 title="Clear Search"
               >
                 <span className="material-symbols-outlined text-sm">close</span>
@@ -429,38 +436,39 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                 <div className="p-6 text-center text-muted text-xs">
                   <span className="material-symbols-outlined text-3xl text-muted mb-1">search_off</span>
                   <p className="font-bold text-text">No results found for "{searchQuery}"</p>
-                  <p className="text-xs md:text-[11px] text-muted mt-1">Try searching for "React", "Python", "Maya", or "Cohort"</p>
+                  <p className="text-xs text-muted mt-1">Try searching for "React", "Python", "Maya", or "Cohort"</p>
                 </div>
               ) : (
                 <div className="p-2 space-y-3">
                   {/* Matching Peers / Mentors */}
                   {matchingPeers.length > 0 && (
                     <div>
-                      <div className="text-xs md:text-[10px] font-black uppercase tracking-wider text-muted px-2.5 py-1 flex items-center gap-1">
+                      <div className="text-xs font-black uppercase tracking-wider text-muted px-2.5 py-1 flex items-center gap-1">
                         <span className="material-symbols-outlined text-xs text-primary">group</span>
-                        <span>Mentors & Peers</span>
+                        <span>Mentors &amp; Peers</span>
                       </div>
                       <div className="space-y-0.5 mt-1">
                         {matchingPeers.map(peer => (
-                          <div
+                          <button
                             key={peer.id}
+                            type="button"
                             data-testid={`search-result-peer-${peer.id}`}
                             onClick={() => handleSelectResult(`/marketplace?peer=${peer.id}`)}
-                            className="flex items-center justify-between p-2 rounded-xl hover:bg-surface-2 cursor-pointer transition-colors"
+                            className="w-full text-left flex items-center justify-between p-2 rounded-xl hover:bg-surface-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           >
                             <div className="flex items-center gap-2.5 min-w-0">
                               <img src={peer.avatar || 'https://i.pravatar.cc/150?img=11'} alt={peer.name} className="w-7 h-7 rounded-full object-cover border border-border" />
                               <div className="min-w-0">
                                 <p className="text-xs font-bold text-text truncate">{peer.name}</p>
-                                <p className="text-xs md:text-[10px] text-muted truncate">
+                                <p className="text-xs text-muted truncate">
                                   Teaches: {Array.isArray(peer.skillsTaught) ? peer.skillsTaught.join(', ') : 'Coding & Design'}
                                 </p>
                               </div>
                             </div>
-                            <span className="text-xs md:text-[11px] font-bold text-primary shrink-0">
+                            <span className="text-xs font-bold text-primary-text shrink-0">
                               ₹{peer.hourlyRate || 399}/hr
                             </span>
-                          </div>
+                          </button>
                         ))}
                       </div>
                     </div>
@@ -469,9 +477,9 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                   {/* Matching Skills */}
                   {matchingSkills.length > 0 && (
                     <div>
-                      <div className="text-xs md:text-[10px] font-black uppercase tracking-wider text-muted px-2.5 py-1 flex items-center gap-1">
+                      <div className="text-xs font-black uppercase tracking-wider text-muted px-2.5 py-1 flex items-center gap-1">
                         <span className="material-symbols-outlined text-xs text-primary">school</span>
-                        <span>Skills & Topics</span>
+                        <span>Skills &amp; Topics</span>
                       </div>
                       <div className="flex flex-wrap gap-1.5 px-2 mt-1">
                         {matchingSkills.map(skill => (
@@ -479,7 +487,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                             key={skill}
                             type="button"
                             onClick={() => handleSelectResult(`/marketplace?skill=${encodeURIComponent(skill)}`)}
-                            className="px-2.5 py-1 bg-primary-tint text-primary-text border border-primary/20 rounded-lg text-xs font-bold transition-all flex items-center gap-1 hover:bg-primary-tint/80"
+                            className="px-2.5 py-1.5 min-h-[30px] bg-primary-tint text-primary-text border border-primary/20 rounded-lg text-xs font-bold transition-all flex items-center gap-1 hover:bg-primary-tint/80 cursor-pointer"
                           >
                             <span>{skill}</span>
                             <span className="material-symbols-outlined text-[13px]">arrow_forward</span>
@@ -492,27 +500,28 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                   {/* Matching Sessions */}
                   {matchingSessions.length > 0 && (
                     <div>
-                      <div className="text-xs md:text-[10px] font-semibold uppercase tracking-wider text-muted px-2.5 py-1 flex items-center gap-1">
+                      <div className="text-xs font-semibold uppercase tracking-wider text-muted px-2.5 py-1 flex items-center gap-1">
                         <span className="material-symbols-outlined text-xs text-primary">videocam</span>
-                        <span>Live Classes & Cohorts</span>
+                        <span>Live Classes &amp; Cohorts</span>
                       </div>
                       <div className="space-y-0.5 mt-1">
                         {matchingSessions.map(session => (
-                          <div
+                          <button
                             key={session.id}
+                            type="button"
                             onClick={() => handleSelectResult(`/live/${session.id}`)}
-                            className="flex items-center justify-between p-2 rounded-xl hover:bg-surface-2 cursor-pointer transition-colors"
+                            className="w-full text-left flex items-center justify-between p-2 rounded-xl hover:bg-surface-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           >
                             <div className="min-w-0">
                               <p className="text-xs font-semibold text-text truncate">{session.title}</p>
-                              <p className="text-xs md:text-[10px] text-muted">
+                              <p className="text-xs text-muted">
                                 {session.maxCapacity ? `${session.maxCapacity}-Student Batch` : '1-on-1'} · Teacher: {session.teacher?.name || 'Mentor'}
                               </p>
                             </div>
-                            <span className="px-2 py-0.5 bg-surface-2 text-primary border border-border text-xs md:text-[10px] font-semibold rounded-md shrink-0">
+                            <span className="px-2 py-0.5 bg-surface-2 text-primary-text border border-border text-xs font-semibold rounded-md shrink-0">
                               Join Room
                             </span>
-                          </div>
+                          </button>
                         ))}
                       </div>
                     </div>
@@ -520,24 +529,25 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
 
                   {/* Quick Platform Navigation Pages */}
                   <div>
-                    <div className="text-xs md:text-[10px] font-black uppercase tracking-wider text-muted px-2.5 py-1 flex items-center gap-1">
+                    <div className="text-xs font-black uppercase tracking-wider text-muted px-2.5 py-1 flex items-center gap-1">
                       <span className="material-symbols-outlined text-xs text-muted">explore</span>
                       <span>Quick Navigation</span>
                     </div>
                     <div className="space-y-0.5 mt-1">
                       {matchingPages.map(page => (
-                        <div
+                        <button
                           key={page.path}
+                          type="button"
                           onClick={() => handleSelectResult(page.path)}
-                          className="flex items-center gap-2.5 p-2 rounded-xl hover:bg-surface-2 cursor-pointer transition-colors"
+                          className="w-full text-left flex items-center gap-2.5 p-2 rounded-xl hover:bg-surface-2 cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                         >
                           <span className="material-symbols-outlined text-base text-muted">{page.icon}</span>
                           <div className="min-w-0 flex-1">
                             <p className="text-xs font-bold text-text">{page.label}</p>
-                            <p className="text-xs md:text-[10px] text-muted truncate">{page.desc}</p>
+                            <p className="text-xs text-muted truncate">{page.desc}</p>
                           </div>
                           <span className="material-symbols-outlined text-xs text-muted">chevron_right</span>
-                        </div>
+                        </button>
                       ))}
                     </div>
                   </div>
@@ -545,7 +555,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
               )}
 
               {/* Dropdown Footer */}
-              <div className="p-2 border-t border-border bg-surface-2 flex items-center justify-between text-xs md:text-[11px] text-muted font-medium px-3">
+              <div className="p-2 border-t border-border bg-surface-2 flex items-center justify-between text-xs text-muted font-medium px-3">
                 <span>Press <strong className="font-mono text-text">Enter</strong> to search all in Marketplace</span>
                 <span><strong className="font-mono text-text">Esc</strong> to close</span>
               </div>
@@ -656,31 +666,41 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
           </button>
         )}
 
-        {/* Theme Toggle Button & Dropdown Menu */}
-        <div ref={themeContainerRef} className="hidden md:block relative">
+        {/* Theme Toggle Button & Accessible Dropdown Menu */}
+        <div ref={themeContainerRef} className="hidden md:flex items-center relative">
           <button
+            type="button"
             onClick={() => {
               const currentDark = document.documentElement.getAttribute('data-theme') === 'dark' || document.documentElement.classList.contains('dark');
               setTheme(currentDark ? 'light' : 'dark');
             }}
-            onContextMenu={(e) => {
-              e.preventDefault();
-              setShowThemeMenu(prev => !prev);
-            }}
             aria-label="Toggle theme mode"
-            className="p-2 bg-transparent text-text hover:bg-surface rounded-full transition-colors relative flex items-center justify-center cursor-pointer"
-            title={`Theme: ${theme.charAt(0).toUpperCase() + theme.slice(1)} (Click to switch, right-click for options)`}
+            className="p-2 min-w-[36px] min-h-[36px] bg-transparent text-text hover:bg-surface rounded-l-full transition-colors relative flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            title={`Theme: ${theme.charAt(0).toUpperCase() + theme.slice(1)} (Switch Light/Dark)`}
           >
             <span className="material-symbols-outlined text-text transition-transform duration-200">
               {theme === 'dark' ? 'light_mode' : 'dark_mode'}
             </span>
           </button>
+          <button
+            type="button"
+            onClick={() => setShowThemeMenu(prev => !prev)}
+            aria-label="Theme options"
+            aria-expanded={showThemeMenu}
+            aria-haspopup="menu"
+            className="px-1 py-2 min-w-[24px] min-h-[36px] bg-transparent text-muted hover:text-text hover:bg-surface rounded-r-full transition-colors flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+            title="Select Light, Dark, or System theme"
+          >
+            <span className="material-symbols-outlined text-base">expand_more</span>
+          </button>
 
           {showThemeMenu && (
-            <div className="absolute right-0 mt-2 w-36 bg-surface border border-border rounded-2xl shadow z-50 p-1.5 space-y-0.5 animate-in fade-in zoom-in-95 duration-150">
+            <div role="menu" aria-label="Theme mode options" className="absolute right-0 top-full mt-2 w-36 bg-surface border border-border rounded-2xl shadow z-50 p-1.5 space-y-0.5 animate-in fade-in zoom-in-95 duration-150">
               <button
+                type="button"
+                role="menuitem"
                 onClick={() => { setTheme('light'); setShowThemeMenu(false); }}
-                className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                   theme === 'light' ? 'bg-primary-tint text-primary-text' : 'text-muted hover:bg-surface-2 hover:text-text'
                 }`}
               >
@@ -688,8 +708,10 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                 <span>Light</span>
               </button>
               <button
+                type="button"
+                role="menuitem"
                 onClick={() => { setTheme('dark'); setShowThemeMenu(false); }}
-                className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                   theme === 'dark' ? 'bg-primary-tint text-primary-text' : 'text-muted hover:bg-surface-2 hover:text-text'
                 }`}
               >
@@ -697,8 +719,10 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                 <span>Dark</span>
               </button>
               <button
+                type="button"
+                role="menuitem"
                 onClick={() => { setTheme('system'); setShowThemeMenu(false); }}
-                className={`w-full flex items-center gap-2 px-2.5 py-1.5 rounded-xl text-xs font-semibold transition-colors ${
+                className={`w-full flex items-center gap-2 px-2.5 py-2 rounded-xl text-xs font-semibold transition-colors cursor-pointer ${
                   theme === 'system' ? 'bg-primary-tint text-primary-text' : 'text-muted hover:bg-surface-2 hover:text-text'
                 }`}
               >
@@ -713,12 +737,12 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
         {pendingCount > 0 && (
           <Link
             to="/teacher"
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-700 dark:text-amber-400 border border-amber-500/30 hover:bg-amber-500/25 transition-all text-xs font-bold shrink-0 animate-in fade-in"
+            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 text-amber-800 dark:text-amber-300 border border-amber-500/30 hover:bg-amber-500/25 transition-all text-xs font-bold shrink-0 animate-in fade-in"
             title={`${pendingCount} pending student booking request(s) awaiting your review`}
           >
             <span className="material-symbols-outlined text-sm">mark_email_unread</span>
             <span className="hidden sm:inline">Requests</span>
-            <span className="min-w-4 h-4 px-1 rounded-full bg-amber-600 text-white text-xs md:text-[10px] font-black flex items-center justify-center">
+            <span className="min-w-4 h-4 px-1 rounded-full bg-accent text-slate-950 text-xs font-black flex items-center justify-center">
               {pendingCount > 9 ? '9+' : pendingCount}
             </span>
           </Link>
@@ -727,6 +751,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
         {/* Notifications Icon and Dropdown Panel */}
         <div className="relative">
           <button 
+            type="button"
             onClick={() => {
               setShowNotifications((prev: boolean) => !prev);
               if (!showNotifications && unreadCount > 0) {
@@ -734,12 +759,13 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
               }
             }}
             aria-label="Notifications"
+            aria-expanded={showNotifications}
             className="p-2 bg-transparent text-text hover:bg-surface rounded-full transition-colors relative cursor-pointer min-w-[44px] min-h-[44px] md:min-w-0 md:min-h-0 flex md:inline-block items-center justify-center"
             title="View Notifications"
           >
             <span className="material-symbols-outlined text-text">notifications</span>
             {unreadCount > 0 && (
-              <span className="absolute top-1 right-1 w-4 h-4 bg-danger text-white rounded-full text-xs md:text-[10px] font-bold flex items-center justify-center ring-2 ring-surface-2">
+              <span className="absolute top-1 right-1 w-4 h-4 bg-danger text-on-danger rounded-full text-xs font-bold flex items-center justify-center ring-2 ring-surface-2">
                 {unreadCount > 9 ? '9+' : unreadCount}
               </span>
             )}
@@ -751,7 +777,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                 <div className="flex items-center gap-2">
                   <h4 className="text-sm font-bold text-text">Notifications</h4>
                   {unreadCount > 0 && (
-                    <span className="bg-primary-tint text-primary-text text-xs md:text-[10px] font-bold px-2 py-0.5 rounded-full">
+                    <span className="bg-primary-tint text-primary-text text-xs font-bold px-2 py-0.5 rounded-full">
                       {unreadCount} new
                     </span>
                   )}
@@ -759,13 +785,15 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                 <div className="flex items-center gap-2">
                   {notifications.length > 0 && (
                     <button 
+                      type="button"
                       onClick={clearNotifications}
-                      className="text-xs font-semibold text-muted hover:text-text transition-colors min-h-[44px] sm:min-h-0 flex items-center px-2"
+                      className="text-xs font-semibold text-muted hover:text-text transition-colors min-h-[44px] sm:min-h-0 flex items-center px-2 cursor-pointer"
                     >
                       Clear all
                     </button>
                   )}
                   <button 
+                    type="button"
                     onClick={() => setShowNotifications(false)}
                     aria-label="Close notifications"
                     className="text-muted hover:text-text p-2 rounded-xl min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer"
@@ -780,7 +808,7 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                   <div className="p-8 text-center text-muted space-y-2">
                     <span className="material-symbols-outlined text-3xl text-muted">notifications_off</span>
                     <p className="text-xs font-semibold text-text">No notifications yet</p>
-                    <p className="text-xs md:text-[11px] text-muted">You'll receive alerts for messages & session reminders here.</p>
+                    <p className="text-xs text-muted">You'll receive alerts for messages &amp; session reminders here.</p>
                   </div>
                 ) : (
                   notifications.map((item) => (
@@ -790,15 +818,15 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
                       onClick={() => setShowNotifications(false)}
                       className={`p-3.5 flex items-start gap-3 hover:bg-surface-2 transition-colors ${!item.read ? 'bg-primary-tint/30' : ''}`}
                     >
-                      <div className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center text-on-primary ${item.type === 'reminder' ? 'bg-accent' : 'bg-primary'}`}>
+                      <div className={`w-8 h-8 rounded-full shrink-0 flex items-center justify-center ${item.type === 'reminder' ? 'bg-accent text-slate-950' : 'bg-primary text-on-primary'}`}>
                         <span className="material-symbols-outlined text-sm">{item.type === 'reminder' ? 'alarm' : 'chat'}</span>
                       </div>
                       <div className="flex-1 min-w-0">
                         <div className="flex justify-between items-baseline mb-0.5">
                           <h5 className="text-xs font-bold text-text truncate">{item.title}</h5>
-                          <span className="text-xs md:text-[10px] font-medium text-muted shrink-0">{item.time}</span>
+                          <span className="text-xs font-medium text-muted shrink-0">{item.time}</span>
                         </div>
-                        <p className="text-xs md:text-[11px] text-muted font-medium line-clamp-2 leading-relaxed">{item.body}</p>
+                        <p className="text-xs text-muted font-medium line-clamp-2 leading-relaxed">{item.body}</p>
                       </div>
                     </Link>
                   ))
@@ -839,26 +867,29 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
               <div className="min-w-0">
                 <p className="text-xs font-black text-on-surface flex items-center gap-1.5">
                   <span>Student UPI Payment Submitted</span>
-                  <span className="px-1.5 py-0.2 bg-learning-amber/20 text-learning-amber rounded text-xs md:text-[10px] font-mono font-bold">
+                  <span className="px-1.5 py-0.5 bg-learning-amber/20 text-accent-text rounded text-xs font-mono font-bold">
                     UTR: {incomingPaymentAlert.utrNumber}
                   </span>
                 </p>
-                <p className="text-xs md:text-[11px] text-on-surface-variant truncate">
+                <p className="text-xs text-on-surface-variant truncate">
                   <strong>{incomingPaymentAlert.studentName}</strong> sent <strong>₹{incomingPaymentAlert.amount}</strong> via UPI.
                 </p>
               </div>
             </div>
             <div className="flex items-center gap-1.5 shrink-0">
               <button
+                type="button"
                 onClick={handleConfirmPaymentAlert}
-                className="px-3 py-1.5 bg-teaching-emerald hover:bg-teaching-emerald/90 text-white rounded-xl text-xs font-bold transition-colors flex items-center gap-1 shadow-xs"
+                className="px-3 py-1.5 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold transition-colors flex items-center gap-1 shadow-xs cursor-pointer"
               >
                 <span className="material-symbols-outlined text-sm">check</span>
                 <span>Confirm</span>
               </button>
               <button
+                type="button"
                 onClick={handleDisputePaymentAlert}
-                className="px-2.5 py-1.5 bg-alert-rose/10 hover:bg-alert-rose/20 text-alert-rose rounded-xl text-xs font-bold transition-colors"
+                aria-label="Dispute payment"
+                className="px-2.5 py-1.5 min-w-[36px] min-h-[36px] bg-alert-rose/10 hover:bg-alert-rose/20 text-alert-rose rounded-xl text-xs font-bold transition-colors cursor-pointer flex items-center justify-center"
                 title="Dispute payment"
               >
                 <span className="material-symbols-outlined text-sm">flag</span>
@@ -880,22 +911,29 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
 
       {/* Project Specs & Architecture Modal for Professor Evaluation */}
       {showArchitectureModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-surface border border-outline-variant rounded-3xl w-full max-w-2xl max-h-[90vh] overflow-y-auto shadow-elevation-3 p-6 space-y-5">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="specs-modal-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="bg-surface border border-outline-variant rounded-3xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto shadow-elevation-3 p-6 space-y-5">
             <div className="flex items-start justify-between border-b border-outline-variant/60 pb-3">
               <div>
-                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary text-xs md:text-[11px] font-bold mb-1">
+                <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-primary/10 text-primary-text text-xs font-bold mb-1">
                   <span className="material-symbols-outlined text-xs">school</span>
                   <span>5th Semester Academic Project Specifications</span>
                 </div>
-                <h3 className="text-xl font-black text-on-surface">Mindroot: Peer-to-Peer Academic Skill Exchange</h3>
+                <h3 id="specs-modal-title" className="text-xl font-black text-on-surface">Mindroot: Peer-to-Peer Academic Skill Exchange</h3>
                 <p className="text-xs text-on-surface-variant mt-0.5">
                   Decentralized Student-to-Student Mentorship with Direct P2P UPI Settlements
                 </p>
               </div>
               <button
+                type="button"
+                aria-label="Close specifications modal"
                 onClick={() => setShowArchitectureModal(false)}
-                className="p-1.5 text-on-surface-variant hover:text-on-surface rounded-lg hover:bg-surface-container transition-colors"
+                className="p-2 min-w-[36px] min-h-[36px] text-on-surface-variant hover:text-on-surface rounded-lg hover:bg-surface-container transition-colors flex items-center justify-center cursor-pointer"
               >
                 <span className="material-symbols-outlined">close</span>
               </button>
@@ -904,41 +942,41 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
             {/* Architecture Grid */}
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5">
               <div className="p-4 bg-surface-container rounded-2xl border border-outline-variant/60 space-y-1.5">
-                <div className="flex items-center gap-2 text-primary font-bold text-xs">
+                <div className="flex items-center gap-2 text-primary-text font-bold text-xs">
                   <span className="material-symbols-outlined text-base">devices</span>
                   <span>Frontend Architecture</span>
                 </div>
-                <p className="text-xs md:text-[11px] text-on-surface-variant leading-relaxed">
+                <p className="text-xs text-on-surface-variant leading-relaxed">
                   React 19 with TypeScript, Vite bundler, Tailwind CSS design system, and Zustand global state store. Responsive across mobile and desktop.
                 </p>
               </div>
 
               <div className="p-4 bg-surface-container rounded-2xl border border-outline-variant/60 space-y-1.5">
-                <div className="flex items-center gap-2 text-teaching-emerald font-bold text-xs">
+                <div className="flex items-center gap-2 text-primary-text font-bold text-xs">
                   <span className="material-symbols-outlined text-base">dns</span>
-                  <span>Backend & Real-Time Engine</span>
+                  <span>Backend &amp; Real-Time Engine</span>
                 </div>
-                <p className="text-xs md:text-[11px] text-on-surface-variant leading-relaxed">
+                <p className="text-xs text-on-surface-variant leading-relaxed">
                   Node.js Express REST API, Socket.io bidirectional signaling channel, WebRTC peer-to-peer video mesh, and automated email trigger workers.
                 </p>
               </div>
 
               <div className="p-4 bg-surface-container rounded-2xl border border-outline-variant/60 space-y-1.5">
-                <div className="flex items-center gap-2 text-learning-amber font-bold text-xs">
+                <div className="flex items-center gap-2 text-accent-text font-bold text-xs">
                   <span className="material-symbols-outlined text-base">qr_code_scanner</span>
                   <span>P2P UPI Settlement Layer</span>
                 </div>
-                <p className="text-xs md:text-[11px] text-on-surface-variant leading-relaxed">
+                <p className="text-xs text-on-surface-variant leading-relaxed">
                   Zero-fee student-to-mentor direct UPI transfers with dynamic QR generation, UTR verification, provisional access, and Admin dispute escalation.
                 </p>
               </div>
 
               <div className="p-4 bg-surface-container rounded-2xl border border-outline-variant/60 space-y-1.5">
-                <div className="flex items-center gap-2 text-trust-purple font-bold text-xs">
+                <div className="flex items-center gap-2 text-primary-text font-bold text-xs">
                   <span className="material-symbols-outlined text-base">verified_user</span>
                   <span>Academic Credential Verification</span>
                 </div>
-                <p className="text-xs md:text-[11px] text-on-surface-variant leading-relaxed">
+                <p className="text-xs text-on-surface-variant leading-relaxed">
                   College/Faculty ID upload and validation, verified trust badges, downloadable mentorship certificates, and community moderation.
                 </p>
               </div>
@@ -946,8 +984,8 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
 
             {/* Quick Summary for Professor */}
             <div className="p-4 bg-primary/5 rounded-2xl border border-primary/20 space-y-1">
-              <p className="text-xs font-black text-primary">Academic Evaluation Highlights:</p>
-              <ul className="text-xs md:text-[11px] text-on-surface-variant space-y-1 list-disc list-inside">
+              <p className="text-xs font-black text-primary-text">Academic Evaluation Highlights:</p>
+              <ul className="text-xs text-on-surface-variant space-y-1 list-disc list-inside">
                 <li>Eliminates corporate intermediary fees by routing funds peer-to-peer directly into mentor accounts.</li>
                 <li>Built-in collaborative study scratchpad that auto-saves session notes to student dashboards.</li>
                 <li>Standard RFC-5545 `.ics` and Google Calendar 1-click scheduling sync.</li>
@@ -957,8 +995,9 @@ export function TopBar({ onOpenMobileMenu }: TopBarProps) {
 
             <div className="flex justify-end">
               <button
+                type="button"
                 onClick={() => setShowArchitectureModal(false)}
-                className="px-5 py-2.5 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold transition-colors"
+                className="px-5 py-2.5 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold transition-colors cursor-pointer"
               >
                 Close Specs
               </button>
