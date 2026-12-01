@@ -55,6 +55,7 @@ export default {
         "learning-text": "var(--accent-text)",
 
         danger: "var(--danger)",
+        "on-danger": "var(--on-danger)",
 
         "nav-hover": "var(--nav-hover)",
 
@@ -123,13 +124,13 @@ export default {
         "alert-rose": "var(--danger)",
         "alert-rose-hover": "var(--danger)",
         "alert-rose-container": "var(--surface-2)",
-        "on-alert-rose": "#FFFFFF",
+        "on-alert-rose": "var(--on-danger)",
         "on-alert-rose-container": "var(--danger)",
 
         error: "var(--danger)",
         "error-hover": "var(--danger)",
         "error-container": "var(--surface-2)",
-        "on-error": "#FFFFFF",
+        "on-error": "var(--on-danger)",
         "on-error-container": "var(--danger)",
       },
       backgroundImage: {

@@ -1,6 +1,7 @@
 import { lazy, Suspense } from 'react';
 import type { ReactNode } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { MotionConfig } from 'framer-motion';
 import { AppShell } from './components/layout/AppShell';
 import { ErrorBoundary } from './components/ErrorBoundary';
 import { LiveRoomProvider } from './context/LiveRoomContext';
@@ -73,7 +74,8 @@ function RootRedirect() {
 function App() {
   return (
     <ErrorBoundary>
-      <BrowserRouter>
+      <MotionConfig reducedMotion="user">
+        <BrowserRouter>
         <LiveRoomProvider>
           <AppShell>
             <Suspense fallback={SuspenseFallback}>
@@ -225,6 +227,7 @@ function App() {
       </AppShell>
       </LiveRoomProvider>
       </BrowserRouter>
+      </MotionConfig>
     </ErrorBoundary>
   );
 }

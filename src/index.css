@@ -25,6 +25,7 @@
     --missed-dot: #94A3B8;
     --missed-text: #475569;
     --danger: #DC2626;
+    --on-danger: #FFFFFF;
     --hero: var(--surface);
     --shadow: 0 1px 2px rgba(15, 26, 23, 0.06), 0 4px 16px rgba(15, 26, 23, 0.04);
 
@@ -157,6 +158,7 @@
     --missed-dot: #4B5563;
     --missed-text: #9CA3AF;
     --danger: #F87171;
+    --on-danger: #450A0A;
     --hero: var(--surface);
     --shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.5), 0 2px 6px -1px rgba(0, 0, 0, 0.3);
 
@@ -267,10 +269,9 @@
     --color-sidebar-logo-tile: var(--sidebar-logo-tile);
   }
 
-  /* Smooth 150ms transition on background-color, border-color, and color when switching themes */
-  *,
-  *::before,
-  *::after {
+  /* Smooth 150ms transition on targeted theme surfaces */
+  body,
+  .theme-transition {
     transition-property: background-color, border-color, color;
     transition-duration: 150ms;
     transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1);
@@ -282,7 +283,7 @@
     font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
-    min-height: 100vh;
+    min-height: 100dvh;
     line-height: 1.6;
     text-rendering: optimizeLegibility;
   }
@@ -315,7 +316,7 @@
   [data-theme="dark"] textarea::placeholder,
   .dark input::placeholder,
   .dark textarea::placeholder {
-    color: #64748B;
+    color: #94A3B8;
   }
 
   [data-theme="dark"] input:focus,
@@ -326,11 +327,6 @@
   .dark select:focus {
     border-color: #10B981;
     box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2);
-  }
-
-  /* Prevent broken avatar images from spilling text */
-  img {
-    color: transparent;
   }
 
 }
@@ -393,8 +389,28 @@
   animation: gentle-pulse 2s ease-in-out infinite;
 }
 
+@keyframes shimmer-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+
+.animate-shimmer {
+  animation: shimmer-sweep 2.4s infinite ease-in-out;
+}
+
+@keyframes spin-slow {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+.animate-spin-slow {
+  animation: spin-slow 8s linear infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .animate-gentle-pulse {
+  .animate-gentle-pulse,
+  .animate-shimmer,
+  .animate-spin-slow {
     animation: none !important;
     transform: none !important;
   }
@@ -409,3 +425,74 @@
   -ms-overflow-style: none;
   scrollbar-width: none;
 }
+
+/* Bento Grid System Utilities */
+.bento-card {
+  height: 100%;
+  width: 100%;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 1.25rem;
+  position: relative;
+  overflow: hidden;
+  box-shadow: var(--shadow);
+  transition: transform 0.22s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.22s cubic-bezier(0.16, 1, 0.3, 1), border-color 0.2s ease;
+}
+
+.bento-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(16, 185, 129, 0.35);
+  box-shadow: 0 8px 24px -4px rgba(15, 26, 23, 0.08), 0 2px 6px -1px rgba(15, 26, 23, 0.04);
+}
+
+.bento-card:active {
+  transform: translateY(0px) scale(0.993);
+  transition-duration: 0.08s;
+}
+
+[data-theme="dark"] .bento-card,
+.dark .bento-card {
+  background: var(--surface);
+  border-color: var(--border);
+  box-shadow: var(--shadow);
+}
+
+[data-theme="dark"] .bento-card:hover,
+.dark .bento-card:hover {
+  border-color: rgba(16, 185, 129, 0.35);
+  box-shadow: 0 12px 32px -4px rgba(0, 0, 0, 0.7), 0 0 18px -4px rgba(16, 185, 129, 0.14);
+}
+
+/* Tactile Physics Utilities */
+.spring-tap {
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), box-shadow 0.15s ease;
+}
+.spring-tap:active {
+  transform: scale(0.965);
+}
+
+.spring-press {
+  transition: transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.15s ease, border-color 0.15s ease;
+}
+.spring-press:active {
+  transform: scale(0.95);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .spring-tap:active,
+  .spring-press:active,
+  .bento-card:active,
+  .bento-card:hover {
+    transform: none !important;
+  }
+}
+
+.bento-gradient-hero {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.08) 0%, rgba(16, 185, 129, 0.08) 100%);
+}
+
+[data-theme="dark"] .bento-gradient-hero,
+.dark .bento-gradient-hero {
+  background: linear-gradient(135deg, rgba(99, 102, 241, 0.16) 0%, rgba(16, 185, 129, 0.12) 100%);
+}
+

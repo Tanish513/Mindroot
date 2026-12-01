@@ -31,16 +31,17 @@ export class ErrorBoundary extends Component<Props, State> {
             <div className="w-12 h-12 rounded-xl bg-danger/10 text-danger flex items-center justify-center mx-auto mb-3 border border-danger/20">
               <span className="material-symbols-outlined text-2xl">warning</span>
             </div>
-            <h3 className="text-lg font-bold text-text mb-1">Something went wrong</h3>
+            <h2 className="text-lg font-bold text-text mb-1">Something went wrong</h2>
             <p className="text-xs text-muted mb-5 font-normal leading-relaxed">
               {this.state.error?.message || 'A temporary error occurred while rendering this page.'}
             </p>
             <button
+              type="button"
               onClick={() => {
                 this.setState({ hasError: false, error: null });
                 window.location.reload();
               }}
-              className="w-full py-2.5 px-4 bg-primary hover:bg-primary-hover text-on-primary font-bold text-xs rounded-xl transition-all shadow-xs active:scale-98 cursor-pointer"
+              className="w-full min-h-[44px] py-2.5 px-4 bg-primary hover:bg-primary-hover text-on-primary font-bold text-xs rounded-xl transition-all shadow-xs active:scale-98 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
             >
               Reload Page
             </button>

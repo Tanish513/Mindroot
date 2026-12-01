@@ -201,7 +201,7 @@ export function NotificationManager() {
       triggerToast('reminder', '✅ Booking Accepted!', `You confirmed "${toast.sessionTitle || 'Session'}". Classroom is ready.`, `/live-room/${toast.sessionId}`);
     } catch (err: any) {
       setToasts(prev => prev.map(t => t.id === toast.id ? { ...t, inFlight: false } : t));
-      alert(err.message || 'Failed to accept session');
+      triggerToast('error', 'Accept Failed', err?.message || 'Failed to accept session');
     }
   };
 
@@ -215,7 +215,7 @@ export function NotificationManager() {
       triggerToast('message', 'Booking Declined', `You declined the booking request for "${toast.sessionTitle || 'Session'}". Any held tokens have been refunded.`);
     } catch (err: any) {
       setToasts(prev => prev.map(t => t.id === toast.id ? { ...t, inFlight: false } : t));
-      alert(err.message || 'Failed to decline session');
+      triggerToast('error', 'Decline Failed', err?.message || 'Failed to decline session');
     }
   };
 

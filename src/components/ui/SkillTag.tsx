@@ -41,23 +41,46 @@ export function SkillTag({
     ? 'text-xs px-2 py-0.5 gap-1'
     : 'text-xs px-2.5 py-1 gap-1.5';
 
+  const baseClass = clsx(
+    "inline-flex items-center rounded-lg border font-medium transition-all",
+    onClick && "cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50",
+    sizeStyles,
+    typeStyles[type],
+    className
+  );
+
+  const iconEl = (
+    <span
+      aria-hidden="true"
+      className={clsx("material-symbols-outlined shrink-0", size === 'sm' ? "text-[12px]" : "text-[14px]")}
+    >
+      {defaultIcons[type]}
+    </span>
+  );
+
+  if (onClick && !onRemove) {
+    return (
+      <button type="button" onClick={onClick} className={baseClass}>
+        {iconEl}
+        <span>{label}</span>
+      </button>
+    );
+  }
+
   return (
     <span
       onClick={onClick}
-      className={clsx(
-        "inline-flex items-center rounded-lg border font-medium transition-all select-none",
-        onClick && "cursor-pointer active:scale-95",
-        sizeStyles,
-        typeStyles[type],
-        className
-      )}
+      role={onClick ? 'button' : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onKeyDown={onClick ? (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          onClick();
+        }
+      } : undefined}
+      className={baseClass}
     >
-      <span 
-        aria-hidden="true" 
-        className={clsx("material-symbols-outlined shrink-0", size === 'sm' ? "text-[12px]" : "text-[14px]")}
-      >
-        {defaultIcons[type]}
-      </span>
+      {iconEl}
       <span>{label}</span>
       {onRemove && (
         <button
@@ -67,9 +90,9 @@ export function SkillTag({
             onRemove();
           }}
           aria-label={`Remove ${label}`}
-          className="ml-0.5 rounded p-0.5 hover:bg-black/10 dark:hover:bg-white/10 transition-colors inline-flex items-center justify-center"
+          className="ml-0.5 rounded p-0.5 min-w-[24px] min-h-[24px] hover:bg-black/10 dark:hover:bg-white/10 transition-colors inline-flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
         >
-          <span className="material-symbols-outlined text-[12px]">close</span>
+          <span className="material-symbols-outlined text-[14px]" aria-hidden="true">close</span>
         </button>
       )}
     </span>

@@ -57,7 +57,7 @@ export function StatusBadge({
           className={clsx(
             "material-symbols-outlined shrink-0", 
             size === 'sm' ? "text-[12px]" : "text-[14px]",
-            status === 'live' && "animate-pulse text-primary"
+            status === 'live' && "animate-pulse motion-reduce:animate-none text-primary"
           )}
         >
           {displayIcon}
