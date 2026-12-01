@@ -41,10 +41,10 @@ export default function ForgotPassword() {
   };
 
   return (
-    <div className="min-h-screen bg-bg text-text flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 select-none">
+    <div className="min-h-dvh bg-bg text-text flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md text-center space-y-2">
-        <div className="inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-primary-tint text-primary border border-primary/20 shadow-xs">
-          <span className="material-symbols-outlined text-2xl">lock_reset</span>
+        <div className="inline-flex items-center justify-center h-12 w-12 rounded-2xl bg-primary-tint text-primary-text border border-primary/20 shadow-xs">
+          <span className="material-symbols-outlined text-2xl" aria-hidden="true">lock_reset</span>
         </div>
         <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-text">Reset your password</h1>
         <p className="text-xs text-muted max-w-xs mx-auto leading-relaxed">
@@ -57,7 +57,7 @@ export default function ForgotPassword() {
           {message ? (
             <div className="space-y-4 text-center">
               <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-primary-tint text-primary-text border border-primary/20">
-                <span className="material-symbols-outlined text-xl">mark_email_read</span>
+                <span className="material-symbols-outlined text-xl" aria-hidden="true">mark_email_read</span>
               </div>
               <div className="bg-primary-tint/40 border border-primary/20 text-primary-text rounded-xl p-3.5 text-xs font-semibold leading-relaxed">
                 {message}
@@ -68,7 +68,7 @@ export default function ForgotPassword() {
               <button
                 type="button"
                 onClick={() => navigate('/login')}
-                className="w-full mt-2 py-2.5 px-4 bg-surface-2 hover:bg-surface-2/80 text-text border border-border rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                className="w-full mt-2 py-2.5 px-4 min-h-[44px] bg-surface-2 hover:bg-surface-2/80 text-text border border-border rounded-xl text-xs font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 Back to Sign In
               </button>
@@ -76,23 +76,24 @@ export default function ForgotPassword() {
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4">
               {error && (
-                <div className="bg-danger/10 border border-danger/20 text-danger rounded-xl p-3 text-xs font-semibold flex items-center gap-2">
-                  <span className="material-symbols-outlined text-base shrink-0">error</span>
+                <div role="alert" className="bg-danger/10 border border-danger/20 text-danger rounded-xl p-3 text-xs font-semibold flex items-center gap-2">
+                  <span className="material-symbols-outlined text-base shrink-0" aria-hidden="true">error</span>
                   <span>{error}</span>
                 </div>
               )}
 
               <div className="space-y-1">
-                <label className="block text-xs font-semibold text-text">Email Address</label>
+                <label htmlFor="forgot-email" className="block text-xs font-semibold text-text">Email Address</label>
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3 top-2.5 text-muted text-lg">mail</span>
+                  <span className="material-symbols-outlined absolute left-3 top-2.5 text-muted text-lg" aria-hidden="true">mail</span>
                   <input
+                    id="forgot-email"
                     type="email"
                     required
                     placeholder="alex@example.com"
                     value={email}
                     onChange={e => setEmail(e.target.value)}
-                    className="w-full pl-9 pr-3.5 py-2.5 bg-surface rounded-xl border border-border text-xs font-medium text-text placeholder:text-muted outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+                    className="w-full pl-9 pr-3.5 py-2.5 min-h-[44px] bg-surface rounded-xl border border-border text-sm sm:text-xs font-medium text-text placeholder:text-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 transition-all"
                   />
                 </div>
               </div>
@@ -100,7 +101,7 @@ export default function ForgotPassword() {
               <button
                 type="submit"
                 disabled={loading}
-                className="w-full py-2.5 px-4 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer min-h-[40px]"
+                className="w-full py-2.5 px-4 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-2 transition-all disabled:opacity-50 cursor-pointer min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 focus-visible:ring-offset-surface"
               >
                 {loading ? (
                   <>
@@ -119,7 +120,7 @@ export default function ForgotPassword() {
                 <button
                   type="button"
                   onClick={() => navigate('/login')}
-                  className="text-xs font-medium text-muted hover:text-text transition-colors cursor-pointer"
+                  className="py-2 px-3 min-h-[36px] text-xs font-medium text-muted hover:text-text transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg"
                 >
                   ← Back to Sign In
                 </button>

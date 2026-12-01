@@ -335,85 +335,90 @@ export function Notes() {
   };
 
   return (
-    <div className="max-w-6xl mx-auto space-y-6 select-none pb-12">
-      {/* Page Header with Tabs */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 border-b border-border pb-4">
-        <div>
-          <div className="flex items-center gap-2">
-            <span className="material-symbols-outlined text-primary text-2xl">edit_note</span>
-            <h1 className="text-xl sm:text-2xl font-bold text-text tracking-tight">Notes & Learning Journal</h1>
-          </div>
-          <p className="text-xs sm:text-sm text-muted font-normal mt-0.5">
-            Capture freeform notes, share lecture notes with students, and maintain your daily journal.
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-start">
-          {/* Two Tabs: All Notes & Daily */}
-          <div className="flex items-center p-1 bg-surface-2 rounded-xl border border-border">
-            <button
-              onClick={() => switchTab('all')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer min-h-[36px] ${
-                activeTab === 'all'
-                  ? 'bg-surface text-text shadow-sm'
-                  : 'text-muted hover:text-text'
-              }`}
-            >
-              All Notes
-            </button>
-            <button
-              onClick={() => switchTab('daily')}
-              className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 min-h-[36px] ${
-                activeTab === 'daily'
-                  ? 'bg-surface text-text shadow-sm'
-                  : 'text-muted hover:text-text'
-              }`}
-            >
-              <span>Daily</span>
-              {dailyNoteDatesSet.has(todayStr) && (
-                <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
-              )}
-            </button>
-          </div>
-
-          {/* Export button dropdown */}
-          <div className="relative group">
-            <button
-              className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-border bg-surface text-text hover:bg-surface-2 flex items-center gap-1 cursor-pointer shadow-sm min-h-[36px]"
-              title="Export daily notes"
-            >
-              <span className="material-symbols-outlined text-sm">download</span>
-              <span className="hidden sm:inline">Export</span>
-            </button>
-            <div className="absolute right-0 top-full mt-1 w-44 bg-surface border border-border rounded-xl shadow-xl p-1 z-50 hidden group-hover:block">
-              <a
-                href={api.exportDailyNotesUrl('zip')}
-                download="mindroot-daily-notes.zip"
-                className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-text hover:bg-surface-2 rounded-lg"
-              >
-                <span className="material-symbols-outlined text-sm">folder_zip</span>
-                <span>Export as .ZIP</span>
-              </a>
-              <a
-                href={api.exportDailyNotesUrl('md')}
-                download="mindroot-daily-notes.md"
-                className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-text hover:bg-surface-2 rounded-lg"
-              >
-                <span className="material-symbols-outlined text-sm">article</span>
-                <span>Export single .MD</span>
-              </a>
+    <div className="max-w-6xl mx-auto space-y-6 pb-12">
+      {/* Hero Header Card */}
+      <div className="relative overflow-hidden rounded-2xl bg-surface border border-border p-6 md:p-8 shadow-xs">
+        <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
+          <div className="space-y-2 max-w-xl">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-2 text-text border border-border text-xs font-semibold tracking-wide uppercase">
+              <span className="material-symbols-outlined text-sm text-primary">edit_note</span>
+              Study Workspace & Daily Journal
             </div>
+            <h1 className="text-2xl md:text-3xl font-bold tracking-tight text-text">
+              Notes & Learning Journal
+            </h1>
+            <p className="text-sm text-muted font-normal leading-relaxed">
+              Capture freeform notes, share lecture notes with students, and maintain your daily journal.
+            </p>
           </div>
 
-          {activeTab === 'all' && (
-            <button
-              onClick={handleCreateNewNote}
-              className="px-4 py-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-semibold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0 min-h-[36px]"
-            >
-              <span className="material-symbols-outlined text-base">add</span>
-              <span>New Note</span>
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2.5 self-stretch sm:self-auto justify-between sm:justify-start">
+            {/* Two Tabs: All Notes & Daily */}
+            <div className="flex items-center p-1 bg-surface-2 rounded-xl border border-border">
+              <button
+                onClick={() => switchTab('all')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer min-h-[38px] ${
+                  activeTab === 'all'
+                    ? 'bg-surface text-text shadow-sm'
+                    : 'text-muted hover:text-text'
+                }`}
+              >
+                All Notes
+              </button>
+              <button
+                onClick={() => switchTab('daily')}
+                className={`px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer flex items-center gap-1.5 min-h-[38px] ${
+                  activeTab === 'daily'
+                    ? 'bg-surface text-text shadow-sm'
+                    : 'text-muted hover:text-text'
+                }`}
+              >
+                <span>Daily</span>
+                {dailyNoteDatesSet.has(todayStr) && (
+                  <span className="w-1.5 h-1.5 rounded-full bg-accent animate-pulse" />
+                )}
+              </button>
+            </div>
+
+            {/* Export button dropdown */}
+            <div className="relative group">
+              <button
+                className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-border bg-surface text-text hover:bg-surface-2 flex items-center gap-1 cursor-pointer shadow-sm min-h-[38px]"
+                title="Export daily notes"
+              >
+                <span className="material-symbols-outlined text-sm">download</span>
+                <span className="hidden sm:inline">Export</span>
+              </button>
+              <div className="absolute right-0 top-full mt-1 w-44 bg-surface border border-border rounded-xl shadow-xl p-1 z-50 hidden group-hover:block">
+                <a
+                  href={api.exportDailyNotesUrl('zip')}
+                  download="mindroot-daily-notes.zip"
+                  className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-text hover:bg-surface-2 rounded-lg"
+                >
+                  <span className="material-symbols-outlined text-sm">folder_zip</span>
+                  <span>Export as .ZIP</span>
+                </a>
+                <a
+                  href={api.exportDailyNotesUrl('md')}
+                  download="mindroot-daily-notes.md"
+                  className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-text hover:bg-surface-2 rounded-lg"
+                >
+                  <span className="material-symbols-outlined text-sm">article</span>
+                  <span>Export single .MD</span>
+                </a>
+              </div>
+            </div>
+
+            {activeTab === 'all' && (
+              <button
+                onClick={handleCreateNewNote}
+                className="px-4 py-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-semibold transition-all shadow-sm flex items-center gap-1.5 cursor-pointer shrink-0 min-h-[38px]"
+              >
+                <span className="material-symbols-outlined text-base">add</span>
+                <span>New Note</span>
+              </button>
+            )}
+          </div>
         </div>
       </div>
 
@@ -532,7 +537,7 @@ export function Notes() {
                             </span>
                           )}
                           {isShared && (
-                            <span className="px-2 py-0.5 rounded-full bg-accent/10 text-accent font-semibold text-xs border border-accent/20 flex items-center gap-1">
+                            <span className="px-2 py-0.5 rounded-full bg-accent-tint text-accent-text font-semibold text-xs border border-accent/25 flex items-center gap-1">
                               <span className="material-symbols-outlined text-xs">share</span>
                               <span>{isAuthor ? 'Shared' : 'Shared by Mentor'}</span>
                             </span>

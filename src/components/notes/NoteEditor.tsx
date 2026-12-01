@@ -478,7 +478,7 @@ export const NoteEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(({
           </span>
           {/* Status Badge */}
           {!isReadOnly && (
-            <span className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+            <span className={`text-xs font-semibold px-2 py-0.5 rounded-full ${
               saveStatus === 'saving'
                 ? 'bg-accent-tint text-accent-text'
                 : saveStatus === 'saved'
@@ -494,7 +494,7 @@ export const NoteEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(({
             </span>
           )}
           {isReadOnly && (
-            <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-accent-tint text-accent-text">
+            <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-accent-tint text-accent-text">
               Read-only
             </span>
           )}
@@ -593,7 +593,7 @@ export const NoteEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(({
           {/* Mentor-only sharing toggle */}
           {sessionId && isMentorOfSession && !isReadOnly && (
             <div className="flex items-center gap-2 pl-2 border-l border-border">
-              <label className="flex items-center gap-2 cursor-pointer select-none">
+              <label className="flex items-center gap-2 cursor-pointer">
                 <input
                   type="checkbox"
                   checked={visibility === 'shared'}
@@ -602,14 +602,14 @@ export const NoteEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(({
                 />
                 <span className="font-bold text-text">Share with student</span>
               </label>
-              <span className="text-muted text-[11px]">
+              <span className="text-muted text-xs">
                 ({studentName} will be able to read this note)
               </span>
             </div>
           )}
 
           {visibility === 'shared' && !isMentorOfSession && (
-            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-accent-tint text-accent-text font-bold text-[11px]">
+            <div className="flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-accent-tint text-accent-text font-bold text-xs">
               <span className="material-symbols-outlined text-xs">share</span>
               <span>Shared note</span>
             </div>
@@ -822,7 +822,7 @@ export const NoteEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(({
           </div>
 
           {uploadError && (
-            <p className="text-danger text-[11px] font-semibold">{uploadError}</p>
+            <p className="text-danger text-xs font-semibold">{uploadError}</p>
           )}
 
           {/* Attachment Chips / Thumbnails */}
@@ -840,7 +840,7 @@ export const NoteEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(({
                       <button
                         type="button"
                         onClick={() => setPreviewAttachment({ ...att, resolvedUrl })}
-                        className="cursor-pointer hover:opacity-80 transition-opacity focus:outline-none shrink-0"
+                        className="cursor-pointer hover:opacity-80 transition-opacity focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary rounded-lg shrink-0"
                         title="Click to preview image"
                       >
                         <img
@@ -853,7 +853,7 @@ export const NoteEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(({
                         />
                       </button>
                     ) : (
-                      <span className="material-symbols-outlined text-accent text-lg shrink-0">picture_as_pdf</span>
+                      <span className="material-symbols-outlined text-accent-text text-lg shrink-0">picture_as_pdf</span>
                     )}
 
                     <button
@@ -865,13 +865,13 @@ export const NoteEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(({
                           window.open(resolvedUrl, '_blank', 'noopener,noreferrer');
                         }
                       }}
-                      className="truncate text-text hover:text-primary font-medium hover:underline max-w-[120px] sm:max-w-[150px] text-left cursor-pointer"
+                      className="truncate text-text hover:text-primary-text font-medium hover:underline max-w-[120px] sm:max-w-[150px] text-left cursor-pointer"
                       title={isImage ? `Preview ${att.name}` : `Open ${att.name}`}
                     >
                       {att.name}
                     </button>
 
-                    <span className="text-[10px] text-muted whitespace-nowrap shrink-0">
+                    <span className="text-xs text-muted whitespace-nowrap shrink-0">
                       ({(att.size / (1024 * 1024)).toFixed(1)} MB)
                     </span>
 
@@ -941,14 +941,16 @@ export const NoteEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(({
             </p>
             <div className="flex items-center justify-end gap-2 pt-2">
               <button
+                type="button"
                 onClick={() => setShowDeleteConfirm(false)}
-                className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-border text-muted hover:text-text cursor-pointer"
+                className="min-h-[36px] px-3 py-1.5 text-xs font-semibold rounded-xl border border-border text-muted hover:text-text cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 Cancel
               </button>
               <button
+                type="button"
                 onClick={handleDelete}
-                className="px-3.5 py-1.5 text-xs font-bold rounded-xl bg-danger text-white hover:bg-danger/90 cursor-pointer shadow"
+                className="min-h-[36px] px-3.5 py-1.5 text-xs font-bold rounded-xl bg-danger text-on-danger hover:bg-danger/90 cursor-pointer shadow focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
               >
                 Delete Note
               </button>
@@ -959,24 +961,27 @@ export const NoteEditor = forwardRef<NoteEditorHandle, NoteEditorProps>(({
       {/* Image Preview / Lightbox Modal */}
       {previewAttachment && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Preview ${previewAttachment.name}`}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-xs p-4"
           onClick={() => setPreviewAttachment(null)}
           onKeyDown={e => e.key === 'Escape' && setPreviewAttachment(null)}
           tabIndex={0}
         >
           <div
-            className="bg-surface border border-border rounded-2xl max-w-4xl max-h-[90vh] w-full flex flex-col overflow-hidden shadow-2xl"
+            className="bg-surface border border-border rounded-2xl max-w-4xl max-h-[90dvh] w-full flex flex-col overflow-hidden shadow-2xl"
             onClick={e => e.stopPropagation()}
           >
             {/* Lightbox Header */}
             <div className="flex items-center justify-between px-4 py-3 border-b border-border bg-surface-2">
               <div className="flex items-center gap-2 min-w-0">
-                <span className="material-symbols-outlined text-primary text-lg">image</span>
+                <span className="material-symbols-outlined text-primary-text text-lg">image</span>
                 <span className="text-xs font-bold text-text truncate max-w-md" title={previewAttachment.name}>
                   {previewAttachment.name}
                 </span>
                 {previewAttachment.size > 0 && (
-                  <span className="text-[11px] text-muted whitespace-nowrap">
+                  <span className="text-xs text-muted whitespace-nowrap">
                     ({(previewAttachment.size / (1024 * 1024)).toFixed(1)} MB)
                   </span>
                 )}

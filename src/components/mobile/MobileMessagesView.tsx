@@ -1,5 +1,6 @@
 import { useState, useRef, useEffect } from 'react';
 import clsx from 'clsx';
+import { Avatar } from '../ui/Avatar';
 
 interface MobileMessagesViewProps {
   peers: any[];
@@ -71,14 +72,14 @@ export function MobileMessagesView({
   // If no peer is selected, show contacts list
   if (!activePeerId || !activePeer) {
     return (
-      <div className="flex flex-col min-h-[calc(100vh-120px)] pb-20 select-none">
+      <div className="flex flex-col min-h-[calc(100dvh-120px)] pb-20">
         {/* Header */}
         <div className="px-4 py-3 flex items-center justify-between border-b border-border bg-surface/95 backdrop-blur-md sticky top-0 z-30">
           <div>
             <h1 className="text-lg font-bold tracking-tight text-text">Messages</h1>
             <p className="text-xs text-muted">Direct chats with your peer mentors</p>
           </div>
-          <span className="text-xs font-bold text-primary bg-primary-tint/30 px-2 py-0.5 rounded-full border border-primary/20">
+          <span className="text-xs font-bold text-primary-text bg-primary-tint/30 px-2 py-0.5 rounded-full border border-primary/20">
             {filteredPeers.length} active
           </span>
         </div>
@@ -86,15 +87,18 @@ export function MobileMessagesView({
         {/* Search */}
         <div className="px-4 py-2.5">
           <div className="relative">
-            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted text-lg">
+            <label htmlFor="mobile-messages-search" className="sr-only">Search conversations</label>
+            <span className="material-symbols-outlined absolute left-3 top-1/2 -translate-y-1/2 text-muted text-lg" aria-hidden="true">
               search
             </span>
             <input
+              id="mobile-messages-search"
               type="text"
+              aria-label="Search conversations"
               value={mobileSearch}
               onChange={e => setMobileSearch(e.target.value)}
               placeholder="Search conversations..."
-              className="w-full pl-9 pr-4 py-2 bg-surface border border-border rounded-xl text-base font-medium text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/20"
+              className="w-full pl-9 pr-4 py-2 bg-surface border border-border rounded-xl text-base font-medium text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40"
             />
           </div>
         </div>
@@ -114,14 +118,13 @@ export function MobileMessagesView({
                   onClick={() => setActivePeerId(peer.id)}
                   className="w-full flex items-center gap-3 px-4 py-3 text-left hover:bg-surface-2 active:bg-surface-2 transition-colors cursor-pointer"
                 >
-                  <div className="relative shrink-0">
-                    <img
-                      src={peer.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=128&q=80'}
-                      alt={peer.name}
-                      className="w-12 h-12 rounded-full object-cover border border-border"
-                    />
-                    <span className="absolute bottom-0 right-0 w-3 h-3 bg-primary rounded-full border-2 border-surface" />
-                  </div>
+                  <Avatar
+                    name={peer.name}
+                    src={peer.avatar}
+                    size="lg"
+                    showStatus={true}
+                    isOnline={true}
+                  />
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center justify-between">
                       <span className="text-xs font-bold text-text truncate">
@@ -144,7 +147,7 @@ export function MobileMessagesView({
 
   // Active chat thread
   return (
-    <div className="flex flex-col h-[calc(100dvh-120px)] relative select-none">
+    <div className="flex flex-col h-[calc(100dvh-120px)] relative">
       {/* Sticky Thread Header */}
       <div className="px-3 py-2 bg-surface/95 backdrop-blur-md border-b border-border flex items-center justify-between sticky top-0 z-30 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
@@ -155,14 +158,13 @@ export function MobileMessagesView({
           >
             <span className="material-symbols-outlined text-xl">arrow_back</span>
           </button>
-          <div className="relative shrink-0">
-            <img
-              src={activePeer.avatar || 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?auto=format&fit=crop&w=128&q=80'}
-              alt={activePeer.name}
-              className="w-9 h-9 rounded-full object-cover border border-border"
-            />
-            <span className="absolute bottom-0 right-0 w-2.5 h-2.5 bg-primary rounded-full border-2 border-surface" />
-          </div>
+          <Avatar
+            name={activePeer.name}
+            src={activePeer.avatar}
+            size="sm"
+            showStatus={true}
+            isOnline={true}
+          />
           <div className="min-w-0">
             <h2 className="text-xs font-bold text-text truncate">{activePeer.name}</h2>
             <div className="flex items-center gap-1 text-xs text-muted">
@@ -376,12 +378,15 @@ export function MobileMessagesView({
 
           {/* Text Input */}
           <div className="flex-1 relative">
+            <label htmlFor="mobile-message-composer" className="sr-only">Message {activePeer.name}</label>
             <input
+              id="mobile-message-composer"
               type="text"
+              aria-label={`Message ${activePeer.name}`}
               value={inputText}
               onChange={e => setInputText(e.target.value)}
               placeholder={`Message ${activePeer.name.split(' ')[0]}...`}
-              className="w-full h-11 bg-surface border border-border rounded-full pl-4 pr-10 text-base font-medium text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/20 shadow-inner"
+              className="w-full h-11 bg-surface border border-border rounded-full pl-4 pr-10 text-base font-medium text-text placeholder:text-muted focus:outline-none focus:ring-2 focus:ring-primary/40 shadow-inner"
             />
           </div>
 

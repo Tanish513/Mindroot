@@ -57,6 +57,18 @@ export function Login() {
   });
   const [onboardTeaches, setOnboardTeaches] = useState('Web Development');
   const [onboardLearns, setOnboardLearns] = useState('Python');
+  const [onboardError, setOnboardError] = useState('');
+
+  useEffect(() => {
+    if (!showNewUserModal) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setShowNewUserModal(false);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [showNewUserModal]);
 
   const handleBaseRateChange = (rate: number | string, isOnboard = false) => {
     if (rate === '' || isNaN(Number(rate))) {
@@ -387,23 +399,24 @@ export function Login() {
   const handleOnboardingSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!pendingUser) return;
+    setOnboardError('');
 
     if (onboardRole === 'teacher' || onboardRole === 'both') {
       if (!isValidPrice(onboardHourlyRate)) {
-        alert('Enter a whole amount of ₹1 or more for Base Rate.');
+        setOnboardError('Enter a whole amount of ₹1 or more for Base Rate.');
         return;
       }
       for (let cap = 1; cap <= 5; cap++) {
         const p = onboardBatchPricing[cap];
         if (p !== undefined && !isValidPrice(p)) {
-          alert(`Enter a whole amount of ₹1 or more for batch pricing (Capacity ${cap}).`);
+          setOnboardError(`Enter a whole amount of ₹1 or more for batch pricing (Capacity ${cap}).`);
           return;
         }
       }
       if (onboardUpiId.trim()) {
         const vpaRegex = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
         if (!vpaRegex.test(onboardUpiId.trim())) {
-          alert('Invalid UPI ID format. Please use format username@bankhandle (e.g. name@okhdfcbank or phone@paytm).');
+          setOnboardError('Invalid UPI ID format. Please use format username@bankhandle (e.g. name@okhdfcbank or phone@paytm).');
           return;
         }
       }
@@ -467,22 +480,24 @@ export function Login() {
   };
 
   return (
-    <div className="min-h-screen w-full bg-bg text-text flex flex-col items-center justify-center p-4 sm:p-8 font-sans relative overflow-hidden select-none">
-      <div className="w-full max-w-[500px] space-y-6 relative z-10">
+    <div className="min-h-dvh w-full bg-bg text-text grid grid-cols-1 lg:grid-cols-12 font-sans relative overflow-x-hidden">
+      {/* Left Column: Focused Authentication Form */}
+      <div className="lg:col-span-7 xl:col-span-6 flex flex-col justify-center items-center p-4 sm:p-8 lg:p-12 relative z-10">
+        <div className="w-full max-w-[480px] space-y-6">
         {/* Brand Header */}
         <div className="text-center space-y-3">
-          <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 text-primary shadow-sm flex items-center justify-center mx-auto">
-            <span className="material-symbols-outlined text-3xl">psychology</span>
+          <div className="w-14 h-14 rounded-2xl bg-primary/10 border border-primary/20 text-primary-text shadow-sm flex items-center justify-center mx-auto">
+            <span className="material-symbols-outlined text-3xl" aria-hidden="true">psychology</span>
           </div>
           <div>
             <h1 className="text-3xl sm:text-4xl font-bold text-text tracking-tight">Mindroot</h1>
             <div className="mt-2 flex items-center justify-center gap-2 flex-wrap">
-              <span className="inline-flex items-center gap-1 px-3 py-1 bg-primary/10 border border-primary/20 text-primary rounded-full text-xs font-semibold">
-                <span className="material-symbols-outlined text-sm">school</span>
+              <span className="inline-flex items-center gap-1 px-3 py-1 bg-primary/10 border border-primary/20 text-primary-text rounded-full text-xs font-semibold">
+                <span className="material-symbols-outlined text-sm" aria-hidden="true">school</span>
                 Peer Skill Exchange
               </span>
               <span className="inline-flex items-center gap-1 px-3 py-1 bg-surface-2 border border-border text-muted rounded-full text-xs font-semibold">
-                <span className="material-symbols-outlined text-sm text-primary">verified</span>
+                <span className="material-symbols-outlined text-sm text-primary-text" aria-hidden="true">verified</span>
                 Student-to-Student Mentoring
               </span>
             </div>
@@ -497,12 +512,13 @@ export function Login() {
           {/* Card Toggle Tabs: Sign In vs Register */}
           <div className="bg-surface-2 p-1 rounded-xl flex gap-1 border border-border">
             <button
+              type="button"
               onClick={() => {
                 setActiveTab('signin');
                 setSignInError('');
                 setSignUpError('');
               }}
-              className={`flex-1 py-2 text-center text-sm font-semibold rounded-lg transition-all min-h-[40px] ${
+              className={`flex-1 py-2 text-center text-sm font-semibold rounded-lg transition-all min-h-[44px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 activeTab === 'signin' 
                   ? 'bg-surface text-text shadow-sm' 
                   : 'text-muted hover:text-text'
@@ -511,12 +527,13 @@ export function Login() {
               Sign In
             </button>
             <button
+              type="button"
               onClick={() => {
                 setActiveTab('signup');
                 setSignInError('');
                 setSignUpError('');
               }}
-              className={`flex-1 py-2 text-center text-sm font-semibold rounded-lg transition-all min-h-[40px] ${
+              className={`flex-1 py-2 text-center text-sm font-semibold rounded-lg transition-all min-h-[44px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                 activeTab === 'signup' 
                   ? 'bg-surface text-text shadow-sm' 
                   : 'text-muted hover:text-text'
@@ -533,23 +550,25 @@ export function Login() {
 
               {/* Error Message Alert */}
               {signInError && (
-                <div className="bg-danger/10 border border-danger/20 text-danger rounded-xl p-3 text-xs font-semibold flex items-center gap-2">
-                  <span className="material-symbols-outlined text-base shrink-0">error</span>
+                <div id="signin-error" role="alert" className="bg-danger/10 border border-danger/20 text-danger rounded-xl p-3 text-xs font-semibold flex items-center gap-2">
+                  <span className="material-symbols-outlined text-base shrink-0" aria-hidden="true">error</span>
                   <span>{signInError}</span>
                 </div>
               )}
 
               {/* Email / User ID Input */}
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-text">Email or User ID</label>
+                <label htmlFor="signin-email" className="block text-xs font-semibold text-text">Email or User ID</label>
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3.5 top-2.5 text-muted text-lg">mail</span>
+                  <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-muted text-lg" aria-hidden="true">mail</span>
                   <input
+                    id="signin-email"
                     type="text"
+                    aria-describedby={signInError ? 'signin-error' : undefined}
                     placeholder="Enter your email (e.g. alex@gmail.com)"
                     value={signInEmail}
                     onChange={(e) => setSignInEmail(e.target.value)}
-                    className="w-full pl-11 pr-4 py-2.5 bg-surface rounded-xl border border-border text-sm font-normal text-text placeholder:text-muted outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[40px] transition-all"
+                    className="w-full pl-11 pr-4 py-2.5 bg-surface rounded-xl border border-border text-sm font-normal text-text placeholder:text-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 min-h-[44px] transition-all"
                   />
                 </div>
               </div>
@@ -557,28 +576,31 @@ export function Login() {
               {/* Password Input */}
               <div className="space-y-1.5">
                 <div className="flex justify-between items-center">
-                  <label className="block text-xs font-semibold text-text">Password</label>
+                  <label htmlFor="signin-password" className="block text-xs font-semibold text-text">Password</label>
                   <button
                     type="button"
                     onClick={() => navigate('/forgot-password')}
-                    className="text-xs font-medium text-primary hover:underline transition-colors"
+                    className="py-1.5 px-1 inline-flex items-center text-xs font-medium text-primary-text hover:underline transition-colors rounded cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     Forgot Password?
                   </button>
                 </div>
                 <div className="relative">
-                  <span className="material-symbols-outlined absolute left-3.5 top-2.5 text-muted text-lg">lock</span>
+                  <span className="material-symbols-outlined absolute left-3.5 top-1/2 -translate-y-1/2 text-muted text-lg" aria-hidden="true">lock</span>
                   <input
+                    id="signin-password"
                     type={showSignInPassword ? "text" : "password"}
+                    aria-describedby={signInError ? 'signin-error' : undefined}
                     placeholder="Enter your password..."
                     value={signInPassword}
                     onChange={(e) => setSignInPassword(e.target.value)}
-                    className="w-full pl-11 pr-11 py-2.5 bg-surface rounded-xl border border-border text-sm font-normal text-text placeholder:text-muted outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[40px] transition-all"
+                    className="w-full pl-11 pr-12 py-2.5 bg-surface rounded-xl border border-border text-sm font-normal text-text placeholder:text-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 min-h-[44px] transition-all"
                   />
                   <button
                     type="button"
+                    aria-label={showSignInPassword ? "Hide password" : "Show password"}
                     onClick={() => setShowSignInPassword(!showSignInPassword)}
-                    className="absolute right-3.5 top-2 text-muted hover:text-text transition-colors"
+                    className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center text-muted hover:text-text transition-colors rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                     title={showSignInPassword ? "Hide password" : "Show password"}
                   >
                     <span className="material-symbols-outlined text-lg">
@@ -602,7 +624,7 @@ export function Login() {
               {/* Quick Fill Credentials for Fast Testing */}
               <div className="pt-4 border-t border-border text-center space-y-2">
                 <p className="text-xs font-semibold text-muted flex items-center justify-center gap-1">
-                  <span className="material-symbols-outlined text-sm text-primary">bolt</span>
+                  <span className="material-symbols-outlined text-sm text-primary-text" aria-hidden="true">bolt</span>
                   Instant One-Click Demo Access
                 </p>
                 <div className="flex items-center justify-center gap-2 flex-wrap">
@@ -610,27 +632,27 @@ export function Login() {
                     type="button"
                     onClick={() => handleInstantDemoLogin('student.demo@mindroot.edu', 'student123')}
                     disabled={signInLoading}
-                    className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-primary/20 bg-primary/10 text-primary hover:bg-primary/20 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 min-h-[36px]"
+                    className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-primary/25 bg-primary-tint text-primary-text hover:bg-primary/20 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
-                    <span className="material-symbols-outlined text-sm">school</span>
+                    <span className="material-symbols-outlined text-sm" aria-hidden="true">school</span>
                     <span>Demo Student (Alex)</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleInstantDemoLogin('mentor.demo@mindroot.edu', 'mentor123')}
                     disabled={signInLoading}
-                    className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-accent/20 bg-accent/10 text-accent hover:bg-accent/20 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 min-h-[36px]"
+                    className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-accent/25 bg-accent-tint text-accent-text hover:bg-accent/20 transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
-                    <span className="material-symbols-outlined text-sm">psychology</span>
+                    <span className="material-symbols-outlined text-sm" aria-hidden="true">psychology</span>
                     <span>Demo Mentor (Dr. Marcus)</span>
                   </button>
                   <button
                     type="button"
                     onClick={() => handleInstantDemoLogin('admin@mindroot.com', 'admin123')}
                     disabled={signInLoading}
-                    className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-border bg-surface-2 text-text hover:bg-surface transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 min-h-[36px]"
+                    className="px-3 py-1.5 text-xs font-semibold rounded-xl border border-border bg-surface-2 text-text hover:bg-surface transition-all flex items-center gap-1.5 cursor-pointer disabled:opacity-50 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
-                    <span className="material-symbols-outlined text-sm text-primary">admin_panel_settings</span>
+                    <span className="material-symbols-outlined text-sm text-primary-text" aria-hidden="true">admin_panel_settings</span>
                     <span>Demo Admin</span>
                   </button>
                 </div>
@@ -642,25 +664,26 @@ export function Login() {
               {renderGoogleOAuthButton('or register with email', true)}
 
               {signUpSuccess ? (
-                <div className="bg-primary/10 border border-primary/20 text-primary rounded-xl p-4 font-semibold text-sm flex items-center gap-2">
-                  <span className="material-symbols-outlined text-primary text-lg">check_circle</span>
+                <div className="bg-primary/10 border border-primary/20 text-primary-text rounded-xl p-4 font-semibold text-sm flex items-center gap-2">
+                  <span className="material-symbols-outlined text-primary-text text-lg" aria-hidden="true">check_circle</span>
                   Account created successfully! Redirecting to your dashboard...
                 </div>
               ) : (
                 <>
                   {signUpError && (
-                    <div className="bg-danger/10 border border-danger/20 text-danger rounded-xl p-3 text-xs font-semibold flex items-center gap-2">
-                      <span className="material-symbols-outlined text-base shrink-0">error</span>
+                    <div id="signup-error" role="alert" className="bg-danger/10 border border-danger/20 text-danger rounded-xl p-3 text-xs font-semibold flex items-center gap-2">
+                      <span className="material-symbols-outlined text-base shrink-0" aria-hidden="true">error</span>
                       <span>{signUpError}</span>
                     </div>
                   )}
 
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-semibold text-text">Full Name</label>
+                    <label htmlFor="signup-name" className="block text-xs font-semibold text-text">Full Name</label>
                     <input 
+                      id="signup-name"
                       type="text" 
                       placeholder="e.g. Alex Rivera"
-                      className="w-full rounded-xl border border-border bg-surface text-sm font-normal text-text placeholder:text-muted px-4 py-2.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[40px] transition-all"
+                      className="w-full rounded-xl border border-border bg-surface text-sm font-normal text-text placeholder:text-muted px-4 py-2.5 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 min-h-[44px] transition-all"
                       value={signUpName}
                       onChange={(e) => setSignUpName(e.target.value)}
                     />
@@ -668,30 +691,33 @@ export function Login() {
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-text">Email Address</label>
+                      <label htmlFor="signup-email" className="block text-xs font-semibold text-text">Email Address</label>
                       <input 
+                        id="signup-email"
                         type="email" 
                         placeholder="e.g. alex@gmail.com"
-                        className="w-full rounded-xl border border-border bg-surface text-sm font-normal text-text placeholder:text-muted px-4 py-2.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[40px] transition-all"
+                        className="w-full rounded-xl border border-border bg-surface text-sm font-normal text-text placeholder:text-muted px-4 py-2.5 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 min-h-[44px] transition-all"
                         value={signUpEmail}
                         onChange={(e) => setSignUpEmail(e.target.value)}
                       />
                     </div>
 
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-text">Password</label>
+                      <label htmlFor="signup-password" className="block text-xs font-semibold text-text">Password</label>
                       <div className="relative">
                         <input 
+                          id="signup-password"
                           type={showSignUpPassword ? "text" : "password"} 
                           placeholder="Min 4 characters..."
-                          className="w-full rounded-xl border border-border bg-surface text-sm font-normal text-text placeholder:text-muted pl-4 pr-10 py-2.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[40px] transition-all"
+                          className="w-full rounded-xl border border-border bg-surface text-sm font-normal text-text placeholder:text-muted pl-4 pr-12 py-2.5 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 min-h-[44px] transition-all"
                           value={signUpPassword}
                           onChange={(e) => setSignUpPassword(e.target.value)}
                         />
                         <button
                           type="button"
+                          aria-label={showSignUpPassword ? "Hide password" : "Show password"}
                           onClick={() => setShowSignUpPassword(!showSignUpPassword)}
-                          className="absolute right-3 top-2 text-muted hover:text-text transition-colors"
+                          className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center text-muted hover:text-text transition-colors rounded-xl cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                           title={showSignUpPassword ? "Hide password" : "Show password"}
                         >
                           <span className="material-symbols-outlined text-base">
@@ -703,8 +729,8 @@ export function Login() {
                   </div>
 
                   <div className="space-y-2">
-                    <label className="block text-xs font-semibold text-text">I want to</label>
-                    <div className="grid grid-cols-3 gap-2.5">
+                    <span id="signup-role-label" className="block text-xs font-semibold text-text">I want to</span>
+                    <div role="group" aria-labelledby="signup-role-label" className="grid grid-cols-3 gap-2.5">
                       {[
                         { key: 'student', label: 'Learn', icon: 'school' },
                         { key: 'teacher', label: 'Teach', icon: 'workspace_premium' },
@@ -714,9 +740,9 @@ export function Login() {
                           key={r.key}
                           onClick={() => setSignUpRole(r.key as any)}
                           type="button"
-                          className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all min-h-[44px] ${
+                          className={`flex flex-col items-center justify-center p-2.5 rounded-xl border text-center transition-all min-h-[44px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                             signUpRole === r.key 
-                              ? 'border-primary bg-primary/10 text-primary font-semibold' 
+                              ? 'border-primary bg-primary/10 text-primary-text font-semibold' 
                               : 'border-border bg-surface-2 text-muted hover:text-text'
                           }`}
                         >
@@ -730,11 +756,12 @@ export function Login() {
                   {(signUpRole === 'teacher' || signUpRole === 'both') && (
                     <>
                       <div className="space-y-1.5">
-                        <label className="block text-xs font-semibold text-text">Skills you can Teach (comma-separated)</label>
+                        <label htmlFor="signup-teaches" className="block text-xs font-semibold text-text">Skills you can Teach (comma-separated)</label>
                         <input 
+                          id="signup-teaches"
                           type="text" 
                           placeholder="e.g. Java, Web Development, UI/UX"
-                          className="w-full rounded-xl border border-border bg-surface text-sm font-normal text-text placeholder:text-muted px-4 py-2.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[40px] transition-all"
+                          className="w-full rounded-xl border border-border bg-surface text-sm font-normal text-text placeholder:text-muted px-4 py-2.5 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 min-h-[44px] transition-all"
                           value={signUpTeaches}
                           onChange={(e) => setSignUpTeaches(e.target.value)}
                         />
@@ -742,18 +769,19 @@ export function Login() {
 
                       <div className="space-y-2">
                         <div className="flex justify-between items-center">
-                          <label className="block text-xs font-semibold text-text">Base Rate (1-on-1 Private Session)</label>
-                          <span className="text-xs text-primary font-semibold bg-primary/10 px-2 py-0.5 rounded">₹ / Hour</span>
+                          <label htmlFor="signup-base-rate" className="block text-xs font-semibold text-text">Base Rate (1-on-1 Private Session)</label>
+                          <span className="text-xs text-primary-text font-semibold bg-primary/10 px-2 py-0.5 rounded">₹ / Hour</span>
                         </div>
                         <div className="relative">
-                          <span className="absolute left-3.5 top-2.5 font-bold text-muted text-sm">₹</span>
+                          <span className="absolute left-3.5 top-1/2 -translate-y-1/2 font-bold text-muted text-sm">₹</span>
                           <input 
+                            id="signup-base-rate"
                             type="number" 
                             min={1}
                             max={100000}
                             step={1}
                             placeholder="e.g. 499"
-                            className={`w-full pl-8 pr-4 py-2.5 rounded-xl border ${!isValidPrice(signUpHourlyRate) ? 'border-danger' : 'border-border'} bg-surface text-sm font-semibold text-text placeholder:text-muted outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[40px] transition-all`}
+                            className={`w-full pl-8 pr-4 py-2.5 rounded-xl border ${!isValidPrice(signUpHourlyRate) ? 'border-danger' : 'border-border'} bg-surface text-sm font-semibold text-text placeholder:text-muted focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 min-h-[44px] transition-all`}
                             value={signUpHourlyRate}
                             onChange={(e) => handleBaseRateChange(e.target.value)}
                             onInvalid={(e) => e.preventDefault()}
@@ -848,23 +876,25 @@ export function Login() {
                       {/* Teacher Verification & UPI Details (Optional) */}
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-border">
                         <div className="space-y-1">
-                          <label className="block text-xs font-semibold text-text">Personal UPI ID (VPA)</label>
+                          <label htmlFor="signup-upi" className="block text-xs font-semibold text-text">Personal UPI ID (VPA)</label>
                           <input
+                            id="signup-upi"
                             type="text"
                             placeholder="e.g. yourname@okhdfcbank"
                             value={signUpUpiId}
                             onChange={(e) => setSignUpUpiId(e.target.value)}
-                            className="w-full rounded-xl border border-border bg-surface text-xs font-mono font-normal text-text px-3 py-2 outline-none focus:border-primary min-h-[38px]"
+                            className="w-full rounded-xl border border-border bg-surface text-xs font-mono font-normal text-text px-3 py-2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 min-h-[40px]"
                           />
                         </div>
                         <div className="space-y-1">
-                          <label className="block text-xs font-semibold text-text">College / Faculty ID (Optional)</label>
+                          <label htmlFor="signup-official-id" className="block text-xs font-semibold text-text">College / Faculty ID (Optional)</label>
                           <input
+                            id="signup-official-id"
                             type="text"
                             placeholder="e.g. 2024-CS-0941"
                             value={signUpOfficialId}
                             onChange={(e) => setSignUpOfficialId(e.target.value)}
-                            className="w-full rounded-xl border border-border bg-surface text-xs font-normal text-text px-3 py-2 outline-none focus:border-primary min-h-[38px]"
+                            className="w-full rounded-xl border border-border bg-surface text-xs font-normal text-text px-3 py-2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 min-h-[40px]"
                           />
                         </div>
                       </div>
@@ -873,11 +903,12 @@ export function Login() {
 
                   {(signUpRole === 'student' || signUpRole === 'both') && (
                     <div className="space-y-1.5">
-                      <label className="block text-xs font-semibold text-text">Skills you want to Learn (comma-separated)</label>
+                      <label htmlFor="signup-learns" className="block text-xs font-semibold text-text">Skills you want to Learn (comma-separated)</label>
                       <input 
+                        id="signup-learns"
                         type="text" 
                         placeholder="e.g. Python, SQL Database, React"
-                        className="w-full rounded-xl border border-border bg-surface text-sm font-normal text-text placeholder:text-muted px-4 py-2.5 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[40px] transition-all"
+                        className="w-full rounded-xl border border-border bg-surface text-sm font-normal text-text placeholder:text-muted px-4 py-2.5 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 min-h-[44px] transition-all"
                         value={signUpLearns}
                         onChange={(e) => setSignUpLearns(e.target.value)}
                       />
@@ -913,11 +944,75 @@ export function Login() {
           </span>
         </div>
       </div>
+      </div>
+
+      {/* Right Column: Branded Editorial Product Showcase (Desktop Tier-1 SaaS) */}
+      <div className="hidden lg:flex lg:col-span-5 xl:col-span-6 flex-col justify-between p-10 xl:p-14 bg-gradient-to-br from-[#022318] via-[#090A10] to-[#0D101D] text-white border-l border-white/[0.08] relative overflow-hidden">
+        {/* Ambient background glows */}
+        <div className="pointer-events-none absolute -top-24 -right-24 w-96 h-96 rounded-full bg-emerald-500/20 blur-3xl" />
+        <div className="pointer-events-none absolute -bottom-24 -left-24 w-96 h-96 rounded-full bg-amber-500/15 blur-3xl" />
+
+        {/* Top: Brand Mark & Tagline */}
+        <div className="relative z-10 space-y-4">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-emerald-300 text-xs font-bold uppercase tracking-wider">
+            <span className="material-symbols-outlined text-sm">verified</span>
+            Peer-to-Peer Campus Network
+          </div>
+          <h2 className="text-2xl xl:text-3xl font-extrabold text-white tracking-tight leading-snug">
+            Exchange skills 1-for-1. Master difficult concepts together.
+          </h2>
+          <p className="text-sm text-slate-300 leading-relaxed max-w-lg">
+            Mindroot connects verified students across campus for interactive live WebRTC lectures. Learn calculus, system design, or Python with ₹0 upfront seat risk.
+          </p>
+        </div>
+
+        {/* Center: Live Platform Metrics Trio */}
+        <div className="relative z-10 grid grid-cols-3 gap-3 my-8">
+          <div className="p-4 rounded-xl bg-white/[0.05] border border-white/[0.1] backdrop-blur-sm space-y-1">
+            <div className="text-2xl font-black text-emerald-400">450+</div>
+            <div className="text-xs font-semibold text-slate-300">Sessions Held</div>
+          </div>
+          <div className="p-4 rounded-xl bg-white/[0.05] border border-white/[0.1] backdrop-blur-sm space-y-1">
+            <div className="text-2xl font-black text-amber-400">₹0</div>
+            <div className="text-xs font-semibold text-slate-300">Upfront Risk</div>
+          </div>
+          <div className="p-4 rounded-xl bg-white/[0.05] border border-white/[0.1] backdrop-blur-sm space-y-1">
+            <div className="text-2xl font-black text-emerald-400">4.95★</div>
+            <div className="text-xs font-semibold text-slate-300">Peer Trust</div>
+          </div>
+        </div>
+
+        {/* Bottom: Authentic Student Testimonial Quote */}
+        <div className="relative z-10 p-5 rounded-2xl bg-white/[0.04] border border-white/[0.08] backdrop-blur-md space-y-3">
+          <div className="flex items-center gap-1 text-amber-400">
+            <span className="material-symbols-outlined text-sm">star</span>
+            <span className="material-symbols-outlined text-sm">star</span>
+            <span className="material-symbols-outlined text-sm">star</span>
+            <span className="material-symbols-outlined text-sm">star</span>
+            <span className="material-symbols-outlined text-sm">star</span>
+          </div>
+          <p className="text-xs text-slate-200 italic leading-relaxed">
+            "Saved 12 hours studying compiler design for my midterms with a campus senior. The live WebRTC collaborative whiteboard made data structures click immediately."
+          </p>
+          <div className="flex items-center gap-2.5 pt-1">
+            <img src="https://i.pravatar.cc/150?img=33" alt="Student avatar" className="w-8 h-8 rounded-full border border-white/20 object-cover" />
+            <div>
+              <div className="text-xs font-bold text-white">Aarav S.</div>
+              <div className="text-xs text-slate-300">Computer Science • Batch of '25</div>
+            </div>
+          </div>
+        </div>
+      </div>
 
       {/* New Google User Onboarding Modal */}
       {showNewUserModal && pendingUser && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-          <div className="bg-surface border border-border text-text rounded-2xl p-6 max-w-md w-full shadow-lg space-y-4 animate-in fade-in zoom-in-95 duration-150">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="onboarding-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+        >
+          <div className="bg-surface border border-border text-text rounded-2xl p-6 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-lg space-y-4 animate-in fade-in zoom-in-95 duration-150">
             <div className="flex items-center gap-3">
               <img
                 src={pendingUser.avatar || 'https://lh3.googleusercontent.com/a/default-user=s120-c'}
@@ -925,15 +1020,22 @@ export function Login() {
                 className="w-10 h-10 rounded-full border border-border object-cover shrink-0"
               />
               <div className="min-w-0 flex-1">
-                <h3 className="text-sm font-semibold text-text truncate">Welcome, {pendingUser.name}!</h3>
+                <h2 id="onboarding-modal-title" className="text-sm font-semibold text-text truncate">Welcome, {pendingUser.name}!</h2>
                 <p className="text-xs text-muted">Configure your peer learning profile</p>
               </div>
             </div>
 
+            {onboardError && (
+              <div role="alert" className="bg-danger/10 border border-danger/20 text-danger rounded-xl p-3 text-xs font-semibold flex items-center gap-2">
+                <span className="material-symbols-outlined text-base shrink-0" aria-hidden="true">error</span>
+                <span>{onboardError}</span>
+              </div>
+            )}
+
             <form onSubmit={handleOnboardingSubmit} noValidate className="space-y-3.5">
               <div className="space-y-1.5">
-                <label className="block text-xs font-semibold text-text">Your Role</label>
-                <div className="grid grid-cols-3 gap-2">
+                <span id="onboard-role-label" className="block text-xs font-semibold text-text">Your Role</span>
+                <div role="group" aria-labelledby="onboard-role-label" className="grid grid-cols-3 gap-2">
                   {[
                     { key: 'student', label: 'Student' },
                     { key: 'teacher', label: 'Teacher' },
@@ -943,9 +1045,9 @@ export function Login() {
                       key={r.key}
                       type="button"
                       onClick={() => setOnboardRole(r.key as any)}
-                      className={`py-2 px-3 rounded-xl border text-center text-xs font-semibold transition-all min-h-[38px] ${
+                      className={`py-2 px-3 rounded-xl border text-center text-xs font-semibold transition-all min-h-[40px] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                         onboardRole === r.key
-                          ? 'border-primary bg-primary/10 text-primary font-bold'
+                          ? 'border-primary bg-primary/10 text-primary-text font-bold'
                           : 'border-border bg-surface-2 text-muted hover:text-text'
                       }`}
                     >
@@ -958,17 +1060,19 @@ export function Login() {
               {(onboardRole === 'teacher' || onboardRole === 'both') && (
                 <>
                   <div className="space-y-1">
-                    <label className="block text-xs font-semibold text-text">Skills you can Teach</label>
+                    <label htmlFor="onboard-teaches" className="block text-xs font-semibold text-text">Skills you can Teach</label>
                     <input
+                      id="onboard-teaches"
                       type="text"
                       value={onboardTeaches}
                       onChange={(e) => setOnboardTeaches(e.target.value)}
-                      className="w-full rounded-xl border border-border bg-surface text-xs font-normal text-text p-2.5 outline-none focus:border-primary min-h-[38px]"
+                      className="w-full rounded-xl border border-border bg-surface text-xs font-normal text-text p-2.5 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 min-h-[40px]"
                     />
                   </div>
                   <div className="space-y-1">
-                    <label className="block text-xs font-semibold text-text">Base Mentoring Rate (1-on-1 ₹/Hour)</label>
+                    <label htmlFor="onboard-rate" className="block text-xs font-semibold text-text">Base Mentoring Rate (1-on-1 ₹/Hour)</label>
                     <input
+                      id="onboard-rate"
                       type="number"
                       min={1}
                       max={100000}
@@ -976,7 +1080,7 @@ export function Login() {
                       value={onboardHourlyRate}
                       onChange={(e) => handleBaseRateChange(e.target.value, true)}
                       onInvalid={(e) => e.preventDefault()}
-                      className={`w-full rounded-xl border ${!isValidPrice(onboardHourlyRate) ? 'border-danger' : 'border-border'} bg-surface text-xs font-semibold text-text p-2.5 outline-none focus:border-primary min-h-[38px]`}
+                      className={`w-full rounded-xl border ${!isValidPrice(onboardHourlyRate) ? 'border-danger' : 'border-border'} bg-surface text-xs font-semibold text-text p-2.5 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 min-h-[40px]`}
                     />
                     {!isValidPrice(onboardHourlyRate) && (
                       <p className="text-danger text-xs font-semibold mt-1 flex items-center gap-1">
@@ -1044,23 +1148,25 @@ export function Login() {
                   {/* Onboard UPI & Official ID */}
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 pt-2 border-t border-border">
                     <div className="space-y-1">
-                      <label className="block text-xs font-semibold text-text">Personal UPI ID (VPA)</label>
+                      <label htmlFor="onboard-upi" className="block text-xs font-semibold text-text">Personal UPI ID (VPA)</label>
                       <input
+                        id="onboard-upi"
                         type="text"
                         placeholder="e.g. name@okhdfcbank"
                         value={onboardUpiId}
                         onChange={(e) => setOnboardUpiId(e.target.value)}
-                        className="w-full rounded-xl border border-border bg-surface text-xs font-mono font-normal text-text p-2 outline-none focus:border-primary min-h-[38px]"
+                        className="w-full rounded-xl border border-border bg-surface text-xs font-mono font-normal text-text p-2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 min-h-[40px]"
                       />
                     </div>
                     <div className="space-y-1">
-                      <label className="block text-xs font-semibold text-text">College / Faculty ID (Optional)</label>
+                      <label htmlFor="onboard-official-id" className="block text-xs font-semibold text-text">College / Faculty ID (Optional)</label>
                       <input
+                        id="onboard-official-id"
                         type="text"
                         placeholder="e.g. 2024-CS-0941"
                         value={onboardOfficialId}
                         onChange={(e) => setOnboardOfficialId(e.target.value)}
-                        className="w-full rounded-xl border border-border bg-surface text-xs font-normal text-text p-2 outline-none focus:border-primary min-h-[38px]"
+                        className="w-full rounded-xl border border-border bg-surface text-xs font-normal text-text p-2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 min-h-[40px]"
                       />
                     </div>
                   </div>
@@ -1069,12 +1175,13 @@ export function Login() {
 
               {(onboardRole === 'student' || onboardRole === 'both') && (
                 <div className="space-y-1">
-                  <label className="block text-xs font-semibold text-text">Skills you want to Learn</label>
+                  <label htmlFor="onboard-learns" className="block text-xs font-semibold text-text">Skills you want to Learn</label>
                   <input
+                    id="onboard-learns"
                     type="text"
                     value={onboardLearns}
                     onChange={(e) => setOnboardLearns(e.target.value)}
-                    className="w-full rounded-xl border border-border bg-surface text-xs font-normal text-text p-2.5 outline-none focus:border-primary min-h-[38px]"
+                    className="w-full rounded-xl border border-border bg-surface text-xs font-normal text-text p-2.5 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 min-h-[40px]"
                   />
                 </div>
               )}

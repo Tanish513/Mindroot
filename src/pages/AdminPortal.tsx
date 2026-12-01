@@ -3,6 +3,7 @@ import { api, onPeersUpdated, onSessionsUpdated, globalSocket } from '../lib/api
 import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { EmptyState } from '../components/ui/EmptyState';
+import { showAppToast } from '../components/NotificationManager';
 
 export function AdminPortal() {
   const [users, setUsers] = useState<any[]>([]);
@@ -54,11 +55,11 @@ export function AdminPortal() {
         setNewPasswordValue('');
         setTimeout(() => setActionMessage(''), 4000);
       } else {
-        alert(res?.error || 'Failed to update password.');
+        showAppToast({ type: 'error', title: 'Update Failed', body: res?.error || 'Failed to update password.' });
       }
     } catch (err) {
       console.error('Error updating password:', err);
-      alert('Failed to update user password.');
+      showAppToast({ type: 'error', title: 'Update Failed', body: 'Failed to update user password.' });
     } finally {
       setIsUpdatingPassword(false);
     }
@@ -135,7 +136,7 @@ export function AdminPortal() {
   // Trigger Delete User Modal
   const handleDeleteUser = (user: any) => {
     if (user.id === 'user-admin' || user.role === 'admin') {
-      alert('Cannot delete the Master System Admin account.');
+      showAppToast({ type: 'error', title: 'Action Blocked', body: 'Cannot delete the Master System Admin account.' });
       return;
     }
     setUserToDelete(user);
@@ -156,11 +157,11 @@ export function AdminPortal() {
         loadData();
         setTimeout(() => setActionMessage(''), 4000);
       } else {
-        alert(res?.error || 'Failed to delete user.');
+        showAppToast({ type: 'error', title: 'Delete Failed', body: res?.error || 'Failed to delete user.' });
       }
     } catch (err) {
       console.error('Error deleting user:', err);
-      alert('Failed to delete user.');
+      showAppToast({ type: 'error', title: 'Delete Failed', body: 'Failed to delete user.' });
     } finally {
       setIsDeleting(false);
     }
@@ -183,11 +184,11 @@ export function AdminPortal() {
         loadData();
         setTimeout(() => setActionMessage(''), 4000);
       } else {
-        alert(res?.error || 'Failed to delete session.');
+        showAppToast({ type: 'error', title: 'Delete Failed', body: res?.error || 'Failed to delete session.' });
       }
     } catch (err) {
       console.error('Error deleting session:', err);
-      alert('Failed to delete session.');
+      showAppToast({ type: 'error', title: 'Delete Failed', body: 'Failed to delete session.' });
     } finally {
       setIsDeleting(false);
     }
@@ -214,7 +215,7 @@ export function AdminPortal() {
   const avgTrustScore = users.length ? (users.reduce((sum, u) => sum + (u.trustScore || 5.0), 0) / users.length).toFixed(2) : '5.00';
 
   return (
-    <div className="max-w-7xl mx-auto space-y-8 pb-16 select-none">
+    <div className="max-w-7xl mx-auto space-y-8 pb-16">
       {/* Header Banner */}
       <div className="bg-surface-2 border border-border rounded-2xl p-8 text-text shadow-xs relative overflow-hidden">
         <div className="relative z-10 flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -743,8 +744,13 @@ export function AdminPortal() {
 
       {/* USER INSPECTION MODAL / DRAWER */}
       {inspectUser && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4">
-          <div className="bg-surface rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-hidden shadow-md border border-border flex flex-col animate-in fade-in zoom-in-95 duration-200 text-text">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-inspect-user-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div className="bg-surface rounded-2xl max-w-3xl w-full max-h-[90dvh] overflow-hidden shadow-md border border-border flex flex-col animate-in fade-in zoom-in-95 duration-200 text-text">
             {/* Modal Header */}
             <div className="bg-surface-2 p-6 text-text flex items-center justify-between border-b border-border">
               <div className="flex items-center gap-4">
@@ -755,8 +761,8 @@ export function AdminPortal() {
                 />
                 <div>
                   <div className="flex items-center gap-2">
-                    <h2 className="text-xl font-bold">{inspectUser.name}</h2>
-                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase bg-primary/10 text-primary border border-primary/20">
+                    <h2 id="admin-inspect-user-title" className="text-xl font-bold">{inspectUser.name}</h2>
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-semibold uppercase bg-primary/10 text-primary-text border border-primary/20">
                       {inspectUser.role || 'both'}
                     </span>
                   </div>
@@ -765,9 +771,10 @@ export function AdminPortal() {
               </div>
 
               <button
+                type="button"
                 onClick={() => setInspectUser(null)}
                 aria-label="Close user inspection modal"
-                className="w-9 h-9 rounded-full bg-surface-2 hover:bg-surface-2 flex items-center justify-center text-text transition-colors"
+                className="w-9 h-9 rounded-full bg-surface-2 hover:bg-surface flex items-center justify-center text-text transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <span className="material-symbols-outlined text-xl">close</span>
               </button>
@@ -1017,7 +1024,7 @@ export function AdminPortal() {
                               setActionMessage(`Teacher verification rejected for ${inspectUser.name}.`);
                               setTimeout(() => setActionMessage(''), 4000);
                             }}
-                            className="px-3 py-1.5 bg-danger hover:opacity-90 text-white rounded-xl text-xs font-semibold transition-all shadow-sm flex items-center gap-1 min-h-[36px]"
+                            className="px-3 py-1.5 bg-danger hover:opacity-90 text-on-danger rounded-xl text-xs font-semibold transition-all shadow-sm flex items-center gap-1 min-h-[36px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
                           >
                             <span className="material-symbols-outlined text-sm">cancel</span>
                             Reject
@@ -1092,19 +1099,20 @@ export function AdminPortal() {
                             </div>
                             {inspectUser.upiId && (
                               <button
+                                type="button"
                                 onClick={async () => {
                                   try {
                                     const nextStatus = !inspectUser.vpaVerified;
                                     const res = await api.verifyMentorVpa(inspectUser.id, nextStatus);
                                     if (res && res.success === false) {
-                                      alert(res.error || 'Failed to update VPA verification status');
+                                      showAppToast({ type: 'error', title: 'VPA Update Failed', body: res.error || 'Failed to update VPA verification status' });
                                       return;
                                     }
                                     setInspectUser((prev: any) => ({ ...prev, vpaVerified: nextStatus }));
                                     setUsers(prev => prev.map(u => u.id === inspectUser.id ? { ...u, vpaVerified: nextStatus } : u));
                                     setActionMessage(`VPA verification status updated to ${nextStatus ? 'Verified' : 'Unverified'} for ${inspectUser.name}.`);
                                   } catch (err: any) {
-                                    alert('Failed to update VPA verification status: ' + (err?.message || 'Unknown error'));
+                                    showAppToast({ type: 'error', title: 'VPA Update Failed', body: 'Failed to update VPA verification status: ' + (err?.message || 'Unknown error') });
                                   }
                                 }}
                                 className={`px-2.5 py-1.5 text-xs font-semibold rounded-lg border transition-all shrink-0 min-h-[36px] ${
@@ -1167,15 +1175,20 @@ export function AdminPortal() {
 
       {/* CUSTOM PROPER INTERFACE: DELETE USER CONFIRMATION MODAL */}
       {userToDelete && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-surface rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-lg border border-border space-y-5 animate-in zoom-in-95 duration-200 select-none text-text">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-delete-user-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+        >
+          <div className="bg-surface rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-lg border border-border space-y-5 animate-in zoom-in-95 duration-200 text-text">
             {/* Header with Danger Icon */}
             <div className="flex items-start gap-3.5">
               <div className="w-12 h-12 rounded-xl bg-danger/10 border border-danger/20 text-danger flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-2xl">delete_forever</span>
               </div>
               <div>
-                <h3 className="text-lg font-bold text-text tracking-tight">Delete User Account</h3>
+                <h3 id="admin-delete-user-title" className="text-lg font-bold text-text tracking-tight">Delete User Account</h3>
                 <p className="text-xs text-muted font-normal mt-0.5">This action will permanently delete this account from Mindroot.</p>
               </div>
             </div>
@@ -1227,11 +1240,11 @@ export function AdminPortal() {
                 type="button"
                 disabled={isDeleting}
                 onClick={confirmDeleteUser}
-                className="bg-danger hover:opacity-90 active:scale-95 text-white font-semibold text-xs px-5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition-all disabled:opacity-50 min-h-[40px]"
+                className="bg-danger hover:opacity-90 active:scale-95 text-on-danger font-semibold text-xs px-5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition-all disabled:opacity-50 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
               >
                 {isDeleting ? (
                   <>
-                    <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
                     <span>Deleting...</span>
                   </>
                 ) : (
@@ -1248,15 +1261,20 @@ export function AdminPortal() {
 
       {/* CUSTOM PROPER INTERFACE: DELETE SESSION CONFIRMATION MODAL */}
       {sessionToDelete && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-surface rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-lg border border-border space-y-5 animate-in zoom-in-95 duration-200 select-none text-text">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-delete-session-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+        >
+          <div className="bg-surface rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-lg border border-border space-y-5 animate-in zoom-in-95 duration-200 text-text">
             {/* Header with Session Icon */}
             <div className="flex items-start gap-3.5">
-              <div className="w-12 h-12 rounded-xl bg-accent/10 border border-accent/20 text-accent flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-accent-tint border border-accent/20 text-accent-text flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-2xl">event_busy</span>
               </div>
               <div>
-                <h3 className="text-lg font-bold text-text tracking-tight">Delete / Cancel Session</h3>
+                <h3 id="admin-delete-session-title" className="text-lg font-bold text-text tracking-tight">Delete / Cancel Session</h3>
                 <p className="text-xs text-muted font-normal mt-0.5">Remove this scheduled lecture from the platform ledger.</p>
               </div>
             </div>
@@ -1265,7 +1283,7 @@ export function AdminPortal() {
             <div className="bg-surface-2 border border-border rounded-xl p-4 space-y-2">
               <div className="flex items-center justify-between">
                 <h4 className="text-sm font-semibold text-text truncate">{sessionToDelete.title || 'Tutoring Session'}</h4>
-                <span className="px-2 py-0.5 bg-accent/10 text-accent rounded-full text-xs font-semibold uppercase">
+                <span className="px-2 py-0.5 bg-accent-tint text-accent-text rounded-full text-xs font-semibold uppercase">
                   {sessionToDelete.status || 'confirmed'}
                 </span>
               </div>
@@ -1291,11 +1309,11 @@ export function AdminPortal() {
                 type="button"
                 disabled={isDeleting}
                 onClick={confirmDeleteSession}
-                className="bg-danger hover:opacity-90 active:scale-95 text-white font-semibold text-xs px-5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition-all disabled:opacity-50 min-h-[40px]"
+                className="bg-danger hover:opacity-90 active:scale-95 text-on-danger font-semibold text-xs px-5 py-2.5 rounded-xl shadow-sm flex items-center gap-2 transition-all disabled:opacity-50 min-h-[40px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
               >
                 {isDeleting ? (
                   <>
-                    <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
                     <span>Removing...</span>
                   </>
                 ) : (
@@ -1312,21 +1330,26 @@ export function AdminPortal() {
 
       {/* CUSTOM PROPER INTERFACE: EDIT USER PASSWORD MODAL */}
       {editingPasswordUser && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="admin-edit-password-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-center justify-center p-4 animate-in fade-in duration-200"
+        >
           <form
             onSubmit={(e) => {
               e.preventDefault();
               handleSavePassword();
             }}
-            className="bg-surface rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-lg border border-border space-y-5 animate-in zoom-in-95 duration-200 select-none text-text"
+            className="bg-surface rounded-2xl max-w-md w-full p-6 sm:p-7 shadow-lg border border-border space-y-5 animate-in zoom-in-95 duration-200 text-text"
           >
             {/* Header with Key Icon */}
             <div className="flex items-start gap-3.5">
-              <div className="w-12 h-12 rounded-xl bg-accent/10 border border-accent/20 text-accent flex items-center justify-center shrink-0">
+              <div className="w-12 h-12 rounded-xl bg-accent-tint border border-accent/20 text-accent-text flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-2xl">key</span>
               </div>
               <div>
-                <h3 className="text-lg font-bold text-text tracking-tight">Edit User Password</h3>
+                <h3 id="admin-edit-password-title" className="text-lg font-bold text-text tracking-tight">Edit User Password</h3>
                 <p className="text-xs text-muted font-normal mt-0.5">
                   Update login password for <b>{editingPasswordUser.name}</b>.
                 </p>
@@ -1340,16 +1363,17 @@ export function AdminPortal() {
                 <span className="text-text font-mono select-all bg-surface px-2 py-0.5 rounded border border-border">{editingPasswordUser.id}</span>
               </div>
               <div>
-                <label className="text-xs font-semibold text-text uppercase tracking-wider block mb-1.5">
+                <label htmlFor="admin-new-password-input" className="text-xs font-semibold text-text uppercase tracking-wider block mb-1.5">
                   New Account Password
                 </label>
                 <input
+                  id="admin-new-password-input"
                   type="text"
                   required
                   value={newPasswordValue}
                   onChange={(e) => setNewPasswordValue(e.target.value)}
                   placeholder="Enter new password..."
-                  className="w-full bg-surface border border-border rounded-xl px-3.5 py-2.5 text-sm font-mono text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 min-h-[40px]"
+                  className="w-full bg-surface border border-border rounded-xl px-3.5 py-2.5 text-sm font-mono text-text focus-visible:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 min-h-[40px]"
                 />
               </div>
             </div>

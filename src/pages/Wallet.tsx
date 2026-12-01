@@ -4,6 +4,7 @@ import { useAppStore } from '../store/useAppStore';
 import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { UpiPaymentModal, type UpiPaymentSession } from '../components/payment/UpiPaymentModal';
+import { showAppToast } from '../components/NotificationManager';
 
 
 export function Wallet() {
@@ -151,7 +152,7 @@ export function Wallet() {
       loadData();
     } catch (err) {
       console.error('Failed to withdraw funds:', err);
-      alert('Withdrawal request failed. Please try again.');
+      showAppToast({ type: 'error', title: 'Withdrawal Failed', body: 'Withdrawal request failed. Please try again.' });
     } finally {
       setIsWithdrawing(false);
     }
@@ -161,7 +162,7 @@ export function Wallet() {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
-        alert("QR Code image exceeds 5MB. Please choose a smaller photo.");
+        showAppToast({ type: 'error', title: 'File Too Large', body: 'QR Code image exceeds 5MB. Please choose a smaller photo.' });
         return;
       }
       const reader = new FileReader();
@@ -180,7 +181,7 @@ export function Wallet() {
       const cleanUpi = (payoutAccount.upiId || '').trim();
       const vpaRegex = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
       if (!cleanUpi || !vpaRegex.test(cleanUpi)) {
-        alert('Invalid UPI ID / VPA format. Must be formatted like name@bank (e.g. username@okhdfcbank or mobile@paytm).');
+        showAppToast({ type: 'error', title: 'Invalid UPI ID', body: 'Must be formatted like name@bank (e.g. username@okhdfcbank or mobile@paytm).' });
         return;
       }
     }
@@ -191,7 +192,7 @@ export function Wallet() {
         upiId: (payoutAccount.upiId || '').trim()
       });
       setIsPayoutSettingsOpen(false);
-      alert('Bank Account & Payout settings updated successfully!');
+      showAppToast({ type: 'success', title: 'Payout Settings Saved', body: 'Bank Account & Payout settings updated successfully!' });
     } catch (err) {
       console.error('Failed to save payout settings:', err);
     }
@@ -250,14 +251,14 @@ export function Wallet() {
   const selectedPeerObj = peers.find(p => p.id === selectedPeerId);
 
   return (
-    <div className="max-w-container_max mx-auto space-y-3 sm:space-y-6 select-none">
+    <div className="max-w-container_max mx-auto space-y-3 sm:space-y-6">
       <header className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-4">
         <div>
-          <h2 className="text-lg sm:text-2xl font-bold text-text tracking-tight">
+          <h1 className="text-lg sm:text-2xl font-bold text-text tracking-tight">
             {isTeacherRole 
               ? 'Mentoring Revenue & Earnings Wallet' 
               : (isStudentRole ? 'Payments & Tuition Wallet' : 'Payments & Earnings Wallet')}
-          </h2>
+          </h1>
           <p className="text-xs sm:text-sm text-muted font-medium mt-1">
             {isTeacherRole
               ? 'Track your mentoring revenue, manage your linked bank account / UPI, and withdraw earnings directly.'
@@ -394,20 +395,21 @@ export function Wallet() {
         /* TEACHER & BOTH BENTO GRID */
         <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
           {/* Total Earned Card */}
-          <div 
+          <button 
+            type="button"
             onClick={() => setActiveTab('EARNED')}
-            className={`bg-surface border rounded-xl p-5 shadow-sm flex flex-col justify-between h-44 cursor-pointer transition-all ${activeTab === 'EARNED' ? 'border-primary ring-2 ring-primary/20' : 'border-border hover:border-primary/40'}`}
+            className={`text-left w-full bg-surface border rounded-xl p-5 shadow-sm flex flex-col justify-between h-44 cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeTab === 'EARNED' ? 'border-primary ring-2 ring-primary/20' : 'border-border hover:border-primary/40'}`}
           >
-            <div className="flex justify-between items-start">
+            <div className="flex justify-between items-start w-full">
               <div>
                 <p className="text-xs uppercase tracking-wider font-bold text-muted">Total Mentoring Revenue</p>
-                <h3 className="text-2xl sm:text-3xl font-bold text-primary mt-1">₹{totalEarned.toLocaleString('en-IN')}</h3>
+                <h3 className="text-2xl sm:text-3xl font-bold text-primary-text mt-1">₹{totalEarned.toLocaleString('en-IN')}</h3>
               </div>
               <div className="w-10 h-10 rounded-xl bg-primary-tint border border-primary/20 text-primary-text flex items-center justify-center">
                 <span className="material-symbols-outlined text-xl">payments</span>
               </div>
             </div>
-            <div className="flex items-center justify-between text-xs font-semibold text-primary">
+            <div className="flex items-center justify-between text-xs font-semibold text-primary-text w-full">
               <span className="flex items-center gap-1">
                 <span className="material-symbols-outlined text-sm">trending_up</span>
                 {earnedList.length} student payouts
@@ -416,24 +418,25 @@ export function Wallet() {
                 Ready for Payout
               </span>
             </div>
-          </div>
+          </button>
 
           {/* Linked Bank / UPI Account Status or Spent in Both */}
           {isBothRole ? (
-            <div 
+            <button 
+              type="button"
               onClick={() => setActiveTab('SPENT')}
-              className={`bg-surface border rounded-xl p-5 shadow-sm flex flex-col justify-between h-44 cursor-pointer transition-all ${activeTab === 'SPENT' ? 'border-primary ring-2 ring-primary/20' : 'border-border hover:border-primary/40'}`}
+              className={`text-left w-full bg-surface border rounded-xl p-5 shadow-sm flex flex-col justify-between h-44 cursor-pointer transition-all focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${activeTab === 'SPENT' ? 'border-primary ring-2 ring-primary/20' : 'border-border hover:border-primary/40'}`}
             >
-              <div className="flex justify-between items-start">
+              <div className="flex justify-between items-start w-full">
                 <div>
                   <p className="text-xs uppercase tracking-wider font-bold text-muted">Total Spent on Learning</p>
-                  <h3 className="text-2xl sm:text-3xl font-bold text-primary mt-1">₹{totalSpent.toLocaleString('en-IN')}</h3>
+                  <h3 className="text-2xl sm:text-3xl font-bold text-primary-text mt-1">₹{totalSpent.toLocaleString('en-IN')}</h3>
                 </div>
                 <div className="w-10 h-10 rounded-xl bg-primary-tint border border-primary/20 text-primary-text flex items-center justify-center">
                   <span className="material-symbols-outlined text-xl">shopping_cart</span>
                 </div>
               </div>
-              <div className="flex items-center justify-between text-xs font-semibold text-primary">
+              <div className="flex items-center justify-between text-xs font-semibold text-primary-text w-full">
                 <span className="flex items-center gap-1">
                   <span className="material-symbols-outlined text-sm">receipt_long</span>
                   {spentList.length} sessions paid
@@ -442,7 +445,7 @@ export function Wallet() {
                   Net: ₹{availableBalance.toLocaleString('en-IN')}
                 </span>
               </div>
-            </div>
+            </button>
           ) : (
             <div 
               onClick={() => setIsPayoutSettingsOpen(true)}
@@ -495,8 +498,13 @@ export function Wallet() {
 
       {/* Direct Payment Modal */}
       {isPayModalOpen && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-200">
-          <div className="bg-surface rounded-3xl p-6 sm:p-7 max-w-md w-full shadow-lg border border-border space-y-5 text-text">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="wallet-pay-modal-title"
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 z-50 animate-in fade-in duration-200"
+        >
+          <div className="bg-surface rounded-3xl p-6 sm:p-7 max-w-md w-full max-h-[90dvh] overflow-y-auto shadow-lg border border-border space-y-5 text-text">
             {!paymentSuccess ? (
               <>
                 <div className="flex justify-between items-center pb-3 border-b border-border">
@@ -505,13 +513,15 @@ export function Wallet() {
                       <span className="material-symbols-outlined text-xl">payments</span>
                     </div>
                     <div>
-                      <h3 className="text-base font-black text-text">Pay Mentor Directly</h3>
+                      <h2 id="wallet-pay-modal-title" className="text-base font-black text-text">Pay Mentor Directly</h2>
                       <p className="text-xs text-muted">Fast, direct transfer via UPI</p>
                     </div>
                   </div>
                   <button 
+                    type="button"
+                    aria-label="Close payment modal"
                     onClick={() => setIsPayModalOpen(false)}
-                    className="text-muted hover:text-text p-1 rounded-lg"
+                    className="min-h-[36px] min-w-[36px] flex items-center justify-center text-muted hover:text-text hover:bg-surface-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <span className="material-symbols-outlined text-lg">close</span>
                   </button>
@@ -683,8 +693,13 @@ export function Wallet() {
 
       {/* Withdraw to Bank Modal */}
       {isWithdrawModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-surface rounded-3xl max-w-md w-full p-6 shadow-lg border border-border space-y-5 text-text animate-in zoom-in-95 duration-150">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="wallet-withdraw-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+        >
+          <div className="bg-surface rounded-3xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 shadow-lg border border-border space-y-5 text-text animate-in zoom-in-95 duration-150">
             {!withdrawSuccess ? (
               <>
                 <div className="flex items-center justify-between border-b border-border pb-3">
@@ -693,13 +708,15 @@ export function Wallet() {
                       <span className="material-symbols-outlined text-xl">account_balance_wallet</span>
                     </div>
                     <div>
-                      <h3 className="text-base font-black text-text">Withdraw Earnings [Simulated Demo Payout]</h3>
+                      <h2 id="wallet-withdraw-modal-title" className="text-base font-black text-text">Withdraw Earnings [Simulated Demo Payout]</h2>
                       <p className="text-xs text-muted">Instant IMPS / UPI payout (Demo Simulation)</p>
                     </div>
                   </div>
                   <button 
+                    type="button"
+                    aria-label="Close withdraw modal"
                     onClick={() => setIsWithdrawModalOpen(false)}
-                    className="text-muted hover:text-text p-1 rounded-lg"
+                    className="min-h-[36px] min-w-[36px] flex items-center justify-center text-muted hover:text-text hover:bg-surface-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <span className="material-symbols-outlined text-lg">close</span>
                   </button>
@@ -1034,16 +1051,23 @@ export function Wallet() {
 
       {/* Payment Receipt Modal */}
       {selectedReceipt && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150">
-          <div className="bg-surface rounded-3xl max-w-md w-full p-6 shadow-lg border border-border space-y-5 text-text animate-in zoom-in-95 duration-150">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="wallet-receipt-title"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-150"
+        >
+          <div className="bg-surface rounded-3xl max-w-md w-full max-h-[90dvh] overflow-y-auto p-6 shadow-lg border border-border space-y-5 text-text animate-in zoom-in-95 duration-150">
             <div className="flex items-center justify-between border-b border-border pb-3">
               <div className="flex items-center gap-2">
                 <span className="w-3 h-3 rounded-full bg-primary" />
-                <h3 className="text-sm font-bold text-text">Payment Receipt</h3>
+                <h2 id="wallet-receipt-title" className="text-sm font-bold text-text">Payment Receipt</h2>
               </div>
               <button 
+                type="button"
+                aria-label="Close payment receipt"
                 onClick={() => setSelectedReceipt(null)}
-                className="text-muted hover:text-text p-1 rounded-lg"
+                className="min-h-[36px] min-w-[36px] flex items-center justify-center text-muted hover:text-text hover:bg-surface-2 rounded-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>

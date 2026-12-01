@@ -275,7 +275,7 @@ export function TeacherPortal() {
     for (let cap = 1; cap <= 5; cap++) {
       const p = draftRates[cap];
       if (p !== undefined && !isValidPrice(p)) {
-        alert(`Enter a whole amount of ₹1 or more for batch pricing (Capacity ${cap}).`);
+        showAppToast({ type: 'error', title: 'Invalid Batch Pricing', body: `Enter a whole amount of ₹1 or more for batch pricing (Capacity ${cap}).` });
         return;
       }
     }
@@ -309,7 +309,7 @@ export function TeacherPortal() {
 
   if (isLoading && !currentUser) {
     return (
-      <div className="max-w-[1200px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 select-none space-y-6">
+      <div className="max-w-[1200px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-2">
             <Skeleton variant="text" width={280} height={32} />
@@ -336,7 +336,7 @@ export function TeacherPortal() {
   }
 
   return (
-    <div className="max-w-[1200px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 select-none space-y-6">
+    <div className="max-w-[1200px] mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 space-y-6">
       
       {/* ROW 1: HEADER */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
@@ -519,28 +519,29 @@ export function TeacherPortal() {
                     const key = `${day}-${hour}`;
                     const isOpen = Boolean(slots[key]);
                     return (
-                      <div
+                      <button
                         key={key}
+                        type="button"
                         onMouseDown={() => handleSlotMouseDown(key)}
                         onMouseEnter={() => handleSlotMouseEnter(key)}
+                        onClick={(e) => {
+                          if (e.detail === 0) {
+                            const nextSlots = { ...slots, [key]: !slots[key] };
+                            setSlots(nextSlots);
+                            handleSaveAvailability(nextSlots, isAvailableNow);
+                          }
+                        }}
                         className={clsx(
-                          "h-11 min-h-[44px] rounded-xl flex items-center justify-center text-xs transition-colors duration-150 cursor-pointer select-none",
+                          "w-full h-11 min-h-[44px] rounded-xl flex items-center justify-center text-xs transition-colors duration-150 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                           isOpen
                             ? "bg-primary text-on-primary font-semibold shadow-xs"
                             : "bg-surface-2/60 hover:bg-surface-2 text-muted"
                         )}
-                        role="button"
-                        tabIndex={0}
+                        aria-pressed={isOpen}
                         aria-label={`${day} at ${hour}: ${isOpen ? 'Open' : 'Closed'}`}
-                        onKeyDown={(e) => {
-                          if (e.key === ' ' || e.key === 'Enter') {
-                            e.preventDefault();
-                            handleSlotMouseDown(key);
-                          }
-                        }}
                       >
                         {isOpen ? 'Open' : ''}
-                      </div>
+                      </button>
                     );
                   })}
                 </div>
@@ -568,8 +569,8 @@ export function TeacherPortal() {
               >
                 <span>Requests</span>
                 <span className={clsx(
-                  "px-1.5 py-0.2 rounded-full text-xs font-bold",
-                  pendingSessions.length > 0 ? "bg-amber-500 text-white" : "bg-surface-2 text-muted"
+                  "px-1.5 py-0.5 rounded-full text-xs font-bold",
+                  pendingSessions.length > 0 ? "bg-accent text-slate-950" : "bg-surface-2 text-muted"
                 )}>
                   {pendingSessions.length}
                 </span>
@@ -733,22 +734,28 @@ export function TeacherPortal() {
 
       {/* EDIT RATES MODAL / DRAWER */}
       {isEditRatesOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150">
-          <div className="bg-surface border border-border rounded-2xl w-full max-w-lg p-6 shadow-elevation-3 space-y-5 animate-in zoom-in-95 duration-150">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-rates-modal-title"
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in duration-150"
+        >
+          <div className="bg-surface border border-border rounded-2xl w-full max-w-lg max-h-[90dvh] overflow-y-auto p-6 shadow-elevation-3 space-y-5 animate-in zoom-in-95 duration-150">
             {/* Modal Header */}
             <div className="flex items-center justify-between pb-3 border-b border-border/60">
               <div>
-                <h3 className="text-lg font-semibold text-text tracking-tight">
+                <h2 id="edit-rates-modal-title" className="text-lg font-semibold text-text tracking-tight">
                   Edit Hourly & Batch Rates
-                </h3>
+                </h2>
                 <p className="text-xs text-muted mt-0.5">
                   Set price per student. Your total hourly earnings calculate live.
                 </p>
               </div>
               <button
                 type="button"
+                aria-label="Close Edit Rates modal"
                 onClick={() => setIsEditRatesOpen(false)}
-                className="p-1 rounded-lg text-muted hover:text-text hover:bg-surface-2 transition-colors cursor-pointer"
+                className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-muted hover:text-text hover:bg-surface-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <span className="material-symbols-outlined text-[20px]">close</span>
               </button>

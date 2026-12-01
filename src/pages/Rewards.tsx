@@ -238,7 +238,7 @@ export function Rewards() {
             {userBadges.map((badge, idx) => (
               <span
                 key={idx}
-                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent/10 text-accent border border-accent/20 text-xs font-semibold"
+                className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-accent-tint text-accent-text border border-accent/25 text-xs font-semibold"
               >
                 <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>
                   verified
@@ -258,8 +258,8 @@ export function Rewards() {
         <div className="bg-surface border border-border rounded-2xl p-5 shadow-sm space-y-3">
           <div className="flex items-center justify-between">
             <span className="text-xs font-bold uppercase tracking-wider text-text flex items-center gap-1.5">
-              <span className="material-symbols-outlined text-base text-primary">confirmation_number</span>
-              Your Active Unlocked Perks & Vouchers
+              <span className="material-symbols-outlined text-base text-primary-text">confirmation_number</span>
+              Your Active Unlocked Perks &amp; Vouchers
             </span>
             <span className="text-xs text-muted">Ready to use in Marketplace</span>
           </div>
@@ -270,10 +270,10 @@ export function Rewards() {
               <div key={v.id} className="p-3 bg-surface-2 border border-border rounded-xl flex items-center justify-between gap-2">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-sm text-primary">local_activity</span>
+                    <span className="material-symbols-outlined text-sm text-primary-text">local_activity</span>
                     <span className="text-xs font-semibold text-text">{v.title}</span>
                   </div>
-                  <div className="text-xs font-mono font-medium text-primary">{v.code}</div>
+                  <div className="text-xs font-mono font-medium text-primary-text">{v.code}</div>
                 </div>
                 <span className="px-2 py-0.5 rounded-md bg-primary text-on-primary text-xs font-semibold">
                   {v.discountType === 'percent' ? `${v.discountValue}% OFF` : `₹${v.discountValue} OFF`}
@@ -283,15 +283,15 @@ export function Rewards() {
 
             {/* Featured Mentor Active */}
             {currentUser?.isFeatured && (
-              <div className="p-3 bg-accent/10 border border-accent/20 rounded-xl flex items-center justify-between gap-2">
+              <div className="p-3 bg-accent-tint/60 border border-accent/25 rounded-xl flex items-center justify-between gap-2">
                 <div className="space-y-0.5">
                   <div className="flex items-center gap-1.5">
-                    <span className="material-symbols-outlined text-sm text-accent">star</span>
+                    <span className="material-symbols-outlined text-sm text-accent-text">star</span>
                     <span className="text-xs font-semibold text-text">Featured Mentor</span>
                   </div>
                   <div className="text-xs text-muted">Pinned at top of Marketplace</div>
                 </div>
-                <span className="px-2 py-0.5 rounded-md bg-accent text-white text-xs font-semibold">
+                <span className="px-2 py-0.5 rounded-md bg-accent text-slate-950 text-xs font-bold">
                   Active
                 </span>
               </div>
@@ -446,16 +446,16 @@ export function Rewards() {
                       <div className="flex items-start justify-between gap-3 mb-4">
                         <div className={`w-12 h-12 rounded-xl flex items-center justify-center shrink-0 ${
                           item.type === 'wallet_credit'
-                            ? 'bg-primary/10 text-primary'
+                            ? 'bg-primary/10 text-primary-text'
                             : item.type === 'badge'
-                            ? 'bg-accent/10 text-accent'
+                            ? 'bg-accent-tint text-accent-text'
                             : item.type === 'voucher'
-                            ? 'bg-primary/10 text-primary'
+                            ? 'bg-primary/10 text-primary-text'
                             : item.type === 'featured_mentor'
-                            ? 'bg-accent/10 text-accent'
+                            ? 'bg-accent-tint text-accent-text'
                             : item.type === 'zero_fee_pass'
-                            ? 'bg-primary/10 text-primary'
-                            : 'bg-surface-2 text-primary'
+                            ? 'bg-primary/10 text-primary-text'
+                            : 'bg-surface-2 text-primary-text'
                         }`}>
                           <span className="material-symbols-outlined text-2xl" style={{ fontVariationSettings: "'FILL' 1" }}>
                             {item.icon || 'card_giftcard'}
@@ -470,7 +470,7 @@ export function Rewards() {
                       </div>
 
                       {/* Title & Description */}
-                      <h3 className="text-base font-semibold text-text mb-2 group-hover:text-primary transition-colors flex items-center gap-1.5">
+                      <h3 className="text-base font-semibold text-text mb-2 group-hover:text-primary-text transition-colors flex items-center gap-1.5">
                         {item.title}
                       </h3>
                       <p className="text-xs text-muted font-normal leading-relaxed mb-6">
@@ -484,18 +484,18 @@ export function Rewards() {
                         <span className="text-xs font-semibold text-muted uppercase tracking-wider">Cost</span>
                         <div className="flex items-baseline gap-1">
                           <span className="text-lg font-bold text-text">{item.cost}</span>
-                          <span className="text-xs font-semibold text-primary uppercase">Pts</span>
+                          <span className="text-xs font-semibold text-primary-text uppercase">Pts</span>
                         </div>
                       </div>
 
                       <div>
                         {isBadgeOwned ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent bg-accent/10 px-3 py-2 rounded-xl border border-accent/20">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent-text bg-accent-tint px-3 py-2 rounded-xl border border-accent/25">
                             <span className="material-symbols-outlined text-sm" style={{ fontVariationSettings: "'FILL' 1" }}>check_circle</span>
                             Owned
                           </span>
                         ) : isFeaturedActive ? (
-                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent bg-accent/10 px-3 py-2 rounded-xl border border-accent/20">
+                          <span className="inline-flex items-center gap-1 text-xs font-semibold text-accent-text bg-accent-tint px-3 py-2 rounded-xl border border-accent/25">
                             <span className="material-symbols-outlined text-sm">star</span>
                             Active Now
                           </span>
@@ -504,7 +504,7 @@ export function Rewards() {
                             variant={canAfford ? 'primary' : 'secondary'}
                             disabled={!canAfford || isRedeeming}
                             onClick={() => handleRedeem(item)}
-                            className="text-xs py-2 px-3 min-h-[38px]"
+                            className="text-xs py-2 px-3 min-h-[44px] sm:min-h-[38px]"
                           >
                             {isRedeeming ? (
                               <>
@@ -532,7 +532,7 @@ export function Rewards() {
           {/* How to Earn Info Box */}
           <div className="bg-surface-2 rounded-2xl p-5 border border-border flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-xl bg-accent/10 text-accent flex items-center justify-center shrink-0">
+              <div className="w-10 h-10 rounded-xl bg-accent-tint text-accent-text flex items-center justify-center shrink-0">
                 <span className="material-symbols-outlined text-xl">help_outline</span>
               </div>
               <div>

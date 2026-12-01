@@ -9,6 +9,7 @@ import { useNavigate } from 'react-router-dom';
 import { UpiPaymentModal, type UpiPaymentSession } from '../components/payment/UpiPaymentModal';
 import { SessionNotesPanel } from '../components/notes/SessionNotesPanel';
 import { getUserTimezone, getTimezoneAbbreviation } from '../lib/timezone';
+import { showAppToast } from '../components/NotificationManager';
 
 const DAYS_SHORT = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 const HOURS = [8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21]; // 8 AM to 9 PM (14 hours, row height 48px)
@@ -386,7 +387,7 @@ export function Schedule() {
       await loadData();
     } catch (err: any) {
       console.error('Cancellation error:', err);
-      alert(err?.message || 'Failed to cancel session. Please try again.');
+      showAppToast({ type: 'error', title: 'Cancellation Failed', body: err?.message || 'Failed to cancel session. Please try again.' });
     } finally {
       setIsCancelling(false);
     }
@@ -780,31 +781,32 @@ export function Schedule() {
         />
         <div className="min-w-0 flex-1 flex flex-col justify-center">
           <div className="flex items-center gap-1 text-xs font-bold truncate leading-tight">
-            <span className="material-symbols-outlined text-[12px] shrink-0">
+            <span className="material-symbols-outlined text-xs shrink-0">
               {isCancelled ? 'event_busy' : isLive ? 'videocam' : isTeacher ? 'school' : 'menu_book'}
             </span>
             <span className={clsx("truncate", isCancelled && "line-through text-muted/90")}>
               {cellSession.title}
             </span>
             {isCancelled && (
-              <span className="px-1 py-0.2 text-[9px] font-black uppercase rounded bg-rose-500/20 text-rose-600 dark:text-rose-400 shrink-0">
+              <span className="px-1 py-0.5 text-xs font-black uppercase rounded bg-rose-500/20 text-rose-700 dark:text-rose-300 shrink-0">
                 Cancelled
               </span>
             )}
           </div>
-          <div className="text-[11px] font-medium text-muted truncate leading-tight mt-0.5">
+          <div className="text-xs font-medium text-muted truncate leading-tight mt-0.5">
             {formatHour(hour)} • {isTeacher ? (cellSession.student?.name || 'Student') : (cellSession.teacher?.name || 'Mentor')}
           </div>
         </div>
         {!isCancelled && (
-          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity ml-1 shrink-0">
+          <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 group-focus-within:opacity-100 transition-opacity ml-1 shrink-0">
             <button
               type="button"
+              aria-label="Cancel booked session"
               onClick={(e) => {
                 e.stopPropagation();
                 handleCancelSessionPrompt(cellSession);
               }}
-              className="p-1 rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-600 dark:text-rose-400 transition cursor-pointer"
+              className="p-1 min-w-[24px] min-h-[24px] flex items-center justify-center rounded bg-rose-500/15 hover:bg-rose-500/30 text-rose-700 dark:text-rose-300 transition cursor-pointer"
               title="Cancel booked session"
             >
               <span className="material-symbols-outlined text-[13px]">close</span>
@@ -822,7 +824,7 @@ export function Schedule() {
   const isCurrentHourVisible = currentHour >= 8 && currentHour <= 21;
 
   return (
-    <div className="max-w-[1280px] mx-auto w-full flex flex-col space-y-3 sm:space-y-6 pb-4 sm:pb-12 select-none">
+    <div className="max-w-[1280px] mx-auto w-full flex flex-col space-y-3 sm:space-y-6 pb-4 sm:pb-12">
       {/* Page Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 shrink-0">
         <div>
@@ -843,61 +845,73 @@ export function Schedule() {
 
       {/* Active Live Cohort Classes Banner */}
       {activeGroupCohorts.length > 0 && (
-        <div className="bg-surface-2 border border-border rounded-2xl p-5 text-text shadow-xs space-y-3">
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border pb-3">
-            <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full bg-primary animate-ping" />
-              <h3 className="text-sm sm:text-base font-bold text-text">Active Cohort Classrooms Ready</h3>
+        <div className="relative overflow-hidden bg-gradient-to-br from-emerald-50 via-surface to-surface dark:from-[#111322] dark:via-[#0E101D] dark:to-[#16192E] border border-emerald-500/25 rounded-2xl p-5 sm:p-6 text-text shadow-lg space-y-4">
+          <div className="absolute -top-16 -right-16 w-48 h-48 bg-emerald-500/10 rounded-full blur-3xl pointer-events-none" />
+          <div className="absolute -bottom-16 -left-16 w-48 h-48 bg-indigo-500/10 rounded-full blur-3xl pointer-events-none" />
+
+          <div className="relative z-10 flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-border dark:border-white/10 pb-3.5">
+            <div className="flex items-center gap-2.5">
+              <span className="relative flex h-3 w-3">
+                <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75" />
+                <span className="relative inline-flex rounded-full h-3 w-3 bg-emerald-500" />
+              </span>
+              <h2 className="text-sm sm:text-base font-bold text-slate-900 dark:text-[#ECEBFA] tracking-tight">Active Cohort Classrooms Ready</h2>
+              <span className="px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-500/30 text-primary-text text-xs font-semibold">
+                {activeGroupCohorts.length} Live
+              </span>
             </div>
-            <p className="text-xs text-muted">All enrolled peers join the exact same interactive studio.</p>
+            <p className="text-xs text-[#A5A3C7]">All enrolled peers join the exact same interactive studio canvas.</p>
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-3.5">
             {activeGroupCohorts.map(cohort => {
               const enrolled = Array.isArray(cohort.students) ? cohort.students.length : 1;
               const cap = cohort.maxCapacity || 3;
 
               return (
-                <div key={cohort.id} className="bg-surface border border-border rounded-xl p-3.5 flex flex-col justify-between gap-2.5 shadow-xs">
+                <div key={cohort.id} className="bg-surface hover:bg-surface-2 dark:bg-[#121424]/90 dark:hover:bg-[#17192C] border border-border dark:border-white/10 hover:border-primary/40 dark:hover:border-emerald-500/30 rounded-xl p-4 flex flex-col justify-between gap-3 shadow-md transition-all duration-200 group">
                   <div>
                     <div className="flex items-center justify-between gap-2">
-                      <span className="px-2 py-0.5 bg-primary-tint text-primary-text border border-primary/20 rounded-full text-xs font-bold uppercase">
-                        {cap}-Student Batch
+                      <span className="px-2.5 py-0.5 bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/30 rounded-full text-xs font-bold uppercase tracking-wider flex items-center gap-1">
+                        <span className="material-symbols-outlined text-[13px]">groups</span>
+                        <span>{cap}-Seat Cohort</span>
                       </span>
-                      <span className="text-xs font-bold text-primary flex items-center gap-1">
-                        <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse" />
+                      <span className="text-xs font-semibold text-primary-text flex items-center gap-1 bg-primary-tint px-2 py-0.5 rounded-full border border-primary/20">
+                        <span className="w-1.5 h-1.5 rounded-full bg-primary animate-pulse motion-reduce:animate-none" />
                         Room Active
                       </span>
                     </div>
-                    <h4 className="text-sm font-bold text-text mt-1">{cohort.title}</h4>
-                    <p className="text-xs text-muted">
-                      Instructor: <strong className="text-text">{cohort.teacher?.name || 'Mentor'}</strong> · {enrolled}/{cap} Enrolled
+                    <h3 className="text-sm font-bold text-text dark:text-[#ECEBFA] mt-2 group-hover:text-primary-text transition-colors">{cohort.title}</h3>
+                    <p className="text-xs text-muted dark:text-[#A5A3C7] mt-0.5">
+                      Instructor: <strong className="text-text dark:text-[#ECEBFA]">{cohort.teacher?.name || 'Mentor'}</strong> · <span className="text-primary-text font-semibold">{enrolled}/{cap}</span> Enrolled
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2 pt-2 border-t border-border">
+                  <div className="flex items-center gap-2 pt-2.5 border-t border-border dark:border-white/[0.08]">
                     <Button
                       variant="primary"
                       size="sm"
                       onClick={() => navigate(`/live/${cohort.id}`)}
-                      className="flex-1 py-1.5 text-xs font-bold shadow-xs flex items-center justify-center gap-1"
+                      className="flex-1 text-xs font-bold shadow-md rounded-xl flex items-center justify-center gap-1.5 active:scale-95 transition-all"
                     >
                       <span className="material-symbols-outlined text-[15px]">videocam</span>
                       <span>Join Live Room ({cap} Seats)</span>
                     </Button>
                     <button
+                      type="button"
+                      aria-label="Open cohort notes"
                       onClick={() => setSelectedSessionForNotes(cohort)}
-                      className="p-1.5 bg-surface-2 hover:bg-surface text-text rounded-lg border border-border text-xs cursor-pointer"
+                      className="min-h-[36px] min-w-[36px] p-2 bg-surface-2 hover:bg-surface dark:bg-white/5 dark:hover:bg-white/10 text-text dark:text-[#ECEBFA] rounded-xl border border-border dark:border-white/10 text-xs cursor-pointer transition-colors flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                       title="Cohort Notes"
                     >
-                      <span className="material-symbols-outlined text-[15px] text-primary">edit_note</span>
+                      <span className="material-symbols-outlined text-[16px] text-primary-text">edit_note</span>
                     </button>
                     <button
                       onClick={() => handleCopySessionLink(cohort.id)}
-                      className="p-1.5 bg-surface-2 hover:bg-surface text-text rounded-lg border border-border text-xs cursor-pointer"
+                      className="p-2 bg-white/5 hover:bg-white/10 text-[#ECEBFA] rounded-xl border border-white/10 text-xs cursor-pointer transition-colors"
                       title="Copy Direct Link"
                     >
-                      <span className="material-symbols-outlined text-[15px]">{copiedSessionId === cohort.id ? 'check' : 'content_copy'}</span>
+                      <span className="material-symbols-outlined text-[16px]">{copiedSessionId === cohort.id ? 'check' : 'content_copy'}</span>
                     </button>
                   </div>
                 </div>
@@ -915,8 +929,8 @@ export function Schedule() {
       ) : (
         /* Layout: max-width ~1280px, Two-column grid (Calendar ~70%, Side panel ~30%), 24px gap */
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch">
-          {/* COLUMN 1: Flat Weekly Calendar Grid (~70% -> lg:col-span-8) */}
-          <div className="lg:col-span-8 bg-surface rounded-xl border border-border shadow-xs overflow-hidden flex flex-col lg:h-[585px]">
+          {/* COLUMN 1: Studio Weekly Calendar Grid (~70% -> lg:col-span-8) */}
+          <div className="lg:col-span-8 bg-surface/95 dark:bg-[#0E101D]/95 backdrop-blur-xl rounded-2xl border border-border/80 shadow-md overflow-hidden flex flex-col lg:h-[620px]">
             {/* Clean White Card Header */}
             <div className="bg-surface border-b border-border p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 shrink-0">
               <div className="flex flex-wrap items-center gap-3">
@@ -989,10 +1003,11 @@ export function Schedule() {
                 {/* Date range with prev/next arrows */}
                 <div className="flex items-center gap-1 bg-surface-2 px-2 py-1 rounded-lg border border-border">
                   <button
+                    type="button"
                     onClick={handlePrevDate}
                     aria-label={`Previous ${viewMode}`}
                     data-testid="calendar-prev-button"
-                    className="p-0.5 hover:text-text text-muted transition-colors rounded cursor-pointer min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex sm:inline-block items-center justify-center"
+                    className="p-1 hover:text-text text-muted transition-colors rounded cursor-pointer min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <span className="material-symbols-outlined text-[18px]">chevron_left</span>
                   </button>
@@ -1003,10 +1018,11 @@ export function Schedule() {
                     {getDateRangeString()}
                   </span>
                   <button
+                    type="button"
                     onClick={handleNextDate}
                     aria-label={`Next ${viewMode}`}
                     data-testid="calendar-next-button"
-                    className="p-0.5 hover:text-text text-muted transition-colors rounded cursor-pointer min-w-[44px] min-h-[44px] sm:min-w-0 sm:min-h-0 flex sm:inline-block items-center justify-center"
+                    className="p-1 hover:text-text text-muted transition-colors rounded cursor-pointer min-w-[44px] min-h-[44px] sm:min-w-[36px] sm:min-h-[36px] flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <span className="material-symbols-outlined text-[18px]">chevron_right</span>
                   </button>
@@ -1043,17 +1059,6 @@ export function Schedule() {
                     </button>
                   </div>
                 )}
-
-                {/* Schedule Session Button */}
-                <Button
-                  variant="primary"
-                  size="sm"
-                  onClick={() => handleOpenBookingModal()}
-                  className="hidden sm:inline-flex items-center gap-1.5 text-xs font-semibold"
-                >
-                  <span className="material-symbols-outlined text-[16px]">add</span>
-                  Schedule Session
-                </Button>
               </div>
             </div>
 
@@ -1277,8 +1282,8 @@ export function Schedule() {
                       {/* Left Rail / Timezone Info */}
                       <div className="p-2 bg-surface-2/20 flex flex-col items-center justify-between text-muted text-xs font-semibold py-4 select-none">
                         <div className="flex flex-col items-center gap-1 text-center">
-                          <span className="material-symbols-outlined text-base text-primary">view_column</span>
-                          <span className="text-xs uppercase font-bold tracking-wider">{tzAbbr}</span>
+                          <span className="material-symbols-outlined text-base text-primary-text">view_column</span>
+                          <span className="text-xs uppercase font-bold tracking-wider text-muted">WEEK</span>
                         </div>
                         <div className="text-xs text-muted/70 text-center leading-tight">
                           Agenda
@@ -1312,70 +1317,88 @@ export function Schedule() {
                                   minute: '2-digit'
                                 });
 
+                                const isCohort = (s.maxCapacity || 1) > 1;
+                                const enrolledCount = Array.isArray(s.students) ? s.students.length : (s.studentId ? 1 : 0);
+                                const capacity = s.maxCapacity || 1;
+
                                 return (
                                   <div
                                     key={s.id}
                                     className={clsx(
-                                      "relative rounded-xl border p-2.5 transition-all text-left group overflow-hidden shadow-xs",
+                                      "relative rounded-xl border p-2.5 transition-all text-left group overflow-hidden shadow-xs hover:shadow-md hover:-translate-y-0.5",
                                       isCancelled
                                         ? "bg-rose-500/[0.04] dark:bg-rose-950/20 border-dashed border-rose-500/30 opacity-85 hover:opacity-100"
                                         : isLive
-                                        ? "bg-red-500/[0.08] border-red-500/30 text-red-950 dark:text-red-100 ring-1 ring-red-500/20 hover:shadow-md"
+                                        ? "bg-gradient-to-br from-red-500/10 to-red-950/25 border-red-500/40 text-red-100 ring-1 ring-red-500/30 shadow-sm"
+                                        : isCohort
+                                        ? "bg-gradient-to-br from-purple-500/[0.07] to-[#121324] border-purple-500/25 hover:border-purple-500/40"
                                         : isTeacher
-                                        ? "bg-amber-500/[0.06] border-amber-500/25 text-amber-950 dark:text-amber-100 hover:border-amber-500/40 hover:shadow-md"
-                                        : "bg-emerald-500/[0.06] border-emerald-500/25 text-emerald-950 dark:text-emerald-100 hover:border-emerald-500/40 hover:shadow-md"
+                                        ? "bg-gradient-to-br from-amber-500/[0.06] to-[#121324] border-amber-500/25 hover:border-amber-500/40"
+                                        : "bg-gradient-to-br from-emerald-500/[0.06] to-[#121324] border-emerald-500/25 hover:border-emerald-500/40"
                                     )}
                                   >
-                                    {/* 100% straight vertical inset accent strip - zero curved border artifacts */}
+                                    {/* Vertical inset accent strip */}
                                     <div
                                       className={clsx(
-                                        "absolute left-0 top-0 bottom-0 w-1",
+                                        "absolute left-0 top-1 bottom-1 w-1 rounded-r",
                                         isCancelled
                                           ? "bg-rose-500"
                                           : isLive
-                                          ? "bg-red-600 animate-pulse"
+                                          ? "bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.5)]"
+                                          : isCohort
+                                          ? "bg-purple-500"
                                           : isTeacher
                                           ? "bg-amber-500"
-                                          : "bg-emerald-600"
+                                          : "bg-emerald-500"
                                       )}
                                     />
 
-                                    <div className="pl-1 flex flex-col gap-1.5">
-                                      {/* Header: Time chip & Duration/Live/Cancelled indicator */}
+                                    <div className="pl-1.5 flex flex-col gap-1.5">
+                                      {/* Header: Time chip & Format chip / Live badge */}
                                       <div className="flex items-center justify-between gap-1 text-xs font-semibold">
                                         <span className={clsx(
-                                          "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-bold text-[11px]",
+                                          "inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md font-bold text-xs",
                                           isCancelled
                                             ? "bg-rose-500/10 text-rose-700 dark:text-rose-300 line-through opacity-80"
                                             : isLive
-                                            ? "bg-red-600/15 text-red-700 dark:text-red-300"
+                                            ? "bg-red-600/20 text-red-700 dark:text-red-400 border border-red-500/30"
+                                            : isCohort
+                                            ? "bg-purple-500/15 text-purple-700 dark:text-purple-400 border border-purple-500/25"
                                             : isTeacher
-                                            ? "bg-amber-500/15 text-amber-800 dark:text-amber-200"
-                                            : "bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
+                                            ? "bg-accent-tint text-accent-text border border-accent/25"
+                                            : "bg-primary-tint text-primary-text border border-primary/25"
                                         )}>
-                                          <span className="material-symbols-outlined text-[12px]">schedule</span>
+                                          <span className="material-symbols-outlined text-xs">schedule</span>
                                           <span>{sessionTime}</span>
                                         </span>
 
-                                        {isCancelled ? (
-                                          <span className="px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-md bg-rose-500/15 text-rose-600 dark:text-rose-400 border border-rose-500/20 shrink-0 flex items-center gap-1 select-none">
-                                            <span className="material-symbols-outlined text-[11px]">event_busy</span>
-                                            CANCELLED
-                                          </span>
-                                        ) : isLive ? (
-                                          <span className="px-1.5 py-0.5 text-[10px] font-black uppercase tracking-wider rounded-full bg-red-600 text-white shrink-0 animate-pulse flex items-center gap-1">
-                                            <span className="w-1.5 h-1.5 rounded-full bg-white" />
-                                            LIVE
-                                          </span>
-                                        ) : (
-                                          <span className="text-[11px] font-medium text-muted bg-surface-2/60 px-1.5 py-0.5 rounded border border-border/40 shrink-0">
-                                            {s.durationMin || 60}m
-                                          </span>
-                                        )}
+                                        <div className="flex items-center gap-1">
+                                          {isCohort && !isCancelled && (
+                                            <span className="px-1.5 py-0.5 rounded-md bg-purple-500/15 text-purple-700 dark:text-purple-300 border border-purple-500/25 text-xs font-bold">
+                                              {enrolledCount}/{capacity}
+                                            </span>
+                                          )}
+                                          {isCancelled ? (
+                                            <span className="px-1.5 py-0.5 text-xs font-black uppercase tracking-wider rounded-md bg-rose-500/15 text-rose-700 dark:text-rose-400 border border-rose-500/20 shrink-0 flex items-center gap-0.5">
+                                              <span className="material-symbols-outlined text-xs">event_busy</span>
+                                              CANCELLED
+                                            </span>
+                                          ) : isLive ? (
+                                            <span className="px-1.5 py-0.5 text-xs font-black uppercase tracking-wider rounded-full bg-red-600 text-white shrink-0 animate-pulse motion-reduce:animate-none flex items-center gap-1 shadow-xs">
+                                              <span className="w-1.5 h-1.5 rounded-full bg-white" />
+                                              LIVE
+                                            </span>
+                                          ) : (
+                                            <span className="text-xs font-medium text-muted bg-surface-2/70 px-1.5 py-0.5 rounded border border-border/40 shrink-0">
+                                              {s.durationMin || 60}m
+                                            </span>
+                                          )}
+                                        </div>
                                       </div>
 
                                       {/* Title */}
-                                      <div
+                                      <button
+                                        type="button"
                                         onClick={() => {
                                           if (s.status === 'confirmed' || s.status === 'live') {
                                             navigate(`/live/${s.id}`);
@@ -1384,64 +1407,66 @@ export function Schedule() {
                                           }
                                         }}
                                         className={clsx(
-                                          "text-xs leading-snug line-clamp-2 cursor-pointer transition-colors",
+                                          "text-left w-full text-xs leading-snug line-clamp-2 cursor-pointer transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                                           isCancelled
                                             ? "font-semibold text-muted line-through hover:text-text"
-                                            : "font-bold text-text group-hover:text-primary"
+                                            : "font-bold text-text group-hover:text-primary-text"
                                         )}
                                         title={isCancelled ? `Cancelled: ${s.title}` : s.title}
                                       >
                                         {s.title}
-                                      </div>
+                                      </button>
 
                                       {/* Partner details & role */}
-                                      <div className="text-[11px] font-medium text-muted truncate flex items-center gap-1.5">
+                                      <div className="text-xs font-medium text-muted truncate flex items-center gap-1.5">
                                         <span className={clsx(
-                                          "w-4 h-4 rounded-full flex items-center justify-center text-[10px] shrink-0 font-bold",
+                                          "w-4 h-4 rounded-full flex items-center justify-center text-xs shrink-0 font-bold",
                                           isCancelled
-                                            ? "bg-rose-500/15 text-rose-600 dark:text-rose-400"
+                                            ? "bg-rose-500/15 text-rose-700 dark:text-rose-400"
+                                            : isCohort
+                                            ? "bg-purple-500/15 text-purple-700 dark:text-purple-400"
                                             : isTeacher
-                                            ? "bg-amber-500/15 text-amber-700 dark:text-amber-300"
-                                            : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                                            ? "bg-accent-tint text-accent-text"
+                                            : "bg-primary-tint text-primary-text"
                                         )}>
-                                          <span className="material-symbols-outlined text-[11px]">
-                                            {isTeacher ? 'school' : 'menu_book'}
+                                          <span className="material-symbols-outlined text-xs">
+                                            {isCohort ? 'groups' : isTeacher ? 'school' : 'menu_book'}
                                           </span>
                                         </span>
                                         <span className="truncate">
                                           {isTeacher ? (s.student?.name || 'Student') : (s.teacher?.name || 'Mentor')}
                                         </span>
-                                        <span className="text-[10px] font-semibold px-1 py-0.2 rounded bg-surface-2 text-muted uppercase shrink-0">
-                                          {isTeacher ? 'Teaching' : 'Learning'}
+                                        <span className="text-xs font-semibold px-1 py-0.5 rounded bg-surface-2 text-muted uppercase shrink-0">
+                                          {isCohort ? 'Cohort' : isTeacher ? 'Teaching' : 'Learning'}
                                         </span>
                                       </div>
 
                                       {/* Cancellation details or Action buttons */}
                                       {isCancelled ? (
-                                        <div className="pt-1.5 mt-0.5 border-t border-rose-500/15 flex flex-col gap-1 text-[11px]">
+                                        <div className="pt-1.5 mt-0.5 border-t border-rose-500/15 flex flex-col gap-1 text-xs">
                                           {s.cancellationReason && (
-                                            <div className="text-muted/80 text-[10px] truncate flex items-center gap-1">
+                                            <div className="text-muted text-xs truncate flex items-center gap-1">
                                               <span className="font-semibold text-rose-600 dark:text-rose-400">Reason:</span>
                                               <span className="truncate">{s.cancellationReason}</span>
                                             </div>
                                           )}
                                           <div className="flex items-center justify-between gap-1 pt-0.5">
                                             {s.tokenRefunded ? (
-                                              <span className="text-[10px] font-bold text-emerald-600 dark:text-emerald-400 flex items-center gap-0.5">
-                                                <span className="material-symbols-outlined text-[11px]">check_circle</span>
+                                              <span className="text-xs font-bold text-primary-text flex items-center gap-0.5">
+                                                <span className="material-symbols-outlined text-xs">check_circle</span>
                                                 Refunded
                                               </span>
                                             ) : (
-                                              <span className="text-[10px] font-medium text-muted">
+                                              <span className="text-xs font-medium text-muted">
                                                 Slot released
                                               </span>
                                             )}
                                             <button
                                               type="button"
                                               onClick={() => setSelectedSessionForNotes(s)}
-                                              className="text-[10px] font-semibold text-primary hover:underline flex items-center gap-0.5 cursor-pointer"
+                                              className="text-xs font-semibold text-primary-text hover:underline flex items-center gap-0.5 cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                             >
-                                              <span className="material-symbols-outlined text-[11px]">edit_note</span>
+                                              <span className="material-symbols-outlined text-xs">edit_note</span>
                                               Notes
                                             </button>
                                           </div>
@@ -1456,10 +1481,10 @@ export function Schedule() {
                                                 navigate(`/live/${s.id}`);
                                               }}
                                               className={clsx(
-                                                "flex-1 py-1 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer shadow-2xs active:scale-95",
+                                                "flex-1 py-1.5 px-2 rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer shadow-2xs active:scale-95",
                                                 isLive
                                                   ? "bg-red-600 hover:bg-red-700 text-white"
-                                                  : "bg-primary hover:bg-primary-hover text-white"
+                                                  : "bg-primary hover:bg-primary-hover text-on-primary"
                                               )}
                                             >
                                               <span className="material-symbols-outlined text-[13px]">videocam</span>
@@ -1473,7 +1498,7 @@ export function Schedule() {
                                               e.stopPropagation();
                                               handleCancelSessionPrompt(s);
                                             }}
-                                            className="py-1 px-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-600 dark:text-rose-400 border border-rose-500/20 text-xs font-semibold flex items-center justify-center gap-0.5 transition-colors cursor-pointer active:scale-95"
+                                            className="py-1.5 px-2 rounded-lg bg-rose-500/10 hover:bg-rose-500/20 text-rose-700 dark:text-rose-300 border border-rose-500/20 text-xs font-semibold flex items-center justify-center gap-0.5 transition-colors cursor-pointer active:scale-95"
                                             title="Cancel booked session"
                                           >
                                             <span className="material-symbols-outlined text-[13px]">cancel</span>
@@ -1486,26 +1511,49 @@ export function Schedule() {
                                 );
                               })}
 
-                              {/* Empty day placeholder */}
+                              {/* Empty day placeholder with structured dual slots */}
                               {daySessions.length === 0 && (
-                                <div className="flex flex-col items-center justify-center p-3 text-center my-3 rounded-xl border border-dashed border-border/80 bg-surface-2/20">
-                                  <span className="material-symbols-outlined text-lg text-muted/50 mb-1">event_available</span>
-                                  <span className="text-xs text-muted font-medium">Free day</span>
-                                  <button
-                                    type="button"
-                                    onClick={() => {
-                                      const year = colDate.toLocaleDateString('en-CA', { timeZone: userTz, year: 'numeric' });
-                                      const month = colDate.toLocaleDateString('en-CA', { timeZone: userTz, month: '2-digit' });
-                                      const date = colDate.toLocaleDateString('en-CA', { timeZone: userTz, day: '2-digit' });
-                                      setBookingDate(`${year}-${month}-${date}`);
-                                      setBookingTime('10:00');
-                                      setIsBookingOpen(true);
-                                    }}
-                                    className="mt-2 text-xs font-bold text-primary hover:underline cursor-pointer flex items-center gap-0.5 min-h-[44px] sm:min-h-0"
-                                  >
-                                    <span className="material-symbols-outlined text-sm">add</span>
-                                    Book
-                                  </button>
+                                <div className="flex flex-col gap-2 my-1.5">
+                                  <div className="flex flex-col items-center justify-center p-2 text-center rounded-xl border border-dashed border-border/70 bg-surface-2/30 hover:border-primary/40 hover:bg-surface-2/60 transition-all group">
+                                    <span className="material-symbols-outlined text-[15px] text-muted mb-0.5 group-hover:text-primary-text transition-colors" aria-hidden="true">wb_sunny</span>
+                                    <span className="text-xs text-text font-bold">Morning Slot</span>
+                                    <span className="text-xs text-muted font-normal">10:00 AM</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const year = colDate.toLocaleDateString('en-CA', { timeZone: userTz, year: 'numeric' });
+                                        const month = colDate.toLocaleDateString('en-CA', { timeZone: userTz, month: '2-digit' });
+                                        const date = colDate.toLocaleDateString('en-CA', { timeZone: userTz, day: '2-digit' });
+                                        setBookingDate(`${year}-${month}-${date}`);
+                                        setBookingTime('10:00');
+                                        setIsBookingOpen(true);
+                                      }}
+                                      className="mt-1.5 px-2.5 py-1 text-xs font-bold bg-surface hover:bg-primary hover:text-on-primary border border-border/80 text-primary-text rounded-lg transition-colors cursor-pointer flex items-center gap-0.5 shadow-2xs min-h-[44px] sm:min-h-[32px]"
+                                    >
+                                      <span className="material-symbols-outlined text-xs">add</span>
+                                      Book
+                                    </button>
+                                  </div>
+                                  <div className="flex flex-col items-center justify-center p-2 text-center rounded-xl border border-dashed border-border/60 bg-surface-2/20 hover:border-primary/40 hover:bg-surface-2/50 transition-all group">
+                                    <span className="material-symbols-outlined text-[15px] text-muted mb-0.5 group-hover:text-primary-text transition-colors" aria-hidden="true">nights_stay</span>
+                                    <span className="text-xs text-text font-bold">Evening Slot</span>
+                                    <span className="text-xs text-muted font-normal">06:00 PM</span>
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        const year = colDate.toLocaleDateString('en-CA', { timeZone: userTz, year: 'numeric' });
+                                        const month = colDate.toLocaleDateString('en-CA', { timeZone: userTz, month: '2-digit' });
+                                        const date = colDate.toLocaleDateString('en-CA', { timeZone: userTz, day: '2-digit' });
+                                        setBookingDate(`${year}-${month}-${date}`);
+                                        setBookingTime('18:00');
+                                        setIsBookingOpen(true);
+                                      }}
+                                      className="mt-1.5 px-2.5 py-1 text-xs font-bold bg-surface hover:bg-primary hover:text-on-primary border border-border/80 text-primary-text rounded-lg transition-colors cursor-pointer flex items-center gap-0.5 shadow-2xs min-h-[44px] sm:min-h-[32px]"
+                                    >
+                                      <span className="material-symbols-outlined text-xs">add</span>
+                                      Book
+                                    </button>
+                                  </div>
                                 </div>
                               )}
                             </div>
@@ -1600,41 +1648,49 @@ export function Schedule() {
           </div>
 
           {/* COLUMN 2: Appointments Side Panel (~30% -> lg:col-span-4, equal height to calendar card) */}
-          <div className="lg:col-span-4 flex flex-col h-[585px]">
-            <div className="h-full bg-surface rounded-xl border border-border shadow-xs overflow-hidden flex flex-col">
-              {/* Simple Underline Tabs: equal-width, 14px, weight 500, muted when inactive, primary green + 2px bottom border when active */}
-              <div className="flex w-full border-b border-border/80 bg-surface shrink-0">
-                {(['confirmed', 'pending', 'completed', 'cancelled'] as const).map(tab => {
-                  const count = tab === 'confirmed' ? confirmedCount : tab === 'pending' ? pendingCount : tab === 'completed' ? completedCount : cancelledCount;
-                  const isActive = activeTab === tab;
-                  return (
-                    <button
-                      key={tab}
-                      onClick={() => setActiveTab(tab)}
-                      className={clsx(
-                        "flex-1 h-11 min-h-[44px] md:h-auto md:min-h-0 py-2.5 text-xs sm:text-sm font-medium text-center transition-all cursor-pointer flex items-center justify-center gap-1.5 border-b-2",
-                        isActive
-                          ? "text-primary border-primary font-semibold"
-                          : "text-muted hover:text-text border-transparent"
-                      )}
-                    >
-                      <span className="capitalize">{tab}</span>
-                      <span className={clsx(
-                        "text-xs px-1.5 py-0.2 rounded-full font-medium transition-colors",
-                        isActive ? "bg-primary-tint text-primary-text" : "bg-surface-2 text-muted"
-                      )}>
-                        {count}
-                      </span>
-                    </button>
-                  );
-                })}
+          <div className="lg:col-span-4 flex flex-col lg:h-[620px]">
+            <div className="h-full bg-surface/95 dark:bg-[#0E101D]/95 backdrop-blur-xl rounded-2xl border border-border/80 shadow-md overflow-hidden flex flex-col">
+              {/* Elevated Segmented Tabs Header - Guaranteed Unclipped Grid */}
+              <div className="p-2 border-b border-border/80 bg-surface-2/40 shrink-0">
+                <div className="grid grid-cols-4 gap-1 p-1 rounded-xl bg-surface-2/60 border border-border/50 text-xs">
+                  {[
+                    { id: 'confirmed', label: 'Active', count: confirmedCount },
+                    { id: 'pending', label: 'Pending', count: pendingCount },
+                    { id: 'completed', label: 'Done', count: completedCount },
+                    { id: 'cancelled', label: 'Closed', count: cancelledCount }
+                  ].map(tab => {
+                    const isActive = activeTab === tab.id;
+                    return (
+                      <button
+                        key={tab.id}
+                        type="button"
+                        onClick={() => setActiveTab(tab.id as any)}
+                        className={clsx(
+                          "min-h-[44px] sm:min-h-[36px] py-1.5 px-1 text-xs font-semibold text-center transition-all cursor-pointer flex items-center justify-center gap-1 rounded-lg truncate focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
+                          isActive
+                            ? "bg-surface text-primary-text shadow-xs border border-border/70 font-bold"
+                            : "text-muted hover:text-text hover:bg-surface-2/60 border border-transparent"
+                        )}
+                        title={`${tab.label} (${tab.count})`}
+                      >
+                        <span className="truncate">{tab.label}</span>
+                        <span className={clsx(
+                          "text-xs px-1.5 py-0.5 rounded-full font-bold transition-colors leading-tight shrink-0",
+                          isActive ? "bg-primary-tint text-primary-text" : "bg-surface-2 text-muted"
+                        )}>
+                          {tab.count}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               {/* Scrollable Appointments List */}
               <div className="flex-1 min-h-0 overflow-y-auto p-3.5 space-y-3 custom-scrollbar">
                 {filteredSessions.length === 0 ? (
                   <div className="py-6 px-4 flex flex-col items-center justify-center text-center">
-                    <span className="material-symbols-outlined text-[32px] text-muted/70 mb-2 select-none" aria-hidden="true">
+                    <span className="material-symbols-outlined text-[32px] text-muted/70 mb-2" aria-hidden="true">
                       {activeTab === 'confirmed' ? 'event_available' : activeTab === 'pending' ? 'hourglass_empty' : activeTab === 'cancelled' ? 'event_busy' : 'task_alt'}
                     </span>
                     <h4 className="text-sm font-semibold text-text mb-1">
@@ -1683,7 +1739,7 @@ export function Schedule() {
                       <div
                         key={session.id}
                         className={clsx(
-                          "p-3.5 rounded-xl border-l-[3px] bg-surface shadow-xs hover:shadow-sm transition-all duration-150 border-y border-r border-border",
+                          "p-4 rounded-xl border-l-[3px] bg-surface/90 hover:bg-surface shadow-xs hover:shadow-md transition-all duration-200 border-y border-r border-border/80 group",
                           isSwap ? "border-l-primary" : (isTeacher ? "border-l-accent" : "border-l-primary")
                         )}
                       >
@@ -1833,8 +1889,9 @@ export function Schedule() {
                               ) : (
                                 <div className="flex-1 flex gap-1.5">
                                   <button
+                                    type="button"
                                     onClick={() => handleApproveSession(session.id)}
-                                    className="flex-1 py-1 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer"
+                                    className="flex-1 min-h-[32px] py-1 px-2.5 bg-primary hover:bg-primary-hover text-on-primary rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                   >
                                     <span className="material-symbols-outlined text-[15px]">check_circle</span>
                                     <span>Accept</span>
@@ -1851,8 +1908,9 @@ export function Schedule() {
                               isTeacher ? (
                                 <div className="flex-1 flex gap-1.5">
                                   <button
+                                    type="button"
                                     onClick={() => handleApproveSession(session.id)}
-                                    className="flex-1 py-1 px-2.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer"
+                                    className="flex-1 min-h-[32px] py-1 px-2.5 bg-primary hover:bg-primary-hover text-on-primary rounded-lg text-xs font-bold flex items-center justify-center gap-1 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                                   >
                                     <span className="material-symbols-outlined text-[15px]">check_circle</span>
                                     <span>Accept</span>
@@ -2213,8 +2271,13 @@ export function Schedule() {
 
       {/* Cancellation Confirmation Modal */}
       {sessionToCancel && (
-        <div className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150">
-          <div className="bg-surface border border-border rounded-2xl w-full max-w-md shadow-2xl relative overflow-hidden flex flex-col animate-in zoom-in-95 duration-150">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="cancel-session-modal-title"
+          className="fixed inset-0 bg-black/60 backdrop-blur-xs flex items-center justify-center z-50 p-4 animate-in fade-in duration-150"
+        >
+          <div className="bg-surface border border-border rounded-2xl w-full max-w-md max-h-[90dvh] overflow-y-auto shadow-2xl relative flex flex-col animate-in zoom-in-95 duration-150">
             {/* Modal Header */}
             <div className="p-5 pb-4 border-b border-border flex items-start justify-between bg-surface">
               <div className="flex items-center gap-3">
@@ -2222,7 +2285,7 @@ export function Schedule() {
                   <span className="material-symbols-outlined text-2xl">event_busy</span>
                 </div>
                 <div>
-                  <h3 className="text-base font-bold text-text">Cancel Booked Session?</h3>
+                  <h2 id="cancel-session-modal-title" className="text-base font-bold text-text">Cancel Booked Session?</h2>
                   <p className="text-xs text-muted mt-0.5">
                     This will cancel the booking and release the slot.
                   </p>
@@ -2230,13 +2293,14 @@ export function Schedule() {
               </div>
               <button
                 type="button"
+                aria-label="Close cancel session modal"
                 onClick={() => {
                   if (!isCancelling) {
                     setSessionToCancel(null);
                     setCancelReason('');
                   }
                 }}
-                className="text-muted hover:text-text p-1 rounded-lg hover:bg-surface-2 transition cursor-pointer"
+                className="min-h-[36px] min-w-[36px] flex items-center justify-center text-muted hover:text-text rounded-lg hover:bg-surface-2 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 <span className="material-symbols-outlined text-lg">close</span>
               </button>
@@ -2250,7 +2314,7 @@ export function Schedule() {
                   <span className="text-xs font-bold text-text truncate">
                     {sessionToCancel.title || 'Peer Learning Lecture'}
                   </span>
-                  <span className="text-[11px] font-semibold text-muted">
+                  <span className="text-xs font-semibold text-muted">
                     {sessionToCancel.durationMin || 60}m
                   </span>
                 </div>

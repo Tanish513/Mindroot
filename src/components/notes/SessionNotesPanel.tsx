@@ -43,29 +43,43 @@ export function SessionNotesPanel({
     }
   }, [isOpen, sessionId]);
 
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isOpen, onClose]);
+
   if (!isOpen || !session) return null;
 
   const isMentor = session.teacherId === currentUserId || session.teacher?.id === currentUserId;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-5 animate-in fade-in duration-200">
-      <div className="bg-surface border border-border rounded-2xl shadow-2xl w-full max-w-3xl h-[85vh] max-h-[750px] flex flex-col overflow-hidden">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="session-notes-panel-title"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-3 sm:p-5 animate-in fade-in duration-200"
+    >
+      <div className="bg-surface border border-border rounded-2xl shadow-2xl w-full max-w-3xl h-[85dvh] max-h-[750px] flex flex-col overflow-hidden">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-border p-4 bg-surface-2 shrink-0">
           <div className="flex items-center gap-2.5 min-w-0">
-            <div className="w-9 h-9 rounded-xl bg-primary-tint text-primary flex items-center justify-center shrink-0 border border-primary/20">
-              <span className="material-symbols-outlined text-xl">description</span>
+            <div className="w-9 h-9 rounded-xl bg-primary-tint text-primary-text flex items-center justify-center shrink-0 border border-primary/20">
+              <span className="material-symbols-outlined text-xl" aria-hidden="true">description</span>
             </div>
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <h3 className="text-sm font-bold text-text truncate">
+                <h2 id="session-notes-panel-title" className="text-sm font-bold text-text truncate">
                   Session Notes: {session.title || 'Mentorship Lecture'}
-                </h3>
-                <span className="px-2 py-0.5 rounded-full bg-surface text-text font-bold text-[10px] border border-border">
+                </h2>
+                <span className="px-2 py-0.5 rounded-full bg-surface text-text font-bold text-xs border border-border">
                   {notes.length} note{notes.length !== 1 ? 's' : ''}
                 </span>
               </div>
-              <p className="text-[11px] text-muted truncate">
+              <p className="text-xs text-muted truncate">
                 {isMentor ? 'You can write private notes or share them with your student.' : 'Your private notes and notes shared by your mentor.'}
               </p>
             </div>
@@ -74,16 +88,18 @@ export function SessionNotesPanel({
           <div className="flex items-center gap-2 shrink-0">
             {!isInlineAdding && !selectedNote && (
               <button
+                type="button"
                 onClick={() => setIsInlineAdding(true)}
-                className="px-3 py-1.5 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold transition-all flex items-center gap-1 shadow-xs cursor-pointer"
+                className="px-3 py-1.5 min-h-[36px] bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold transition-all flex items-center gap-1 shadow-xs cursor-pointer"
               >
                 <span className="material-symbols-outlined text-sm">add</span>
                 <span>Add Note</span>
               </button>
             )}
             <button
+              type="button"
               onClick={onClose}
-              className="p-1.5 text-muted hover:text-text rounded-lg hover:bg-surface transition-colors cursor-pointer"
+              className="p-2 min-w-[36px] min-h-[36px] flex items-center justify-center text-muted hover:text-text rounded-lg hover:bg-surface transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               aria-label="Close session notes panel"
             >
               <span className="material-symbols-outlined text-xl">close</span>
@@ -161,29 +177,30 @@ export function SessionNotesPanel({
                 const preview = (note.content || '').replace(/<[^>]*>/g, ' ').slice(0, 140);
 
                 return (
-                  <div
+                  <button
                     key={note.id}
+                    type="button"
                     onClick={() => setSelectedNote(note)}
-                    className="p-4 rounded-xl border border-border bg-surface hover:border-primary/50 shadow-xs cursor-pointer transition-all space-y-2 group"
+                    className="w-full text-left p-4 rounded-xl border border-border bg-surface hover:border-primary/50 shadow-xs cursor-pointer transition-all space-y-2 group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <div className="flex items-center justify-between gap-2">
                       <div className="flex items-center gap-2">
-                        <h4 className="text-xs font-bold text-text group-hover:text-primary transition-colors">
+                        <h3 className="text-xs font-bold text-text group-hover:text-primary-text transition-colors">
                           {note.title || 'Untitled Note'}
-                        </h4>
+                        </h3>
                         {isShared && (
-                          <span className="px-2 py-0.5 rounded-full bg-accent-tint text-accent-text font-bold text-[10px] flex items-center gap-1">
+                          <span className="px-2 py-0.5 rounded-full bg-accent-tint text-accent-text font-bold text-xs flex items-center gap-1">
                             <span className="material-symbols-outlined text-xs">share</span>
                             <span>{isAuthor ? 'Shared with student' : 'Shared by Mentor'}</span>
                           </span>
                         )}
                         {!isShared && (
-                          <span className="px-2 py-0.5 rounded-full bg-surface-2 text-muted font-bold text-[10px]">
+                          <span className="px-2 py-0.5 rounded-full bg-surface-2 text-muted font-bold text-xs">
                             Private
                           </span>
                         )}
                       </div>
-                      <span className="text-[10px] text-muted">
+                      <span className="text-xs text-muted">
                         {new Date(note.updatedAt || note.createdAt).toLocaleDateString([], { month: 'short', day: 'numeric' })}
                       </span>
                     </div>
@@ -195,20 +212,20 @@ export function SessionNotesPanel({
                     <div className="flex items-center justify-between text-xs pt-1 border-t border-border/50 text-muted">
                       <div className="flex items-center gap-1">
                         {Array.isArray(note.tags) && note.tags.map((t: string, i: number) => (
-                          <span key={i} className="px-2 py-0.5 rounded bg-primary-tint text-primary-text font-semibold text-[10px]">
+                          <span key={i} className="px-2 py-0.5 rounded bg-primary-tint text-primary-text font-semibold text-xs">
                             #{t}
                           </span>
                         ))}
                       </div>
 
                       {attachCount > 0 && (
-                        <span className="flex items-center gap-0.5 text-[10px] font-bold">
+                        <span className="flex items-center gap-0.5 text-xs font-bold">
                           <span className="material-symbols-outlined text-xs">attach_file</span>
                           <span>{attachCount}</span>
                         </span>
                       )}
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>

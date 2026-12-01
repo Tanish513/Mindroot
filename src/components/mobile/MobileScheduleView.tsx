@@ -102,26 +102,26 @@ export function MobileScheduleView({
   });
 
   return (
-    <div className="flex flex-col w-full pb-8 select-none">
+    <div className="flex flex-col w-full pb-8">
       {/* Unpaid Sessions Banner for Students */}
       {unpaidSessions.map((session: any) => {
         const amt = session.pricePerStudent || session.amount || session.price || session.teacher?.hourlyRate || 499;
         return (
           <div key={session.id} className="bg-amber-500/10 border border-amber-500/30 rounded-2xl p-3.5 flex flex-col gap-2 mb-4">
             <div className="flex items-center justify-between">
-              <span className="text-xs font-bold text-amber-800 dark:text-amber-200 flex items-center gap-1">
-                <span className="material-symbols-outlined text-sm">payments</span>
+              <span className="text-xs font-bold text-accent-text flex items-center gap-1">
+                <span className="material-symbols-outlined text-sm" aria-hidden="true">payments</span>
                 Pending Payment Required
               </span>
-              <span className="text-xs font-black text-primary">₹{amt}</span>
+              <span className="text-xs font-black text-primary-text">₹{amt}</span>
             </div>
             <p className="text-xs text-text font-semibold truncate">{session.title || 'Peer Mentorship Session'}</p>
             <button
               type="button"
               onClick={() => onOpenUpiPayment?.(session)}
-              className="w-full py-1.5 px-3 bg-primary hover:bg-primary-hover text-on-primary rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer"
+              className="w-full min-h-[44px] py-2 px-3 bg-primary hover:bg-primary-hover text-on-primary rounded-lg text-xs font-bold flex items-center justify-center gap-1.5 shadow-xs transition-all active:scale-95 cursor-pointer"
             >
-              <span className="material-symbols-outlined text-[15px]">payments</span>
+              <span className="material-symbols-outlined text-[15px]" aria-hidden="true">payments</span>
               <span>Pay ₹{amt} to Mentor via UPI</span>
             </button>
           </div>
@@ -139,7 +139,7 @@ export function MobileScheduleView({
             <button
               type="button"
               onClick={() => setSelectedDate(new Date())}
-              className="px-2 py-0.5 mr-1 rounded-md bg-surface-2 border border-border text-[10px] font-bold text-text hover:bg-surface transition-colors cursor-pointer"
+              className="px-2.5 py-1 min-h-[36px] mr-1 rounded-md bg-surface-2 border border-border text-xs font-bold text-text hover:bg-surface transition-colors cursor-pointer"
             >
               Today
             </button>
@@ -147,7 +147,7 @@ export function MobileScheduleView({
               type="button"
               onClick={handlePrevWeek}
               aria-label="Previous week"
-              className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-surface-2 text-muted hover:text-text cursor-pointer transition-colors"
+              className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg hover:bg-surface-2 text-muted hover:text-text cursor-pointer transition-colors"
             >
               <span className="material-symbols-outlined text-base">chevron_left</span>
             </button>
@@ -155,7 +155,7 @@ export function MobileScheduleView({
               type="button"
               onClick={handleNextWeek}
               aria-label="Next week"
-              className="w-7 h-7 flex items-center justify-center rounded-lg hover:bg-surface-2 text-muted hover:text-text cursor-pointer transition-colors"
+              className="min-w-[36px] min-h-[36px] flex items-center justify-center rounded-lg hover:bg-surface-2 text-muted hover:text-text cursor-pointer transition-colors"
             >
               <span className="material-symbols-outlined text-base">chevron_right</span>
             </button>
@@ -170,14 +170,14 @@ export function MobileScheduleView({
               type="button"
               onClick={() => setSelectedDate(day.dateObj)}
               className={clsx(
-                "flex flex-col items-center py-2 px-1 rounded-xl transition-all cursor-pointer relative",
+                "flex flex-col items-center py-2 px-1 min-h-[44px] rounded-xl transition-all cursor-pointer relative",
                 day.isSelected
                   ? "bg-primary text-on-primary shadow-xs font-bold scale-[1.02]"
                   : "hover:bg-surface-2 text-text"
               )}
             >
               <span className={clsx(
-                "text-[10px] uppercase font-bold tracking-wider mb-1",
+                "text-xs uppercase font-bold tracking-wider mb-1",
                 day.isSelected ? "text-on-primary/90" : "text-muted"
               )}>
                 {day.dayName}
@@ -206,7 +206,7 @@ export function MobileScheduleView({
             {selectedDate.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })}
           </span>
         </div>
-        <span className="text-[10px] font-mono font-bold text-muted bg-surface-2 px-1.5 py-0.5 rounded border border-border">
+        <span className="text-xs font-mono font-bold text-muted bg-surface-2 px-2 py-0.5 rounded border border-border">
           {tzAbbr}
         </span>
       </div>
@@ -232,11 +232,11 @@ export function MobileScheduleView({
                   <span className="text-xs font-bold text-text">
                     {timeWithoutAmPm}
                   </span>
-                  <span className="text-[10px] font-bold text-muted">
+                  <span className="text-xs font-bold text-muted">
                     {ampm}
                   </span>
                   {isConfirmed && (
-                    <span className="mt-1 text-primary text-[10px] font-bold">
+                    <span className="mt-1 text-primary-text text-xs font-bold">
                       Soon
                     </span>
                   )}
@@ -247,12 +247,12 @@ export function MobileScheduleView({
                   <div className="flex items-start justify-between gap-1">
                     <div className="flex flex-wrap items-center gap-1.5">
                       <span className={clsx(
-                        "px-2 py-0.5 rounded-full text-[10px] font-bold",
-                        isConfirmed ? "bg-primary-tint/40 text-primary border border-primary/20" : "bg-amber-500/15 text-amber-700 dark:text-amber-300 border border-amber-500/30"
+                        "px-2 py-0.5 rounded-full text-xs font-bold",
+                        isConfirmed ? "bg-primary-tint/40 text-primary-text border border-primary/20" : "bg-amber-500/15 text-accent-text border border-amber-500/30"
                       )}>
                         {isConfirmed ? 'Confirmed' : 'Pending Approval'}
                       </span>
-                      <span className="px-2 py-0.5 rounded-full bg-surface-2 text-muted text-[10px] font-medium border border-border">
+                      <span className="px-2 py-0.5 rounded-full bg-surface-2 text-muted text-xs font-medium border border-border">
                         {isTeacher ? 'You are teaching' : '1:1 Mentorship'}
                       </span>
                     </div>
@@ -274,8 +274,8 @@ export function MobileScheduleView({
                   </div>
 
                   <div className="flex flex-wrap items-center justify-between pt-2 border-t border-border mt-1 gap-2">
-                    <div className="flex items-center gap-1 text-[11px] text-muted">
-                      <span className="material-symbols-outlined text-sm text-primary">videocam</span>
+                    <div className="flex items-center gap-1 text-xs text-muted">
+                      <span className="material-symbols-outlined text-sm text-primary-text" aria-hidden="true">videocam</span>
                       <span>WebRTC Live Room</span>
                     </div>
 
@@ -284,9 +284,9 @@ export function MobileScheduleView({
                         <button
                           type="button"
                           onClick={() => onOpenUpiPayment?.(session)}
-                          className="h-8 px-3.5 rounded-lg bg-primary hover:bg-primary-hover active:scale-95 text-on-primary text-xs font-bold flex items-center gap-1 shadow-xs transition-all cursor-pointer"
+                          className="min-h-[44px] px-3.5 rounded-lg bg-primary hover:bg-primary-hover active:scale-95 text-on-primary text-xs font-bold flex items-center gap-1 shadow-xs transition-all cursor-pointer"
                         >
-                          <span className="material-symbols-outlined text-sm">payments</span>
+                          <span className="material-symbols-outlined text-sm" aria-hidden="true">payments</span>
                           <span>Pay ₹{session.pricePerStudent || session.price || 499} to Mentor via UPI</span>
                         </button>
                       )}
@@ -295,13 +295,13 @@ export function MobileScheduleView({
                         <button
                           type="button"
                           onClick={() => navigate(`/live/${session.id}`)}
-                          className="h-8 px-3.5 rounded-lg bg-surface border border-border hover:bg-surface-2 active:scale-95 text-text text-xs font-bold flex items-center gap-1 shadow-xs transition-all cursor-pointer"
+                          className="min-h-[44px] px-3.5 rounded-lg bg-surface border border-border hover:bg-surface-2 active:scale-95 text-text text-xs font-bold flex items-center gap-1 shadow-xs transition-all cursor-pointer"
                         >
                           <span>Join Room</span>
                           <span className="material-symbols-outlined text-sm">arrow_forward</span>
                         </button>
                       ) : (
-                        <span className="text-[11px] text-muted italic">
+                        <span className="text-xs text-muted italic">
                           Awaiting confirmation
                         </span>
                       )}
@@ -315,14 +315,14 @@ export function MobileScheduleView({
           <div className="bg-surface border border-border rounded-2xl p-6 text-center shadow-xs flex flex-col items-center justify-center gap-2">
             <span className="material-symbols-outlined text-3xl text-muted">event_busy</span>
             <p className="text-xs font-bold text-text">No sessions on this day</p>
-            <p className="text-[11px] text-muted max-w-xs">
+            <p className="text-xs text-muted max-w-xs">
               You have free time available to learn or teach.
             </p>
             {onBookNewSession && (
               <button
                 type="button"
                 onClick={onBookNewSession}
-                className="mt-2 px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary-hover active:scale-95 transition-all shadow-xs flex items-center gap-1.5"
+                className="mt-2 min-h-[44px] px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary-hover active:scale-95 transition-all shadow-xs flex items-center gap-1.5 cursor-pointer"
               >
                 <span className="material-symbols-outlined text-sm">add</span>
                 <span>Book New Session</span>

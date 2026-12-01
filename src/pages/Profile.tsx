@@ -197,12 +197,12 @@ export function Profile() {
       } else {
         setIsPublic(prevVal);
         setCurrentUser({ ...currentUser, isPublic: prevVal });
-        alert('Failed to update visibility setting. Please try again.');
+        showAppToast({ type: 'error', title: 'Update Failed', body: 'Failed to update visibility setting. Please try again.' });
       }
     } catch (err) {
       setIsPublic(prevVal);
       setCurrentUser({ ...currentUser, isPublic: prevVal });
-      alert('Failed to update visibility setting. Please check your connection.');
+      showAppToast({ type: 'error', title: 'Connection Error', body: 'Failed to update visibility setting. Please check your connection.' });
     } finally {
       setIsTogglingVisibility(false);
     }
@@ -250,7 +250,7 @@ export function Profile() {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
-        alert("Image size exceeds 5MB. Please choose a smaller photo.");
+        showAppToast({ type: 'error', title: 'Photo Too Large', body: 'Image size exceeds 5MB. Please choose a smaller photo.' });
         return;
       }
       const reader = new FileReader();
@@ -267,7 +267,7 @@ export function Profile() {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
-        alert("ID document exceeds 5MB. Please choose a smaller file.");
+        showAppToast({ type: 'error', title: 'Document Too Large', body: 'ID document exceeds 5MB. Please choose a smaller file.' });
         return;
       }
       const reader = new FileReader();
@@ -285,7 +285,7 @@ export function Profile() {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
-        alert("QR Code image exceeds 5MB. Please choose a smaller photo.");
+        showAppToast({ type: 'error', title: 'QR Image Too Large', body: 'QR Code image exceeds 5MB. Please choose a smaller photo.' });
         return;
       }
       const reader = new FileReader();
@@ -328,13 +328,13 @@ export function Profile() {
 
     if (isTeacherOrBoth) {
       if (!isValidPrice(hourlyRate)) {
-        alert('Enter a whole amount of ₹1 or more for Base Rate.');
+        showAppToast({ type: 'error', title: 'Invalid Base Rate', body: 'Enter a whole amount of ₹1 or more for Base Rate.' });
         return;
       }
       for (let cap = 1; cap <= 5; cap++) {
         const p = batchPricing[cap];
         if (p !== undefined && !isValidPrice(p)) {
-          alert(`Enter a whole amount of ₹1 or more for batch pricing (Capacity ${cap}).`);
+          showAppToast({ type: 'error', title: 'Invalid Batch Pricing', body: `Enter a whole amount of ₹1 or more for batch pricing (Capacity ${cap}).` });
           return;
         }
       }
@@ -344,7 +344,7 @@ export function Profile() {
     if (isTeacherOrBoth && cleanUpiId) {
       const vpaRegex = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
       if (!vpaRegex.test(cleanUpiId)) {
-        alert('Invalid UPI ID / VPA format. Must be formatted like name@bank (e.g. username@okhdfcbank or mobile@paytm).');
+        showAppToast({ type: 'error', title: 'Invalid UPI ID', body: 'Must be formatted like name@bank (e.g. username@okhdfcbank or mobile@paytm).' });
         return;
       }
     }
@@ -467,7 +467,7 @@ export function Profile() {
   const trustScore = currentUser?.trustScore || 4.95;
 
   return (
-    <div className="max-w-[1200px] mx-auto space-y-6 px-4 sm:px-6 pb-12 select-none">
+    <div className="max-w-[1200px] mx-auto space-y-6 px-4 sm:px-6 pb-12">
       {/* Top Profile Header Card */}
       <div className="bg-surface border border-border rounded-2xl p-6 sm:p-7 shadow-xs">
         <div className="flex flex-col md:flex-row items-center md:items-start gap-5">
@@ -1029,8 +1029,9 @@ export function Profile() {
                         />
                         <button
                           type="button"
+                          aria-label="Remove uploaded ID"
                           onClick={() => { setOfficialIdDocument(''); setOfficialIdStatus('unverified'); }}
-                          className="absolute -top-1 -right-1 bg-danger text-white rounded-full p-0.5 shadow-xs hover:scale-110 transition-all cursor-pointer"
+                          className="absolute -top-1 -right-1 bg-danger text-on-danger rounded-full p-0.5 shadow-xs hover:scale-110 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
                           title="Remove uploaded ID"
                         >
                           <span className="material-symbols-outlined text-xs">close</span>
@@ -1082,8 +1083,9 @@ export function Profile() {
                         />
                         <button
                           type="button"
+                          aria-label="Remove custom QR"
                           onClick={() => setUpiQrImage('')}
-                          className="absolute -top-1 -right-1 bg-danger text-white rounded-full p-0.5 shadow-xs hover:scale-110 transition-all cursor-pointer"
+                          className="absolute -top-1 -right-1 bg-danger text-on-danger rounded-full p-0.5 shadow-xs hover:scale-110 transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
                           title="Remove custom QR"
                         >
                           <span className="material-symbols-outlined text-xs">close</span>
@@ -1360,12 +1362,18 @@ export function Profile() {
 
       {/* Verified Peer Mentor Credential Certificate Modal */}
       {showCertificateModal && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150">
-          <div className="bg-surface border border-border rounded-2xl w-full max-w-2xl shadow-xl overflow-hidden space-y-4 p-6 sm:p-7 relative text-text">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="mentor-certificate-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in duration-150"
+        >
+          <div className="bg-surface border border-border rounded-2xl w-full max-w-2xl max-h-[90dvh] overflow-y-auto shadow-xl space-y-4 p-6 sm:p-7 relative text-text">
             <button
               type="button"
+              aria-label="Close certificate modal"
               onClick={() => setShowCertificateModal(false)}
-              className="absolute top-4 right-4 h-8 w-8 rounded-lg flex items-center justify-center text-muted hover:text-text hover:bg-surface-2 transition-colors cursor-pointer"
+              className="absolute top-4 right-4 h-9 w-9 rounded-lg flex items-center justify-center text-muted hover:text-text hover:bg-surface-2 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
               <span className="material-symbols-outlined text-lg">close</span>
             </button>
@@ -1376,10 +1384,10 @@ export function Profile() {
               </div>
 
               <div>
-                <p className="text-xs font-semibold uppercase tracking-wider text-primary">
+                <p className="text-xs font-semibold uppercase tracking-wider text-primary-text">
                   Mindroot Academic Peer Exchange
                 </p>
-                <h2 className="text-xl sm:text-2xl font-bold text-text tracking-tight mt-1">
+                <h2 id="mentor-certificate-title" className="text-xl sm:text-2xl font-bold text-text tracking-tight mt-1">
                   Certificate of Verified Mentorship
                 </h2>
                 <p className="text-xs text-muted mt-0.5">
@@ -1431,7 +1439,7 @@ export function Profile() {
                 type="button"
                 onClick={() => {
                   navigator.clipboard.writeText(`Mindroot Verified Peer Mentor Certificate: ${name} (ID: ${officialIdNumber || 'MR-CERT-2026'}). Trust Rating: ${currentUser?.trustScore || 5.0}/5.0.`);
-                  alert('Certificate summary copied to clipboard! You can paste this on LinkedIn.');
+                  showAppToast({ type: 'success', title: 'Copied', body: 'Certificate summary copied to clipboard! You can paste this on LinkedIn.' });
                 }}
                 className="px-4 py-2 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold transition-colors flex items-center gap-1 shadow-xs cursor-pointer"
               >
@@ -1487,11 +1495,11 @@ export function Profile() {
                 data-testid="confirm-delete-account-button"
                 disabled={isDeleting}
                 onClick={handleDeleteAccount}
-                className="px-4 py-2 bg-danger hover:opacity-90 text-white rounded-xl text-xs font-bold transition-all flex items-center gap-1 shadow-xs disabled:opacity-50 cursor-pointer"
+                className="px-4 py-2 bg-danger hover:opacity-90 text-on-danger rounded-xl text-xs font-bold transition-all flex items-center gap-1 shadow-xs disabled:opacity-50 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-danger"
               >
                 {isDeleting ? (
                   <>
-                    <span className="w-3.5 h-3.5 border-2 border-white border-t-transparent rounded-full animate-spin" />
+                    <span className="w-3.5 h-3.5 border-2 border-current border-t-transparent rounded-full animate-spin" />
                     <span>Deleting…</span>
                   </>
                 ) : (

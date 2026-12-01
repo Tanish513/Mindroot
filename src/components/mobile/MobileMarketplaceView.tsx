@@ -1,5 +1,6 @@
 import { useState, useMemo } from 'react';
 import { MobileBookingDrawer } from './MobileBookingDrawer';
+import { useAppStore } from '../../store/useAppStore';
 
 interface MobileMarketplaceViewProps {
   teachers: any[];
@@ -45,7 +46,8 @@ export function MobileMarketplaceView({
   selectedCategory = 'All',
   onSelectCategory,
 }: MobileMarketplaceViewProps) {
-  const [searchQuery, setSearchQuery] = useState('');
+  const searchQuery = useAppStore(state => state.searchQuery);
+  const setSearchQuery = useAppStore(state => state.setSearchQuery);
   const [activeTopic, setActiveTopic] = useState(
     selectedCategory === 'All Skills' ? 'All' : selectedCategory
   );
@@ -73,14 +75,14 @@ export function MobileMarketplaceView({
   };
 
   return (
-    <div className="flex flex-col w-full pb-8 select-none">
+    <div className="flex flex-col w-full pb-8">
       {/* 1. Header Title & Count */}
       <div className="flex flex-col gap-1 mb-3">
         <div className="flex items-center justify-between">
           <h1 className="text-xl sm:text-2xl font-black text-text tracking-tight">
             Find a Mentor
           </h1>
-          <span className="text-xs font-bold text-primary bg-primary-tint/40 px-2.5 py-0.5 rounded-full border border-primary/20">
+          <span className="text-xs font-bold text-primary-text bg-primary-tint/40 px-2.5 py-0.5 rounded-full border border-primary/20">
             {teachers.length} online
           </span>
         </div>
@@ -91,21 +93,25 @@ export function MobileMarketplaceView({
 
       {/* 2. Compact Search Input */}
       <div className="relative w-full mb-3">
-        <span className="material-symbols-outlined text-lg absolute left-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none">
+        <label htmlFor="mobile-marketplace-search" className="sr-only">Search subjects, mentors, or topics</label>
+        <span className="material-symbols-outlined text-lg absolute left-3.5 top-1/2 -translate-y-1/2 text-muted pointer-events-none" aria-hidden="true">
           search
         </span>
         <input
+          id="mobile-marketplace-search"
           type="text"
+          aria-label="Search subjects, mentors, or topics"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="Search subjects, mentors, or topics..."
-          className="w-full h-11 pl-10 pr-10 bg-surface border border-border text-text placeholder:text-muted rounded-xl text-xs font-medium focus:outline-hidden focus:ring-2 focus:ring-primary shadow-xs transition-all"
+          className="w-full h-11 pl-10 pr-11 bg-surface border border-border text-text placeholder:text-muted rounded-xl text-sm font-medium focus:outline-none focus:ring-2 focus:ring-primary shadow-xs transition-all"
         />
         {searchQuery && (
           <button
             type="button"
+            aria-label="Clear search"
             onClick={() => setSearchQuery('')}
-            className="absolute right-3 top-1/2 -translate-y-1/2 text-muted hover:text-text p-1 cursor-pointer"
+            className="absolute right-1 top-1/2 -translate-y-1/2 text-muted hover:text-text min-w-[36px] min-h-[36px] flex items-center justify-center cursor-pointer"
           >
             <span className="material-symbols-outlined text-base">close</span>
           </button>
@@ -121,7 +127,7 @@ export function MobileMarketplaceView({
               key={topic}
               type="button"
               onClick={() => handleTopicClick(topic)}
-              className={`whitespace-nowrap px-3.5 py-1.5 rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${
+              className={`whitespace-nowrap px-3.5 py-2 min-h-[36px] rounded-full text-xs font-bold transition-all shrink-0 cursor-pointer ${
                 isActive
                   ? 'bg-primary text-on-primary shadow-xs'
                   : 'bg-surface border border-border text-muted hover:text-text hover:bg-surface-2'
@@ -162,11 +168,11 @@ export function MobileMarketplaceView({
                         <h2 className="text-sm font-bold text-text truncate">
                           {mentor.name}
                         </h2>
-                        <span className="material-symbols-outlined text-[15px] text-primary shrink-0" title="Verified">
+                        <span className="material-symbols-outlined text-[15px] text-primary-text shrink-0" title="Verified">
                           verified
                         </span>
                       </div>
-                      <p className="text-[11px] text-muted truncate">
+                      <p className="text-xs text-muted truncate">
                         {mentor.bio || 'IIT/NIT Peer Mentor • Algorithms & Systems'}
                       </p>
                     </div>
@@ -174,7 +180,7 @@ export function MobileMarketplaceView({
 
                   {/* Rating Badge */}
                   <div className="flex items-center gap-1 bg-surface-2 border border-border px-2 py-0.5 rounded-lg shrink-0">
-                    <span className="material-symbols-outlined text-xs text-amber-500 fill-1">star</span>
+                    <span className="material-symbols-outlined text-xs text-accent-text fill-1" aria-hidden="true">star</span>
                     <span className="text-xs font-bold text-text">
                       {mentor.trustScore ? Number(mentor.trustScore).toFixed(1) : '4.9'}
                     </span>
@@ -186,13 +192,13 @@ export function MobileMarketplaceView({
                   {skills.slice(0, 3).map((s: string) => (
                     <span
                       key={s}
-                      className="px-2 py-0.5 rounded-md text-[10px] font-bold bg-primary-tint/30 text-primary border border-primary/20"
+                      className="px-2 py-0.5 rounded-md text-xs font-bold bg-primary-tint/30 text-primary-text border border-primary/20"
                     >
                       {s}
                     </span>
                   ))}
                   {skills.length > 3 && (
-                    <span className="text-[10px] text-muted font-semibold">
+                    <span className="text-xs text-muted font-semibold">
                       +{skills.length - 3} more
                     </span>
                   )}
@@ -201,8 +207,8 @@ export function MobileMarketplaceView({
                 {/* Bottom Actions Row */}
                 <div className="flex items-center justify-between pt-1 border-t border-border/50">
                   <div className="flex flex-col">
-                    <span className="text-[10px] text-muted uppercase font-bold tracking-wider">Rate</span>
-                    <span className="text-xs font-black text-primary">
+                    <span className="text-xs text-muted uppercase font-bold tracking-wider">Rate</span>
+                    <span className="text-xs font-black text-primary-text">
                       {rate}
                     </span>
                   </div>
@@ -211,7 +217,8 @@ export function MobileMarketplaceView({
                     <button
                       type="button"
                       onClick={() => onOpenChat(mentor)}
-                      className="p-2 rounded-xl border border-border bg-surface hover:bg-surface-2 text-muted hover:text-text transition-all cursor-pointer"
+                      aria-label={`Chat with ${mentor.name}`}
+                      className="min-w-[44px] min-h-[44px] rounded-xl border border-border bg-surface hover:bg-surface-2 text-muted hover:text-text transition-all cursor-pointer flex items-center justify-center"
                       title="Direct Chat"
                     >
                       <span className="material-symbols-outlined text-base">chat_bubble</span>
@@ -220,7 +227,7 @@ export function MobileMarketplaceView({
                     <button
                       type="button"
                       onClick={() => setSelectedMentorForBooking(mentor)}
-                      className="px-4 py-2 rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary-hover active:scale-95 shadow-xs transition-all cursor-pointer flex items-center gap-1"
+                      className="px-4 py-2 min-h-[44px] rounded-xl bg-primary text-on-primary text-xs font-bold hover:bg-primary-hover active:scale-95 shadow-xs transition-all cursor-pointer flex items-center gap-1"
                     >
                       <span>Book</span>
                       <span className="material-symbols-outlined text-sm">calendar_month</span>
@@ -234,7 +241,7 @@ export function MobileMarketplaceView({
           <div className="p-8 text-center bg-surface border border-border rounded-2xl flex flex-col items-center justify-center gap-2">
             <span className="material-symbols-outlined text-3xl text-muted">search_off</span>
             <p className="text-xs font-bold text-text">No mentors found</p>
-            <p className="text-[11px] text-muted">Try searching for another topic or skill</p>
+            <p className="text-xs text-muted">Try searching for another topic or skill</p>
           </div>
         )}
       </div>

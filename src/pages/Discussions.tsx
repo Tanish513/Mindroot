@@ -2,6 +2,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { api, onDiscussionsUpdated } from '../lib/api';
 import { useAppStore } from '../store/useAppStore';
 import { Button } from '../components/ui/Button';
+import { EmptyState } from '../components/ui/EmptyState';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -44,9 +45,9 @@ const PRESET_TAGS = ['All', 'React', 'Python', 'JavaScript', 'DSA', 'System Desi
 export function getTagColorStyle(tag: string): string {
   const t = tag.toLowerCase().trim();
   if (['career', 'interview', 'guidance', 'resume', 'bounty'].includes(t)) {
-    return 'bg-accent/10 text-accent border-accent/20';
+    return 'bg-accent-tint text-accent-text border-accent/25';
   }
-  return 'bg-primary/10 text-primary border-primary/20';
+  return 'bg-primary-tint text-primary-text border-primary/25';
 }
 
 export function Discussions() {
@@ -692,23 +693,15 @@ export function Discussions() {
               <p className="text-xs font-semibold text-muted">Loading discussions...</p>
             </div>
           ) : filteredDiscussions.length === 0 ? (
-            <div className="text-center py-16 bg-surface rounded-2xl border border-border p-8 space-y-4">
-              <div className="w-14 h-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto">
-                <span className="material-symbols-outlined text-3xl">question_answer</span>
-              </div>
-              <div className="space-y-1">
-                <h3 className="text-base font-bold text-text">No discussions found</h3>
-                <p className="text-xs text-muted max-w-sm mx-auto font-normal">
-                  Be the pioneer! Ask a question or share a problem with the community to start the discussion.
-                </p>
-              </div>
-              <Button
-                onClick={() => setIsAskModalOpen(true)}
-                className="bg-primary hover:bg-primary-hover text-on-primary font-semibold px-4 py-2.5 rounded-xl text-xs min-h-[40px]"
-              >
-                Ask the First Question
-              </Button>
-            </div>
+            <EmptyState
+              icon="forum"
+              title="No discussions found"
+              description="Be the pioneer! Ask a question or share a problem with the community to start the discussion."
+              actionLabel="Ask the First Question"
+              onAction={() => setIsAskModalOpen(true)}
+              suggestions={['React', 'DSA', 'Next.js', 'Python', 'System Design']}
+              onSelectSuggestion={(s) => { setSelectedTag(s); setSearchQuery(''); }}
+            />
           ) : (
             <div className="grid grid-cols-1 gap-3.5">
               {filteredDiscussions.map(disc => {
@@ -718,14 +711,24 @@ export function Discussions() {
                 return (
                   <div
                     key={disc.id}
+                    role="button"
+                    tabIndex={0}
                     onClick={() => setSelectedThread(disc)}
-                    className="group bg-surface hover:bg-surface-2 border border-border rounded-2xl p-5 shadow-sm transition-all cursor-pointer flex flex-col md:flex-row items-start md:items-center justify-between gap-4"
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' || e.key === ' ') {
+                        e.preventDefault();
+                        setSelectedThread(disc);
+                      }
+                    }}
+                    className="group bg-surface hover:bg-surface-2 border border-border rounded-2xl p-5 shadow-sm transition-all cursor-pointer flex flex-col md:flex-row items-start md:items-center justify-between gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   >
                     <div className="flex items-start gap-4 flex-1">
                       {/* Upvote Pill */}
                       <button
+                        type="button"
                         onClick={(e) => handleVoteDiscussion(e, disc.id)}
-                        className={`flex flex-col items-center justify-center min-w-[48px] h-12 rounded-xl border transition-colors ${
+                        aria-label={`Upvote ${disc.title}`}
+                        className={`flex flex-col items-center justify-center min-w-[48px] h-12 rounded-xl border transition-colors cursor-pointer ${
                           isVoted
                             ? 'bg-primary text-on-primary border-primary'
                             : 'bg-surface-2 hover:bg-surface text-text border-border font-semibold'
@@ -737,18 +740,18 @@ export function Discussions() {
 
                       <div className="space-y-1.5 flex-1">
                         <div className="flex flex-wrap items-center gap-2">
-                          <h3 className="text-sm md:text-base font-semibold text-text group-hover:text-primary transition-colors">
+                          <h3 className="text-sm md:text-base font-semibold text-text group-hover:text-primary-text transition-colors">
                             {disc.title}
                           </h3>
                           {disc.isAnswered && (
-                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-primary/10 text-primary border border-primary/20 text-xs font-semibold uppercase">
+                            <span className="inline-flex items-center gap-0.5 px-2 py-0.5 rounded-full bg-primary/10 text-primary-text border border-primary/20 text-xs font-semibold uppercase">
                               <span className="material-symbols-outlined text-xs">check_circle</span>
                               Solved
                             </span>
                           )}
                           {hasBounty && (
-                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent/10 text-accent border border-accent/20 text-xs font-semibold uppercase">
-                              <span className="material-symbols-outlined text-xs text-accent">stars</span>
+                            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-accent-tint text-accent-text border border-accent/25 text-xs font-semibold uppercase">
+                              <span className="material-symbols-outlined text-xs text-accent-text">stars</span>
                               +{disc.bounty?.amount} {disc.bounty?.type === 'tokens' ? 'Tokens' : 'Pts'}
                             </span>
                           )}
@@ -795,35 +798,42 @@ export function Discussions() {
       {/* Ask Question Modal */}
       <AnimatePresence>
         {isAskModalOpen && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="ask-community-title"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+          >
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.95 }}
-              className="bg-surface border border-border rounded-2xl p-6 md:p-8 max-w-2xl w-full shadow-lg max-h-[90vh] overflow-y-auto space-y-5 custom-scrollbar text-text"
+              className="bg-surface border border-border rounded-2xl p-6 md:p-8 max-w-2xl w-full shadow-lg max-h-[90dvh] overflow-y-auto space-y-5 custom-scrollbar text-text"
             >
               <div className="flex items-center justify-between border-b border-border pb-4">
                 <div className="flex items-center gap-2.5">
-                  <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary flex items-center justify-center font-bold">
+                  <div className="w-9 h-9 rounded-xl bg-primary/10 text-primary-text flex items-center justify-center font-bold">
                     <span className="material-symbols-outlined text-xl">help_center</span>
                   </div>
                   <div>
-                    <h3 className="text-lg font-bold text-text">Ask the Community</h3>
+                    <h2 id="ask-community-title" className="text-lg font-bold text-text">Ask the Community</h2>
                     <p className="text-xs text-muted font-normal">
                       Get fast answers and mentor assistance from peer students.
                     </p>
                   </div>
                 </div>
                 <button
+                  type="button"
+                  aria-label="Close Ask Question modal"
                   onClick={() => setIsAskModalOpen(false)}
-                  className="p-1 rounded-lg text-muted hover:text-text hover:bg-surface-2"
+                  className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-lg text-muted hover:text-text hover:bg-surface-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   <span className="material-symbols-outlined text-xl">close</span>
                 </button>
               </div>
 
               {askError && (
-                <div className="p-3 rounded-xl bg-danger/10 border border-danger/20 text-danger text-xs font-semibold">
+                <div role="alert" className="p-3 rounded-xl bg-danger/10 border border-danger/20 text-danger text-xs font-semibold">
                   {askError}
                 </div>
               )}
@@ -831,32 +841,38 @@ export function Discussions() {
               <form onSubmit={handleSubmitAsk} className="space-y-4">
                 {/* Title */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-text">
+                  <label htmlFor="ask-question-title" className="text-xs font-semibold text-text">
                     Question Title <span className="text-danger">*</span>
                   </label>
                   <input
+                    id="ask-question-title"
                     type="text"
                     required
                     placeholder="e.g. How to implement binary search trees with iterative traversal in Python?"
                     value={askTitle}
                     onChange={e => setAskTitle(e.target.value)}
-                    className="w-full px-3.5 py-2.5 bg-surface-2 border border-border rounded-xl text-xs md:text-sm font-normal text-text placeholder:text-muted focus:outline-none focus:border-primary min-h-[40px]"
+                    className="w-full px-3.5 py-2.5 bg-surface-2 border border-border rounded-xl text-xs md:text-sm font-normal text-text placeholder:text-muted focus-visible:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 min-h-[40px]"
                   />
                 </div>
 
                 {/* Tags */}
                 <div className="space-y-1.5">
-                  <label className="text-xs font-semibold text-text">
+                  <label htmlFor="ask-question-tag-input" className="text-xs font-semibold text-text">
                     Tags (Up to 5)
                   </label>
                   <div className="flex flex-wrap items-center gap-1.5 mb-2">
                     {askTags.map(t => (
                       <span
                         key={t}
-                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 text-primary text-xs font-semibold"
+                        className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-primary/10 text-primary-text text-xs font-semibold"
                       >
                         #{t}
-                        <button type="button" onClick={() => handleRemoveTag(t)}>
+                        <button
+                          type="button"
+                          aria-label={`Remove tag ${t}`}
+                          onClick={() => handleRemoveTag(t)}
+                          className="p-0.5 rounded hover:bg-primary/20 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                        >
                           <span className="material-symbols-outlined text-xs">close</span>
                         </button>
                       </span>
@@ -864,6 +880,7 @@ export function Discussions() {
                   </div>
                   <div className="flex items-center gap-2">
                     <input
+                      id="ask-question-tag-input"
                       type="text"
                       placeholder="Add tag (e.g. Python, React, Algorithms) and press Add"
                       value={tagInput}
@@ -874,7 +891,7 @@ export function Discussions() {
                           handleAddTag(tagInput);
                         }
                       }}
-                      className="flex-1 px-3.5 py-2 bg-surface-2 border border-border rounded-xl text-xs font-normal text-text focus:outline-none focus:border-primary min-h-[40px]"
+                      className="flex-1 px-3.5 py-2 bg-surface-2 border border-border rounded-xl text-xs font-normal text-text focus-visible:outline-none focus-visible:border-primary focus-visible:ring-2 focus-visible:ring-primary/30 min-h-[40px]"
                     />
                     <Button
                       type="button"

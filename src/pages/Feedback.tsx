@@ -29,27 +29,21 @@ function StarRating({
   return (
     <div className="flex items-center gap-1">
       {[1, 2, 3, 4, 5].map(star => (
-        <span
+        <button
           key={star}
-          role={interactive ? "button" : undefined}
-          tabIndex={interactive ? 0 : undefined}
-          className={`material-symbols-outlined text-2xl transition-colors select-none ${
-            interactive ? 'cursor-pointer hover:scale-110 active:scale-95' : 'cursor-default'
-          } ${star <= display ? 'text-accent' : 'text-border'}`}
+          type="button"
+          className={`material-symbols-outlined text-2xl transition-colors rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
+            interactive ? 'cursor-pointer hover:scale-110 active:scale-95 min-w-[32px] min-h-[32px] inline-flex items-center justify-center' : 'cursor-default'
+          } ${star <= display ? 'text-accent-text' : 'text-border'}`}
           style={{ fontVariationSettings: star <= display ? "'FILL' 1" : "'FILL' 0" }}
           onMouseEnter={() => interactive && setHovered(star)}
           onMouseLeave={() => interactive && setHovered(0)}
           onClick={() => interactive && onChange?.(star)}
-          onKeyDown={(e) => {
-            if (interactive && (e.key === 'Enter' || e.key === ' ')) {
-              e.preventDefault();
-              onChange?.(star);
-            }
-          }}
+          disabled={!interactive}
           aria-label={`Rate ${star} star${star > 1 ? 's' : ''}`}
         >
           star
-        </span>
+        </button>
       ))}
     </div>
   );
@@ -203,17 +197,23 @@ export function Feedback() {
   };
 
   return (
-    <div className="max-w-[1200px] mx-auto space-y-6 px-4 sm:px-6 pb-12 select-none">
-      {/* Header */}
-      <div>
-        <h1 className="text-2xl sm:text-[28px] font-bold text-text tracking-tight">
-          {isStudentRole ? 'Feedback & Peer Reliability' : 'Feedback & Trust Hub'}
-        </h1>
-        <p className="text-sm text-muted mt-1 leading-relaxed">
-          {isStudentRole 
-            ? 'Track your session attendance and peer conduct score, and endorse your learning partners.' 
-            : 'Track your student ratings, review testimonials, and submit post-session feedback.'}
-        </p>
+    <div className="max-w-[1200px] mx-auto space-y-6 px-4 sm:px-6 pb-12">
+      {/* Header Hero Card */}
+      <div className="relative overflow-hidden rounded-2xl bg-surface border border-border p-6 md:p-8 shadow-xs">
+        <div className="space-y-2 max-w-2xl">
+          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-surface-2 text-text border border-border text-xs font-semibold tracking-wide uppercase">
+            <span className="material-symbols-outlined text-sm text-primary">rate_review</span>
+            Peer Trust & Endorsements
+          </div>
+          <h1 className="text-2xl md:text-3xl font-bold text-text tracking-tight">
+            {isStudentRole ? 'Feedback & Peer Reliability' : 'Feedback & Trust Hub'}
+          </h1>
+          <p className="text-sm text-muted leading-relaxed">
+            {isStudentRole 
+              ? 'Track your session attendance and peer conduct score, and endorse your learning partners.' 
+              : 'Track your student ratings, review testimonials, and submit post-session feedback.'}
+          </p>
+        </div>
       </div>
 
       {/* Main Grid: Score Summary (35%) + Rate Session Form (65%) */}
@@ -303,7 +303,7 @@ export function Feedback() {
                   data-testid="feedback-peer-select"
                   value={targetUserId}
                   onChange={e => setTargetUserId(e.target.value)}
-                  className="h-9 px-3 rounded-xl border border-border bg-surface text-xs font-semibold text-text outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all cursor-pointer"
+                  className="h-9 px-3 rounded-xl border border-border bg-surface text-xs font-semibold text-text focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 transition-all cursor-pointer"
                 >
                   {verifiedPeers.map(p => (
                     <option key={p.id} value={p.id}>{p.name}</option>
@@ -315,20 +315,20 @@ export function Feedback() {
 
           {verifiedPeers.length === 0 && (
             <div className="p-3.5 bg-surface-2 border border-border text-muted rounded-xl text-xs flex items-center gap-2">
-              <span className="material-symbols-outlined text-base text-primary">info</span>
+              <span className="material-symbols-outlined text-base text-primary-text">info</span>
               <span>Complete a verified lecture or skill exchange to submit peer ratings.</span>
             </div>
           )}
 
           {submittingError && (
-            <div data-testid="feedback-error-banner" className="p-3.5 bg-danger/10 border border-danger/20 text-danger rounded-xl text-xs font-semibold flex items-center gap-2">
+            <div data-testid="feedback-error-banner" role="alert" className="p-3.5 bg-danger/10 border border-danger/20 text-danger rounded-xl text-xs font-semibold flex items-center gap-2">
               <span className="material-symbols-outlined text-base shrink-0">error</span>
               <span>{submittingError}</span>
             </div>
           )}
 
           {submitted && (
-            <div data-testid="feedback-success-banner" className="p-3.5 bg-primary-tint border border-primary/20 text-primary-text rounded-xl text-xs font-semibold flex items-center gap-2">
+            <div data-testid="feedback-success-banner" role="status" className="p-3.5 bg-primary-tint border border-primary/20 text-primary-text rounded-xl text-xs font-semibold flex items-center gap-2">
               <span className="material-symbols-outlined text-base shrink-0">check_circle</span>
               <span>Feedback submitted successfully! Thank you for rating your peer.</span>
             </div>
@@ -337,9 +337,9 @@ export function Feedback() {
           <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="block text-xs font-semibold text-text mb-1.5">
+                <span className="block text-xs font-semibold text-text mb-1.5">
                   Rating (Required)
-                </label>
+                </span>
                 <div className="py-1">
                   <StarRating rating={rating} interactive onChange={setRating} />
                 </div>
@@ -358,15 +358,15 @@ export function Feedback() {
                   value={selectedTopic}
                   onChange={e => setSelectedTopic(e.target.value)}
                   placeholder="e.g. React Fundamentals"
-                  className="w-full h-10 rounded-xl border border-border bg-surface text-xs font-medium text-text px-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all"
+                  className="w-full h-10 rounded-xl border border-border bg-surface text-xs font-medium text-text px-3 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 transition-all"
                 />
               </div>
             </div>
 
             <div>
-              <label className="block text-xs font-semibold text-text mb-2">
+              <span className="block text-xs font-semibold text-text mb-2">
                 Endorse Skills (Optional)
-              </label>
+              </span>
               <div className="flex flex-wrap gap-1.5">
                 {ENDORSEMENT_CHIPS.map(chip => {
                   const isSelected = selectedChips.includes(chip);
@@ -375,7 +375,7 @@ export function Feedback() {
                       key={chip}
                       onClick={() => toggleChip(chip)}
                       type="button"
-                      className={`px-3 py-1.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
+                      className={`px-3 py-1.5 min-h-[36px] rounded-xl border text-xs font-medium transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                         isSelected
                           ? 'bg-primary-tint text-primary-text border-primary/30 shadow-xs'
                           : 'bg-surface text-muted border-border hover:bg-surface-2 hover:text-text'
@@ -394,7 +394,7 @@ export function Feedback() {
               </label>
               <textarea
                 id="testimonial-input"
-                className="w-full rounded-xl border border-border bg-surface text-xs font-medium text-text p-3 outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all placeholder:text-muted"
+                className="w-full rounded-xl border border-border bg-surface text-xs font-medium text-text p-3 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 transition-all placeholder:text-muted"
                 placeholder="Share your experience working with this peer..."
                 rows={3}
                 value={testimonial}

@@ -63,22 +63,22 @@ export function MobileDashboardView({
     : 3;
 
   return (
-    <div className="flex flex-col w-full pb-8 select-none">
+    <div className="flex flex-col w-full pb-8">
       {/* 1. Greeting & Balance Sub-header */}
       <section className="mb-4 flex flex-col gap-1">
         <div className="flex items-center justify-between">
           <h1 className="text-xl sm:text-2xl font-black text-text tracking-tight">
             {greeting}, {currentUser?.name?.split(' ')[0] || 'Scholar'}
           </h1>
-          <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent-tint text-accent text-xs font-bold border border-accent/20">
-            <span className="material-symbols-outlined text-sm text-accent">local_fire_department</span>
+          <div className="flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-accent-tint text-accent-text text-xs font-bold border border-accent/20">
+            <span className="material-symbols-outlined text-sm text-accent-text" aria-hidden="true">local_fire_department</span>
             <span>{streakDays || 2}d streak</span>
           </div>
         </div>
         <div className="flex items-center gap-2 text-xs text-muted">
           <span>{currentUser?.role === 'teacher' ? 'Faculty Mentor' : 'Student Scholar'}</span>
           <span className="w-1 h-1 rounded-full bg-border"></span>
-          <span className="font-bold text-primary">{tokenBalance} tokens available</span>
+          <span className="font-bold text-primary-text">{tokenBalance} tokens available</span>
         </div>
       </section>
 
@@ -89,10 +89,10 @@ export function MobileDashboardView({
             <div className="flex items-center justify-between text-xs">
               <div className="flex items-center gap-1.5">
                 <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
+                  <span className="animate-ping motion-reduce:animate-none absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
                   <span className="relative inline-flex rounded-full h-2 w-2 bg-primary"></span>
                 </span>
-                <span className="font-bold uppercase tracking-wider text-primary text-[11px]">
+                <span className="font-bold uppercase tracking-wider text-primary-text text-xs">
                   Upcoming Class
                 </span>
               </div>
@@ -104,12 +104,12 @@ export function MobileDashboardView({
             </div>
 
             <div className="flex flex-col gap-1">
-              <span className="text-[10px] font-bold text-muted uppercase tracking-wider">Next up</span>
+              <span className="text-xs font-bold text-muted uppercase tracking-wider">Next up</span>
               <h2 className="text-base font-bold text-text truncate">
                 {nextSession.title || 'Peer Mentorship Session'}
               </h2>
               <div className="flex items-center gap-1.5 text-xs text-muted">
-                <span className="material-symbols-outlined text-sm text-primary">school</span>
+                <span className="material-symbols-outlined text-sm text-primary-text" aria-hidden="true">school</span>
                 <span className="truncate">
                   with {nextSession.teacher?.name || nextSession.student?.name || 'Peer Mentor'}
                 </span>
@@ -117,10 +117,11 @@ export function MobileDashboardView({
             </div>
 
             <button
+              type="button"
               onClick={() => navigate('/live-room')}
-              className="w-full h-11 rounded-xl bg-primary hover:bg-primary-hover active:scale-[0.99] text-on-primary font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer"
+              className="w-full min-h-[44px] rounded-xl bg-primary hover:bg-primary-hover active:scale-[0.99] text-on-primary font-bold text-xs flex items-center justify-center gap-2 transition-all shadow-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
             >
-              <span className="material-symbols-outlined text-base">videocam</span>
+              <span className="material-symbols-outlined text-base" aria-hidden="true">videocam</span>
               <span>Join Live Room Now</span>
             </button>
           </div>
@@ -128,7 +129,7 @@ export function MobileDashboardView({
           <div className="w-full bg-surface border border-border rounded-2xl shadow-xs p-4 flex flex-col gap-3">
             <div className="flex items-center justify-between text-xs">
               <span className="font-bold text-text">Ready to learn or teach?</span>
-              <span className="text-primary text-[11px] font-bold">1 hr = 1 token</span>
+              <span className="text-primary-text text-xs font-bold">1 hr = 1 token</span>
             </div>
             <p className="text-xs text-muted leading-relaxed">
               Find an expert peer or schedule your next learning exchange without upfront fees.
@@ -136,16 +137,16 @@ export function MobileDashboardView({
             <div className="grid grid-cols-2 gap-2 mt-1">
               <Link
                 to="/schedule"
-                className="h-10 rounded-xl bg-primary text-on-primary text-xs font-bold flex items-center justify-center gap-1 hover:bg-primary-hover transition-colors shadow-xs"
+                className="min-h-[44px] rounded-xl bg-primary text-on-primary text-xs font-bold flex items-center justify-center gap-1 hover:bg-primary-hover transition-colors shadow-xs"
               >
-                <span className="material-symbols-outlined text-sm">calendar_month</span>
+                <span className="material-symbols-outlined text-sm" aria-hidden="true">calendar_month</span>
                 <span>Schedule</span>
               </Link>
               <Link
                 to="/marketplace"
-                className="h-10 rounded-xl border border-primary text-primary bg-primary-tint/30 text-xs font-bold flex items-center justify-center gap-1 hover:bg-primary-tint/60 transition-colors"
+                className="min-h-[44px] rounded-xl border border-primary text-primary-text bg-primary-tint/30 text-xs font-bold flex items-center justify-center gap-1 hover:bg-primary-tint/60 transition-colors"
               >
-                <span className="material-symbols-outlined text-sm">handshake</span>
+                <span className="material-symbols-outlined text-sm" aria-hidden="true">handshake</span>
                 <span>Find Match</span>
               </Link>
             </div>
@@ -165,7 +166,7 @@ export function MobileDashboardView({
                 </span>
                 <span className="text-xs font-bold text-muted">hrs</span>
               </div>
-              <span className="text-[11px] text-muted mt-0.5">Hours learned</span>
+              <span className="text-xs text-muted mt-0.5">Hours learned</span>
             </div>
 
             {/* Stat 2: Tokens Exchanged */}
@@ -174,9 +175,9 @@ export function MobileDashboardView({
                 <span className="text-lg font-black text-text">
                   {currentUser?.tokenBalance || 250}
                 </span>
-                <span className="text-xs font-bold text-primary">pts</span>
+                <span className="text-xs font-bold text-primary-text">pts</span>
               </div>
-              <span className="text-[11px] text-muted mt-0.5">Skill tokens</span>
+              <span className="text-xs text-muted mt-0.5">Skill tokens</span>
             </div>
           </div>
 
@@ -189,7 +190,7 @@ export function MobileDashboardView({
                 </span>
                 <span className="text-xs font-bold text-muted">goals</span>
               </div>
-              <span className="text-[11px] text-muted mt-0.5">Active goals</span>
+              <span className="text-xs text-muted mt-0.5">Active goals</span>
             </div>
 
             {/* Stat 4: Reliability Score */}
@@ -199,7 +200,7 @@ export function MobileDashboardView({
                   {trustScorePercent}%
                 </span>
               </div>
-              <span className="text-[11px] text-muted mt-0.5">Reliability score</span>
+              <span className="text-xs text-muted mt-0.5">Reliability score</span>
             </div>
           </div>
         </div>
@@ -209,8 +210,8 @@ export function MobileDashboardView({
       <section className="mb-4">
         <div className="w-full bg-surface border border-border rounded-2xl p-4 shadow-xs flex flex-col gap-3">
           <div className="flex items-center justify-between pb-1 border-b border-border">
-            <span className="text-xs font-bold text-text">Get Started</span>
-            <span className="text-[11px] font-bold text-primary">
+            <h2 className="text-xs font-bold text-text">Get Started</h2>
+            <span className="text-xs font-bold text-primary-text">
               {hasCompletedSession ? 'Step 3 of 3' : hasBookedSession ? 'Step 2 of 3' : 'Step 1 of 3'}
             </span>
           </div>
@@ -221,7 +222,7 @@ export function MobileDashboardView({
               <div className="flex items-center gap-2">
                 <span className={clsx(
                   "material-symbols-outlined text-base",
-                  hasProfileSkills ? "text-primary" : "text-muted"
+                  hasProfileSkills ? "text-primary-text" : "text-muted"
                 )}>
                   {hasProfileSkills ? 'check_circle' : 'radio_button_unchecked'}
                 </span>
@@ -230,7 +231,7 @@ export function MobileDashboardView({
                 </span>
               </div>
               {!hasProfileSkills && (
-                <Link to="/profile" className="text-[11px] font-bold text-primary hover:underline">
+                <Link to="/profile" className="text-xs font-bold text-primary-text hover:underline py-1">
                   Add →
                 </Link>
               )}
@@ -241,7 +242,7 @@ export function MobileDashboardView({
               <div className="flex items-center gap-2">
                 <span className={clsx(
                   "material-symbols-outlined text-base",
-                  hasBookedSession ? "text-primary" : "text-muted"
+                  hasBookedSession ? "text-primary-text" : "text-muted"
                 )}>
                   {hasBookedSession ? 'check_circle' : 'radio_button_unchecked'}
                 </span>
@@ -250,7 +251,7 @@ export function MobileDashboardView({
                 </span>
               </div>
               {!hasBookedSession && (
-                <Link to="/marketplace" className="text-[11px] font-bold text-primary hover:underline">
+                <Link to="/marketplace" className="text-xs font-bold text-primary-text hover:underline py-1">
                   Browse →
                 </Link>
               )}
@@ -261,7 +262,7 @@ export function MobileDashboardView({
               <div className="flex items-center gap-2">
                 <span className={clsx(
                   "material-symbols-outlined text-base",
-                  hasCompletedSession ? "text-primary" : "text-muted"
+                  hasCompletedSession ? "text-primary-text" : "text-muted"
                 )}>
                   {hasCompletedSession ? 'check_circle' : 'radio_button_unchecked'}
                 </span>
@@ -270,7 +271,7 @@ export function MobileDashboardView({
                 </span>
               </div>
               {!hasCompletedSession && (
-                <Link to="/live-room" className="text-[11px] font-bold text-primary hover:underline">
+                <Link to="/live-room" className="text-xs font-bold text-primary-text hover:underline py-1">
                   Join →
                 </Link>
               )}
@@ -282,10 +283,10 @@ export function MobileDashboardView({
       {/* 5. Suggested Peer Mentors (Horizontal Swipe Carousel) */}
       <section className="mb-2">
         <div className="flex items-center justify-between mb-2">
-          <h3 className="text-xs font-bold text-text uppercase tracking-wider">
+          <h2 className="text-xs font-bold text-text uppercase tracking-wider">
             Suggested Peers
-          </h3>
-          <Link to="/marketplace" className="text-xs font-bold text-primary hover:underline">
+          </h2>
+          <Link to="/marketplace" className="text-xs font-bold text-primary-text hover:underline py-1">
             Browse all →
           </Link>
         </div>
@@ -315,12 +316,12 @@ export function MobileDashboardView({
                         <span className="text-xs font-bold text-text truncate">
                           {peer.name}
                         </span>
-                        <span className="material-symbols-outlined text-[14px] text-primary shrink-0" title="Verified">
+                        <span className="material-symbols-outlined text-[14px] text-primary-text shrink-0" title="Verified">
                           verified
                         </span>
                       </div>
-                      <span className="text-[10px] text-muted truncate block">
-                        {peer.college || 'Peer Scholar'} • {peer.trustScore ? `${peer.trustScore}★` : '5.0★'}
+                      <span className="text-xs text-muted truncate block">
+                        {peer.college || 'Peer Scholar'} • {peer.trustScore ? `${peer.trustScore}★` : 'New'}
                       </span>
                     </div>
                   </div>
@@ -329,7 +330,7 @@ export function MobileDashboardView({
                     {skills.slice(0, 2).map((skill: string) => (
                       <span
                         key={skill}
-                        className="text-[10px] px-2 py-0.5 rounded-lg bg-surface-2 text-text font-medium border border-border truncate"
+                        className="text-xs px-2 py-0.5 rounded-lg bg-surface-2 text-text font-medium border border-border truncate"
                       >
                         {skill}
                       </span>
@@ -337,13 +338,13 @@ export function MobileDashboardView({
                   </div>
 
                   <div className="flex items-center justify-between pt-2 border-t border-border">
-                    <span className="text-xs font-bold text-primary">
+                    <span className="text-xs font-bold text-primary-text">
                       ₹{peer.hourlyRate || 399}/hr
                     </span>
                     <button
                       type="button"
                       onClick={() => onConnectPeer ? onConnectPeer(peer) : navigate(`/messages?peer=${peer.id}`)}
-                      className="px-3 py-1 rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-hover active:scale-95 transition-all cursor-pointer shadow-xs"
+                      className="px-3 py-1.5 min-h-[36px] rounded-lg bg-primary text-on-primary text-xs font-bold hover:bg-primary-hover active:scale-95 transition-all cursor-pointer shadow-xs"
                     >
                       Connect
                     </button>

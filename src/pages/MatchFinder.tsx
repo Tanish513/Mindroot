@@ -323,12 +323,12 @@ export function MatchFinder({ embedded = false }: MatchFinderProps) {
   });
 
   return (
-    <div className={clsx("relative select-none", !embedded ? "max-w-[1200px] mx-auto space-y-6 px-4 sm:px-6 pb-12" : "w-full space-y-4")}>
+    <div className={clsx("relative", !embedded ? "max-w-[1200px] mx-auto space-y-6 px-4 sm:px-6 pb-12" : "w-full space-y-4")}>
       {/* Top Header & Navigation Tabs */}
       {!embedded ? (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div>
-            <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-text">Skill Exchange & Match Finder</h1>
+            <h1 className="text-2xl sm:text-[28px] font-bold tracking-tight text-text">Skill Exchange &amp; Match Finder</h1>
             <p className="text-sm text-muted mt-1 leading-relaxed">
               Trade skills 1-for-1 with campus peers. Free reciprocal learning without fees or tokens.
             </p>
@@ -339,9 +339,9 @@ export function MatchFinder({ embedded = false }: MatchFinderProps) {
               type="button"
               onClick={() => setActiveMainTab('matches')}
               className={clsx(
-                "flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all cursor-pointer",
+                "flex items-center gap-1.5 px-3.5 py-1.5 min-h-[40px] sm:min-h-0 rounded-lg text-xs font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                 activeMainTab === 'matches'
-                  ? "bg-surface text-primary shadow-xs"
+                  ? "bg-surface text-primary-text shadow-xs"
                   : "text-muted hover:text-text"
               )}
             >
@@ -353,21 +353,21 @@ export function MatchFinder({ embedded = false }: MatchFinderProps) {
               type="button"
               onClick={() => setActiveMainTab('swaps')}
               className={clsx(
-                "flex items-center gap-1.5 px-3.5 py-1.5 rounded-lg text-xs font-semibold transition-all relative cursor-pointer",
+                "flex items-center gap-1.5 px-3.5 py-1.5 min-h-[40px] sm:min-h-0 rounded-lg text-xs font-semibold transition-all relative cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary",
                 activeMainTab === 'swaps'
-                  ? "bg-surface text-primary shadow-xs"
+                  ? "bg-surface text-primary-text shadow-xs"
                   : "text-muted hover:text-text"
               )}
             >
               <span className="material-symbols-outlined text-base">swap_horiz</span>
               <span>My Swaps</span>
               {incomingOffers.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-xs font-bold bg-danger text-white">
+                <span className="px-1.5 py-0.2 rounded-full text-xs font-bold bg-danger text-on-danger">
                   {incomingOffers.length}
                 </span>
               )}
               {activeSwaps.length > 0 && incomingOffers.length === 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+                <span className="px-1.5 py-0.2 rounded-full text-xs font-semibold bg-primary/10 text-primary-text border border-primary/20">
                   {activeSwaps.length}
                 </span>
               )}
@@ -377,7 +377,7 @@ export function MatchFinder({ embedded = false }: MatchFinderProps) {
       ) : (
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 p-3.5 bg-surface-2 rounded-xl border border-border">
           <div className="flex items-center gap-2 text-xs">
-            <span className="material-symbols-outlined text-primary text-base">handshake</span>
+            <span className="material-symbols-outlined text-primary-text text-base">handshake</span>
             <span className="text-muted">
               <strong className="text-text font-semibold">1-for-1 Skill Swaps:</strong> Reciprocal learning with no money or tokens required.
             </span>
@@ -387,7 +387,7 @@ export function MatchFinder({ embedded = false }: MatchFinderProps) {
               type="button"
               onClick={() => setActiveMainTab('matches')}
               className={clsx(
-                "px-3 py-1 rounded text-xs font-semibold transition-all cursor-pointer",
+                "px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded text-xs font-semibold transition-all cursor-pointer",
                 activeMainTab === 'matches' ? "bg-primary text-on-primary shadow-xs" : "text-muted hover:text-text"
               )}
             >
@@ -397,13 +397,13 @@ export function MatchFinder({ embedded = false }: MatchFinderProps) {
               type="button"
               onClick={() => setActiveMainTab('swaps')}
               className={clsx(
-                "px-3 py-1 rounded text-xs font-semibold transition-all relative cursor-pointer flex items-center gap-1.5",
+                "px-3 py-1.5 min-h-[40px] sm:min-h-0 rounded text-xs font-semibold transition-all relative cursor-pointer flex items-center gap-1.5",
                 activeMainTab === 'swaps' ? "bg-primary text-on-primary shadow-xs" : "text-muted hover:text-text"
               )}
             >
               <span>My Swaps</span>
               {incomingOffers.length > 0 && (
-                <span className="px-1.5 py-0.2 rounded-full text-xs font-bold bg-danger text-white">
+                <span className="px-1.5 py-0.2 rounded-full text-xs font-bold bg-danger text-on-danger">
                   {incomingOffers.length}
                 </span>
               )}
@@ -414,7 +414,7 @@ export function MatchFinder({ embedded = false }: MatchFinderProps) {
 
       {/* Global Feedback Banner */}
       {feedbackNotice && (
-        <div className={clsx(
+        <div role="status" className={clsx(
           "p-3.5 rounded-xl border flex items-center justify-between text-xs font-semibold shadow-xs animate-in fade-in duration-150",
           feedbackNotice.type === 'success'
             ? "bg-primary-tint border-primary/30 text-primary-text"
@@ -426,7 +426,7 @@ export function MatchFinder({ embedded = false }: MatchFinderProps) {
             </span>
             <span>{feedbackNotice.message}</span>
           </div>
-          <button type="button" onClick={() => setFeedbackNotice(null)} className="text-current opacity-75 hover:opacity-100 cursor-pointer">
+          <button type="button" onClick={() => setFeedbackNotice(null)} aria-label="Dismiss notice" className="text-current opacity-75 hover:opacity-100 cursor-pointer p-1 min-w-[28px] min-h-[28px]">
             <span className="material-symbols-outlined text-base">close</span>
           </button>
         </div>
@@ -438,8 +438,9 @@ export function MatchFinder({ embedded = false }: MatchFinderProps) {
           <div className="flex gap-2 overflow-x-auto pb-1 no-scrollbar">
             {categories.map(cat => (
               <button 
-                key={cat} 
-                className={`whitespace-nowrap px-3.5 py-1.5 rounded-xl text-xs font-semibold border transition-all cursor-pointer ${
+                key={cat}
+                type="button"
+                className={`whitespace-nowrap px-3.5 py-2 min-h-[40px] sm:min-h-0 rounded-xl text-xs font-semibold border transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                   selectedCategory === cat 
                     ? 'bg-primary text-on-primary border-primary shadow-xs' 
                     : 'bg-surface text-muted border-border hover:bg-surface-2 hover:text-text'
@@ -452,7 +453,7 @@ export function MatchFinder({ embedded = false }: MatchFinderProps) {
           </div>
 
           {loading ? (
-            <div className="text-center text-muted py-12 font-medium text-xs animate-pulse">Finding matching peers...</div>
+            <div className="text-center text-muted py-12 font-medium text-xs animate-pulse motion-reduce:animate-none">Finding matching peers...</div>
           ) : (
             <div className="space-y-3 sm:space-y-4">
               {filteredPeers.length === 0 && searchQuery.trim() !== '' && (
@@ -465,7 +466,7 @@ export function MatchFinder({ embedded = false }: MatchFinderProps) {
                   </div>
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2 mb-1 flex-wrap">
-                      <h3 className="text-sm font-semibold text-text">Peer Match for "{searchQuery}"</h3>
+                      <h2 className="text-sm font-semibold text-text">Peer Match for "{searchQuery}"</h2>
                       <span className="px-2 py-0.5 bg-primary-tint text-primary-text border border-primary/20 rounded text-xs font-semibold">
                         99% Match
                       </span>
@@ -522,13 +523,13 @@ export function MatchFinder({ embedded = false }: MatchFinderProps) {
 
                     <div className="flex-1 min-w-0 space-y-1.5">
                       <div className="flex items-center gap-2 flex-wrap">
-                        <h3 className="text-sm font-semibold text-text">{peer.name}</h3>
+                        <h2 className="text-sm font-semibold text-text">{peer.name}</h2>
                         <StatusBadge label={`${matchScore}% Match`} status="confirmed" size="sm" />
                         {peer.trustScore > 4.8 && (
-                          <span className="material-symbols-outlined text-primary text-base" title="Verified Peer Mentor" aria-hidden="true">verified</span>
+                          <span className="material-symbols-outlined text-primary-text text-base" title="Verified Peer Mentor" aria-hidden="true">verified</span>
                         )}
                         <span className="px-2 py-0.5 bg-surface-2 border border-border rounded text-xs font-medium text-muted flex items-center gap-1">
-                          <span className="material-symbols-outlined text-accent text-xs">star</span>
+                          <span className="material-symbols-outlined text-accent-text text-xs" aria-hidden="true">star</span>
                           {peer.trustScore.toFixed(2)}
                         </span>
                       </div>
@@ -1016,9 +1017,10 @@ export function MatchFinder({ embedded = false }: MatchFinderProps) {
                   </div>
 
                   <div>
-                    <label className="block text-xs font-semibold text-text mb-1">What you will Learn in return</label>
+                    <label htmlFor="match-take-skill" className="block text-xs font-semibold text-text mb-1">What you will Learn in return</label>
                     <select 
-                      className="w-full rounded-xl border border-border bg-surface text-text text-xs font-medium p-2.5 outline-none focus:border-primary transition-all cursor-pointer"
+                      id="match-take-skill"
+                      className="w-full rounded-xl border border-border bg-surface text-text text-xs font-medium p-2.5 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 transition-all cursor-pointer"
                       value={takeSkill?.id || takeSkill?.skill?.id || ''}
                       onChange={(e) => {
                         const skill = (proposalPeer.userSkills || []).find((us: any) => (us.id === e.target.value || us.skill?.id === e.target.value));
@@ -1032,8 +1034,8 @@ export function MatchFinder({ embedded = false }: MatchFinderProps) {
                   </div>
 
                   <div className="space-y-1">
-                    <label className="block text-xs font-semibold text-text">Lecture Format</label>
-                    <div className="grid grid-cols-3 gap-1.5">
+                    <span id="match-format-label" className="block text-xs font-semibold text-text">Lecture Format</span>
+                    <div role="group" aria-labelledby="match-format-label" className="grid grid-cols-3 gap-1.5">
                       {[
                         { cap: 1, label: '1-on-1', icon: 'person' },
                         { cap: 3, label: '3 (Trio)', icon: 'groups' },
@@ -1045,7 +1047,7 @@ export function MatchFinder({ embedded = false }: MatchFinderProps) {
                             key={item.cap}
                             type="button"
                             onClick={() => setProposalCapacity(item.cap)}
-                            className={`p-2 rounded-xl border text-center transition-all flex flex-col items-center justify-between cursor-pointer ${
+                            className={`p-2 min-h-[44px] rounded-xl border text-center transition-all flex flex-col items-center justify-between cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary ${
                               isSel ? 'bg-primary-tint border-primary text-primary-text font-semibold shadow-xs' : 'bg-surface-2 border-border text-muted hover:text-text'
                             }`}
                           >
@@ -1059,19 +1061,21 @@ export function MatchFinder({ embedded = false }: MatchFinderProps) {
 
                   <div className="grid grid-cols-2 gap-3">
                     <div>
-                      <label className="block text-xs font-semibold text-text mb-1">Preferred Date</label>
+                      <label htmlFor="match-proposed-date" className="block text-xs font-semibold text-text mb-1">Preferred Date</label>
                       <input 
+                        id="match-proposed-date"
                         type="date" 
-                        className="w-full rounded-xl border border-border bg-surface text-text text-xs font-medium p-2 outline-none focus:border-primary transition-all"
+                        className="w-full rounded-xl border border-border bg-surface text-text text-xs font-medium p-2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 transition-all min-h-[40px]"
                         value={proposedDate}
                         onChange={(e) => setProposedDate(e.target.value)}
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-semibold text-text mb-1">Preferred Time</label>
+                      <label htmlFor="match-proposed-time" className="block text-xs font-semibold text-text mb-1">Preferred Time</label>
                       <input 
+                        id="match-proposed-time"
                         type="time" 
-                        className="w-full rounded-xl border border-border bg-surface text-text text-xs font-medium p-2 outline-none focus:border-primary transition-all"
+                        className="w-full rounded-xl border border-border bg-surface text-text text-xs font-medium p-2 focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/40 transition-all min-h-[40px]"
                         value={proposedTime}
                         onChange={(e) => setProposedTime(e.target.value)}
                       />

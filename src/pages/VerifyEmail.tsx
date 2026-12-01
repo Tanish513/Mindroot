@@ -47,28 +47,28 @@ export default function VerifyEmail() {
   }, [token]);
 
   return (
-    <div className="min-h-screen bg-bg text-text flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8 select-none">
+    <div className="min-h-dvh bg-bg text-text flex flex-col justify-center py-12 px-4 sm:px-6 lg:px-8">
       <div className="sm:mx-auto sm:w-full sm:max-w-md">
         <div className="bg-surface border border-border rounded-2xl p-6 sm:p-8 shadow-xs text-center">
           {loading ? (
             <div className="space-y-3 py-6">
-              <span className="material-symbols-outlined text-3xl text-primary animate-spin">progress_activity</span>
-              <h2 className="text-base font-bold text-text">Verifying Email Address...</h2>
+              <span className="material-symbols-outlined text-3xl text-primary animate-spin" aria-hidden="true">progress_activity</span>
+              <h1 className="text-base font-bold text-text">Verifying Email Address...</h1>
               <p className="text-xs text-muted font-normal">Please wait while we confirm your email token.</p>
             </div>
           ) : success ? (
             <div className="space-y-4 py-2">
               <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-primary-tint text-primary-text border border-primary/20">
-                <span className="material-symbols-outlined text-2xl">verified</span>
+                <span className="material-symbols-outlined text-2xl" aria-hidden="true">verified</span>
               </div>
-              <h2 className="text-xl font-bold text-text tracking-tight">Email Verified!</h2>
+              <h1 className="text-xl font-bold text-text tracking-tight">Email Verified!</h1>
               <p className="text-xs text-muted leading-relaxed">
                 Your email address has been successfully confirmed. You now have full access to session bookings, mentor withdrawals, and peer matching!
               </p>
               <button
                 type="button"
                 onClick={() => navigate('/dashboard')}
-                className="w-full mt-2 py-2.5 px-4 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer min-h-[40px]"
+                className="w-full mt-2 py-2.5 px-4 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold shadow-xs transition-all cursor-pointer min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
               >
                 Continue to Dashboard
               </button>
@@ -76,7 +76,7 @@ export default function VerifyEmail() {
           ) : !token ? (
             <div className="space-y-4 py-2" data-testid="verify-email-no-token">
               <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-primary-tint text-primary-text border border-primary/20">
-                <span className="material-symbols-outlined text-2xl">mark_email_unread</span>
+                <span className="material-symbols-outlined text-2xl" aria-hidden="true">mark_email_unread</span>
               </div>
               <h1 className="text-xl font-bold text-text tracking-tight">Email Verification Link Required</h1>
               <p className="text-xs text-muted leading-relaxed">
@@ -90,9 +90,9 @@ export default function VerifyEmail() {
                   type="button"
                   data-testid="return-home-btn"
                   onClick={() => navigate('/')}
-                  className="w-full py-2.5 px-4 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer min-h-[40px]"
+                  className="w-full py-2.5 px-4 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold shadow-xs transition-all flex items-center justify-center gap-1.5 cursor-pointer min-h-[44px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
-                  <span className="material-symbols-outlined text-base">home</span>
+                  <span className="material-symbols-outlined text-base" aria-hidden="true">home</span>
                   <span>Return Home</span>
                 </button>
               </div>
@@ -100,10 +100,10 @@ export default function VerifyEmail() {
           ) : (
             <div className="space-y-4 py-2" data-testid="verify-email-failed">
               <div className="inline-flex items-center justify-center h-12 w-12 rounded-full bg-danger/10 text-danger border border-danger/20">
-                <span className="material-symbols-outlined text-2xl">gpp_maybe</span>
+                <span className="material-symbols-outlined text-2xl" aria-hidden="true">gpp_maybe</span>
               </div>
-              <h2 className="text-xl font-bold text-text tracking-tight">Verification Failed</h2>
-              <div className="bg-danger/10 border border-danger/20 text-danger rounded-xl p-3 text-xs font-semibold">
+              <h1 className="text-xl font-bold text-text tracking-tight">Verification Failed</h1>
+              <div role="alert" className="bg-danger/10 border border-danger/20 text-danger rounded-xl p-3 text-xs font-semibold">
                 {error || 'Invalid or expired verification token.'}
               </div>
               <p className="text-xs text-muted leading-relaxed">
@@ -113,14 +113,14 @@ export default function VerifyEmail() {
                 <button
                   type="button"
                   onClick={() => navigate('/login')}
-                  className="flex-1 py-2 px-3 bg-surface hover:bg-surface-2 text-text border border-border rounded-xl text-xs font-semibold transition-all cursor-pointer"
+                  className="flex-1 py-2.5 px-3 min-h-[44px] bg-surface hover:bg-surface-2 text-text border border-border rounded-xl text-xs font-semibold transition-all cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   Sign In
                 </button>
                 <button
                   type="button"
                   onClick={() => navigate('/dashboard')}
-                  className="flex-1 py-2 px-3 bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs"
+                  className="flex-1 py-2.5 px-3 min-h-[44px] bg-primary hover:bg-primary-hover text-on-primary rounded-xl text-xs font-bold transition-all cursor-pointer shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                 >
                   Go to Dashboard
                 </button>

@@ -71,7 +71,7 @@ export function MobileBottomNav({ onOpenMenu, isMenuOpen = false }: MobileBottom
   return (
     <nav 
       aria-label="Mobile Navigation"
-      className="fixed bottom-0 inset-x-0 h-14 bg-surface/95 dark:bg-[#0D0E14] backdrop-blur-xl border-t border-border z-40 md:hidden pb-safe shadow-[0_-1px_12px_rgba(0,0,0,0.04)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.5)]"
+      className="fixed bottom-0 inset-x-0 h-14 bg-surface/95 dark:bg-[#0D0E14] backdrop-blur-xl border-t border-border z-40 md:hidden pb-[env(safe-area-inset-bottom)] shadow-[0_-1px_12px_rgba(0,0,0,0.04)] dark:shadow-[0_-4px_20px_rgba(0,0,0,0.5)]"
     >
       <div className="h-full max-w-lg mx-auto flex items-center justify-around px-2">
         {navItems.map((item) => {
@@ -95,8 +95,8 @@ export function MobileBottomNav({ onOpenMenu, isMenuOpen = false }: MobileBottom
               aria-label={item.label}
               aria-current={isActive ? 'page' : undefined}
               className={clsx(
-                "flex flex-col items-center justify-center flex-1 min-w-[48px] h-full py-0.5 transition-all select-none relative group",
-                isActive ? "text-primary" : "text-muted hover:text-text"
+                "flex flex-col items-center justify-center flex-1 min-w-[48px] h-full py-0.5 transition-all relative group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary/50 rounded-xl",
+                isActive ? "text-primary-text" : "text-muted hover:text-text"
               )}
             >
               <div className="relative flex items-center justify-center">
@@ -108,14 +108,14 @@ export function MobileBottomNav({ onOpenMenu, isMenuOpen = false }: MobileBottom
                 </span>
 
                 {item.badge !== undefined && item.badge > 0 && (
-                  <span className="absolute -top-1 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-accent text-on-primary text-[12px] font-bold flex items-center justify-center">
+                  <span className="absolute -top-1 -right-2 min-w-[16px] h-4 px-1 rounded-full bg-accent text-slate-950 text-xs font-bold flex items-center justify-center">
                     {item.badge > 9 ? '9+' : item.badge}
                   </span>
                 )}
               </div>
               <span className={clsx(
-                "text-[12px] leading-tight mt-0.5 transition-colors",
-                isActive ? "font-bold text-primary" : "font-medium text-muted"
+                "text-xs leading-tight mt-0.5 transition-colors",
+                isActive ? "font-bold text-primary-text" : "font-medium text-muted"
               )}>
                 {item.label}
               </span>
