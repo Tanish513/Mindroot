@@ -96,6 +96,90 @@ function saveIdempotencyRecord(key: string | null, statusCode: number, body: any
   idempotencyCache.set(key, { statusCode, body, timestamp: Date.now() });
 }
 
+// Short-lived in-memory read-through cache to minimize redundant PostgreSQL egress
+interface CachedReadEntry {
+  data: any;
+  expiresAt: number;
+}
+const readCache = new Map<string, CachedReadEntry>();
+const isReadCacheEnabled = () => process.env.NODE_ENV !== 'test' && process.env.DISABLE_READ_CACHE !== 'true';
+
+function getCachedRead<T>(key: string): T | null {
+  if (!isReadCacheEnabled()) return null;
+  const entry = readCache.get(key);
+  if (!entry) return null;
+  if (Date.now() > entry.expiresAt) {
+    readCache.delete(key);
+    return null;
+  }
+  return entry.data as T;
+}
+
+function setCachedRead(key: string, data: any, ttlMs: number) {
+  if (!isReadCacheEnabled() || ttlMs <= 0) return;
+  if (readCache.size > 500) {
+    // Prune oldest entries to keep memory bounded
+    const firstKey = readCache.keys().next().value;
+    if (firstKey) readCache.delete(firstKey);
+  }
+  readCache.set(key, { data, expiresAt: Date.now() + ttlMs });
+}
+
+function invalidateReadCache(...prefixes: string[]) {
+  if (prefixes.length === 0) {
+    readCache.clear();
+    return;
+  }
+  for (const key of Array.from(readCache.keys())) {
+    if (prefixes.some(prefix => key.startsWith(prefix))) {
+      readCache.delete(key);
+    }
+  }
+}
+
+// Column-level Prisma projections to avoid transferring heavy/unused fields (passwords, base64 QR/ID docs, JSON history)
+const PUBLIC_PEER_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  tokenBalance: true,
+  trustScore: true,
+  rewardPoints: true,
+  hourlyRate: true,
+  batchPricing: true,
+  bio: true,
+  avatar: true,
+  isPublic: true,
+  upiId: true,
+  vpaVerified: true,
+  deletedAt: true,
+  userSkills: { include: { skill: true } }
+};
+
+const SESSION_PARTICIPANT_SELECT = {
+  id: true,
+  name: true,
+  email: true,
+  role: true,
+  avatar: true,
+  hourlyRate: true,
+  trustScore: true,
+  isPublic: true,
+  deletedAt: true,
+  upiId: true,
+  vpaVerified: true
+};
+
+const REVIEW_AUTHOR_SELECT = {
+  id: true,
+  name: true,
+  avatar: true,
+  role: true,
+  isPublic: true,
+  deletedAt: true
+};
+
 // In-memory Auth Token Caches & Rate Limits (used in fallback mode)
 interface InMemoryToken {
   id: string;
@@ -184,6 +268,7 @@ export const VPA_REGEX = /^[a-zA-Z0-9.\-_]{2,256}@[a-zA-Z]{2,64}$/;
 export const UTR_REGEX = /^\d{12}$/;
 
 function getBroadcastPeers(users: any[]): any[] {
+  invalidateReadCache('peers:', 'champions:');
   if (!Array.isArray(users)) return [];
   return toPublicUser(users.filter(u => u && u.isPublic !== false));
 }
@@ -320,7 +405,12 @@ const requireAuth = async (req: any, res: any, next: any) => {
   let userTokenVersion: number | undefined;
   let isDeleted = false;
 
-  if (process.env.DATABASE_URL && prisma) {
+  const authMetaCacheKey = `authMeta:${req.userId}`;
+  const cachedAuthMeta = getCachedRead<{ tokenVersion: number; isDeleted: boolean }>(authMetaCacheKey);
+  if (cachedAuthMeta) {
+    userTokenVersion = cachedAuthMeta.tokenVersion;
+    isDeleted = cachedAuthMeta.isDeleted;
+  } else if (process.env.DATABASE_URL && prisma) {
     try {
       const dbUser = await prisma.user.findUnique({
         where: { id: req.userId },
@@ -329,6 +419,7 @@ const requireAuth = async (req: any, res: any, next: any) => {
       if (dbUser) {
         userTokenVersion = dbUser.tokenVersion ?? 0;
         if (dbUser.deletedAt) isDeleted = true;
+        setCachedRead(authMetaCacheKey, { tokenVersion: userTokenVersion, isDeleted }, 30000);
       }
     } catch {}
   }
@@ -1381,9 +1472,9 @@ async function syncWithDatabase() {
       });
     }
 
-    // Two-way background backfill: If database is freshly initialized and missing seed users/sessions,
-    // populate them from inMemoryUsers so the remote database gets all peers and history immediately
-    if (inMemoryUsers.length > (dbUsers ? dbUsers.length : 0)) {
+    // Two-way background backfill: Only run when database is freshly empty (or explicitly enabled via SYNC_SEED_ON_BOOT=true)
+    // to prevent redundant full-table upserts on every server restart or hot-reload.
+    if ((dbUsers?.length === 0 || process.env.SYNC_SEED_ON_BOOT === 'true') && inMemoryUsers.length > (dbUsers ? dbUsers.length : 0)) {
       (async () => {
         for (const memU of inMemoryUsers) {
           if (!memU || !memU.id || memU.id === 'user-admin') continue;
@@ -1724,17 +1815,20 @@ function getSessionParticipantUserIds(session: any): string[] {
 
 function sendSessionsToUser(userId: string) {
   if (!userId) return;
+  invalidateReadCache(`sessions:list:${userId}:`, `sessions:pending:${userId}`, 'sessions:list:admin', 'champions:');
   const userFiltered = filterSessionsForUser(inMemorySessions, userId);
   io.to('user:' + userId).emit('network-sessions-updated', userFiltered);
 }
 
 function sendSessionsToParticipants(session: any) {
+  invalidateReadCache('sessions:', 'champions:');
   const pIds = getSessionParticipantUserIds(session);
   pIds.forEach(uId => sendSessionsToUser(uId));
 }
 
 function emitScopedTransactions(userId: string) {
   if (!userId) return;
+  invalidateReadCache(`transactions:${userId}`, 'transactions:admin');
   const userTxs = inMemoryTransactions.filter(t => t.userId === userId);
   io.to('user:' + userId).emit('network-transactions-updated', userTxs);
 }
@@ -3013,24 +3107,51 @@ app.get('/api/peers', async (req: any, res) => {
   const userRole = req.userRole;
   const roleQuery = typeof req.query.role === 'string' ? req.query.role.toLowerCase().trim() : null;
 
+  const cacheKey = `peers:${userRole || 'guest'}:${roleQuery || 'all'}:${userId || 'anon'}`;
+  const cached = getCachedRead<any[]>(cacheKey);
+  if (cached) {
+    return res.json(cached);
+  }
+
   if (process.env.DATABASE_URL && prisma) {
     try {
-      const whereClause: any = userId ? { NOT: { id: userId } } : {};
+      const andFilters: any[] = [];
+      if (userId) {
+        andFilters.push({ NOT: { id: userId } });
+      }
       if (userRole !== 'admin') {
-        whereClause.isPublic = true;
+        andFilters.push({ isPublic: true });
+        andFilters.push({ deletedAt: null });
+        if (process.env.NODE_ENV !== 'test') {
+          andFilters.push({
+            OR: [
+              { email: null },
+              {
+                AND: [
+                  { NOT: { email: { endsWith: '@test.com' } } },
+                  { NOT: { email: { endsWith: '@mindroot.test' } } },
+                  { NOT: { email: { endsWith: '@invalid.mindroot.edu' } } }
+                ]
+              }
+            ]
+          });
+        }
       }
       if (roleQuery) {
         const roles = roleQuery.split(',').map((r: string) => r.trim()).filter(Boolean);
         if (roles.length > 0) {
-          whereClause.role = { in: roles };
+          andFilters.push({ role: { in: roles } });
         }
       }
+      const whereClause: any = andFilters.length > 0 ? { AND: andFilters } : {};
       const peers = await prisma.user.findMany({
         where: whereClause,
-        include: { userSkills: { include: { skill: true } } }
+        select: PUBLIC_PEER_SELECT
       });
       if (peers && peers.length > 0) {
-        return res.json(toPublicUser(peers, userRole));
+        const result = toPublicUser(peers, userRole);
+        setCachedRead(cacheKey, result, 60000);
+        return res.json(result);
       }
     } catch (err: any) {
       logger.error({ err }, 'Database error in /api/peers');
@@ -3048,7 +3169,9 @@ app.get('/api/peers', async (req: any, res) => {
       peers = peers.filter(u => roles.includes((u.role || '').toLowerCase().trim()));
     }
   }
-  res.json(toPublicUser(peers, userRole));
+  const memResult = toPublicUser(peers, userRole);
+  setCachedRead(cacheKey, memResult, 60000);
+  res.json(memResult);
 });
 
 // POST /api/auth/login — Credential authentication with bcrypt & JWT
@@ -3735,6 +3858,7 @@ app.post('/api/auth/reset-password', async (req, res) => {
     user.password = hashedPassword;
   }
 
+  invalidateReadCache(`authMeta:${targetUserId}`);
   saveDb();
   io.emit('network-peers-updated', getBroadcastPeers(inMemoryUsers));
 
@@ -4551,6 +4675,12 @@ app.get('/api/sessions/pending-count', requireAuth, async (req: any, res: any) =
   const userId = req.userId;
   checkAndExpirePendingSessions();
 
+  const cacheKey = `sessions:pending:${userId}`;
+  const cached = getCachedRead<{ count: number; sessions: any[] }>(cacheKey);
+  if (cached) {
+    return res.json(cached);
+  }
+
   try {
     if (process.env.DATABASE_URL && prisma) {
       const dbSessions = await prisma.session.findMany({
@@ -4561,7 +4691,10 @@ app.get('/api/sessions/pending-count', requireAuth, async (req: any, res: any) =
             { studentId: userId }
           ]
         },
-        include: { teacher: true, student: true },
+        include: {
+          teacher: { select: SESSION_PARTICIPANT_SELECT },
+          student: { select: SESSION_PARTICIPANT_SELECT }
+        },
         orderBy: { scheduledAt: 'asc' }
       });
       if (dbSessions && dbSessions.length) {
@@ -4570,8 +4703,17 @@ app.get('/api/sessions/pending-count', requireAuth, async (req: any, res: any) =
           teacher: toPublicUser(s.teacher),
           student: toPublicUser(s.student)
         }));
-        const forApprover = safeSessions.filter((s: any) => getSessionApproverId(s) === userId && s.status === 'pending');
-        return res.json({ count: forApprover.length, sessions: forApprover.map(sanitizeSessionForPeer) });
+        const mergedMap = new Map<string, any>();
+        inMemorySessions
+          .filter((s: any) => s && s.status === 'pending' && getSessionApproverId(s) === userId)
+          .forEach((s: any) => mergedMap.set(s.id, sanitizeSessionForPeer(s)));
+        safeSessions
+          .filter((s: any) => getSessionApproverId(s) === userId && s.status === 'pending')
+          .forEach((s: any) => mergedMap.set(s.id, sanitizeSessionForPeer(s)));
+        const forApprover = Array.from(mergedMap.values());
+        const payload = { count: forApprover.length, sessions: forApprover };
+        setCachedRead(cacheKey, payload, 15000);
+        return res.json(payload);
       }
     }
   } catch (err) {
@@ -4579,7 +4721,9 @@ app.get('/api/sessions/pending-count', requireAuth, async (req: any, res: any) =
   }
 
   const memForApprover = inMemorySessions.filter((s: any) => s && s.status === 'pending' && getSessionApproverId(s) === userId);
-  return res.json({ count: memForApprover.length, sessions: memForApprover.map(sanitizeSessionForPeer) });
+  const memPayload = { count: memForApprover.length, sessions: memForApprover.map(sanitizeSessionForPeer) };
+  setCachedRead(cacheKey, memPayload, 15000);
+  return res.json(memPayload);
 });
 
 function sanitizeSessionForPeer(s: any): any {
@@ -4623,27 +4767,55 @@ function sanitizeSessionForPeer(s: any): any {
 }
 
 app.get('/api/sessions', async (req: any, res: any) => {
+  const userId = req.userId;
+  const userRole = req.userRole;
+
+  if (!userId && userRole !== 'admin') {
+    return res.json([]);
+  }
+
   consolidateGroupSessions();
   checkAndExpirePendingSessions();
   const now = Date.now();
+  let statusChanged = false;
   inMemorySessions.forEach(s => {
     if (s && s.scheduledAt && (s.status === 'confirmed' || s.status === 'live')) {
       const startTime = new Date(s.scheduledAt).getTime();
       const durationMs = (s.durationMin || 60) * 60 * 1000;
       if (startTime + durationMs <= now) {
         s.status = 'completed';
+        statusChanged = true;
       }
     }
   });
-  saveDb();
+  if (statusChanged) {
+    saveDb();
+    invalidateReadCache('sessions:', 'champions:');
+  }
 
-  const userId = req.userId;
-  const userRole = req.userRole;
+  const cacheKey = `sessions:list:${userId || 'anon'}:${userRole || 'guest'}`;
+  const cached = getCachedRead<any[]>(cacheKey);
+  if (cached) {
+    return res.json(cached);
+  }
 
   try {
     if (process.env.DATABASE_URL && prisma) {
+      const whereClause: any = userRole === 'admin'
+        ? {}
+        : {
+            OR: [
+              { teacherId: userId },
+              { studentId: userId },
+              { maxCapacity: { gt: 1 } }
+            ]
+          };
       const sessions = await prisma.session.findMany({
-        include: { teacher: true, student: true },
+        where: whereClause,
+        include: {
+          teacher: { select: SESSION_PARTICIPANT_SELECT },
+          student: { select: SESSION_PARTICIPANT_SELECT }
+        },
         orderBy: { scheduledAt: 'asc' }
       });
       if (sessions && sessions.length) {
@@ -4652,8 +4824,14 @@ app.get('/api/sessions', async (req: any, res: any) => {
           teacher: toPublicUser(s.teacher),
           student: toPublicUser(s.student)
         }));
-        const filtered = filterSessionsForUser(safeSessions, userId, userRole);
-        return res.json(filtered.map(sanitizeSessionForPeer));
+        const filteredDb = filterSessionsForUser(safeSessions, userId, userRole).map(sanitizeSessionForPeer);
+        const filteredMem = filterSessionsForUser(inMemorySessions, userId, userRole).map(sanitizeSessionForPeer);
+        const mergedMap = new Map<string, any>();
+        filteredMem.forEach((s: any) => { if (s?.id) mergedMap.set(s.id, s); });
+        filteredDb.forEach((s: any) => { if (s?.id) mergedMap.set(s.id, s); });
+        const merged = Array.from(mergedMap.values());
+        setCachedRead(cacheKey, merged, 15000);
+        return res.json(merged);
       }
     }
   } catch (err: any) {
@@ -4665,6 +4843,7 @@ app.get('/api/sessions', async (req: any, res: any) => {
   if (process.env.NODE_ENV !== 'production') {
     logger.info({ userId, userRole, count: sanitizedMem.length, pendingCount: sanitizedMem.filter(s => s.status === 'pending').length }, '[Booking Read Path] GET /api/sessions');
   }
+  setCachedRead(cacheKey, sanitizedMem, 15000);
   res.json(sanitizedMem);
 });
 
@@ -5554,23 +5733,34 @@ app.get('/api/transactions', requireAuth, async (req: any, res: any) => {
     return res.status(403).json({ error: 'Forbidden: You can only access your own transactions.' });
   }
   const userId = targetUserId;
+
+  const cacheKey = `transactions:${userId || (req.userRole === 'admin' ? 'admin' : 'anon')}`;
+  const cached = getCachedRead<any[]>(cacheKey);
+  if (cached) {
+    return res.json(cached);
+  }
   
   try {
     if (process.env.DATABASE_URL && prisma && userId) {
       const transactions = await prisma.transaction.findMany({
         where: { userId: String(userId) },
-        orderBy: { createdAt: 'desc' }
+        orderBy: { createdAt: 'desc' },
+        take: 150
       });
-      return res.json(transactions || []);
+      const out = transactions || [];
+      setCachedRead(cacheKey, out, 15000);
+      return res.json(out);
     }
   } catch {}
 
   if (userId) {
     const userTxs = inMemoryTransactions.filter(t => t.userId === String(userId));
+    setCachedRead(cacheKey, userTxs, 15000);
     return res.json(userTxs);
   }
 
   if (req.userRole === 'admin') {
+    setCachedRead(cacheKey, inMemoryTransactions, 15000);
     return res.json(inMemoryTransactions);
   }
   res.json([]);
@@ -7022,7 +7212,8 @@ app.delete(['/api/users/me', '/api/users/:id'], requireAuth, async (req: any, re
     }
   });
 
-  // 14. Save persistence
+  // 14. Invalidate caches & save persistence
+  invalidateReadCache(`authMeta:${targetId}`, 'peers:', 'sessions:', 'champions:', 'transactions:', 'messages:', 'reviews:');
   saveDb();
 
   // 15. Emit socket updates across all network clients
@@ -7475,41 +7666,60 @@ app.post('/api/admin/seed-demo', (req: any, res: any, next: any) => {
   });
 });
 
-// GET /api/messages — all messages involving a user
+// GET /api/messages — all messages involving a user (supports optional ?since= and bounds total payload)
 app.get('/api/messages', async (req, res) => {
-  const { userId } = req.query;
+  const { userId, since } = req.query;
   if (!userId) return res.status(400).json({ error: 'userId is required' });
+
+  const sinceDate = typeof since === 'string' && since ? new Date(since) : null;
+  const hasValidSince = Boolean(sinceDate && !isNaN(sinceDate.getTime()));
+  const cacheKey = `messages:${String(userId)}:${hasValidSince ? sinceDate!.toISOString() : 'latest'}`;
+  const cached = getCachedRead<any[]>(cacheKey);
+  if (cached) {
+    return res.json(cached);
+  }
 
   let dbMessages: any[] = [];
   try {
     if (process.env.DATABASE_URL && prisma) {
-      dbMessages = await prisma.message.findMany({
-        where: {
-          OR: [
-            { senderId: userId as string },
-            { receiverId: userId as string }
-          ]
-        },
-        orderBy: { createdAt: 'asc' }
+      const whereClause: any = {
+        OR: [
+          { senderId: userId as string },
+          { receiverId: userId as string }
+        ]
+      };
+      if (hasValidSince) {
+        whereClause.createdAt = { gt: sinceDate };
+      }
+      const rows = await prisma.message.findMany({
+        where: whereClause,
+        orderBy: { createdAt: 'desc' },
+        take: 250
       });
+      dbMessages = rows.reverse();
     }
   } catch (err) {
     logger.warn({ err }, 'Prisma error in GET /api/messages, relying on in-memory & db.json');
   }
 
-  const userMsgs = inMemoryMessages.filter(
+  let userMsgs = inMemoryMessages.filter(
     m => m.senderId === userId || m.receiverId === userId
   );
+  if (hasValidSince) {
+    const sinceMs = sinceDate!.getTime();
+    userMsgs = userMsgs.filter(m => new Date(m.createdAt || 0).getTime() > sinceMs);
+  }
 
   // Merge in-memory and database messages without duplicates
   const msgMap = new Map<string, any>();
   userMsgs.forEach(m => { if (m && m.id) msgMap.set(m.id, m); });
   dbMessages.forEach(m => { if (m && m.id) msgMap.set(m.id, m); });
 
-  const merged = Array.from(msgMap.values()).sort(
-    (a, b) => new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime()
-  );
+  const merged = Array.from(msgMap.values())
+    .sort((a, b) => new Date(a.createdAt || 0).getTime() - new Date(b.createdAt || 0).getTime())
+    .slice(-250);
 
+  setCachedRead(cacheKey, merged, 15000);
   res.json(merged);
 });
 
@@ -7527,6 +7737,7 @@ app.post('/api/messages', async (req, res) => {
   if (!inMemoryMessages.some(m => m.id === newMsg.id)) {
     inMemoryMessages.push(newMsg);
   }
+  invalidateReadCache(`messages:${senderId}:`, `messages:${receiverId}:`);
   saveDb();
   io.emit('network-messages-updated', inMemoryMessages);
 
@@ -7548,15 +7759,71 @@ app.post('/api/messages', async (req, res) => {
   res.status(201).json(newMsg);
 });
 
+// GET /api/reviews/summary — batch review counts and average ratings for multiple users in 1 query
+app.get('/api/reviews/summary', async (req, res) => {
+  const rawIds = typeof req.query.ids === 'string' ? req.query.ids : '';
+  const ids = rawIds.split(',').map(s => s.trim()).filter(Boolean).slice(0, 50);
+  if (ids.length === 0) return res.json({});
+
+  const cacheKey = `reviews:summary:${ids.slice().sort().join(',')}`;
+  const cached = getCachedRead<Record<string, { count: number; avgRating: number }>>(cacheKey);
+  if (cached) {
+    return res.json(cached);
+  }
+
+  const summaryMap: Record<string, { count: number; avgRating: number }> = {};
+  ids.forEach(id => { summaryMap[id] = { count: 0, avgRating: 0 }; });
+
+  try {
+    if (process.env.DATABASE_URL && prisma) {
+      const grouped = await prisma.review.groupBy({
+        by: ['targetId'],
+        where: { targetId: { in: ids } },
+        _count: { _all: true },
+        _avg: { rating: true }
+      });
+      if (Array.isArray(grouped) && grouped.length > 0) {
+        for (const row of grouped) {
+          summaryMap[row.targetId] = {
+            count: row._count?._all || 0,
+            avgRating: Number(row._avg?.rating || 0)
+          };
+        }
+        setCachedRead(cacheKey, summaryMap, 60000);
+        return res.json(summaryMap);
+      }
+    }
+  } catch (err) {
+    logger.warn({ err }, 'Prisma error in GET /api/reviews/summary, falling back to memory');
+  }
+
+  for (const id of ids) {
+    const userRevs = inMemoryReviews.filter(r => r.targetId === id);
+    if (userRevs.length > 0) {
+      const sum = userRevs.reduce((acc, r) => acc + (Number(r.rating) || 5), 0);
+      summaryMap[id] = { count: userRevs.length, avgRating: sum / userRevs.length };
+    }
+  }
+  setCachedRead(cacheKey, summaryMap, 60000);
+  return res.json(summaryMap);
+});
+
 // GET /api/reviews — get reviews for a user
 app.get('/api/reviews', async (req, res) => {
   const { targetId } = req.query;
   if (!targetId) return res.status(400).json({ error: 'targetId is required' });
+
+  const cacheKey = `reviews:target:${String(targetId)}`;
+  const cached = getCachedRead<any[]>(cacheKey);
+  if (cached) {
+    return res.json(cached);
+  }
+
   try {
     if (process.env.DATABASE_URL && prisma) {
       const reviews = await prisma.review.findMany({
         where: { targetId: targetId as string },
-        include: { author: true },
+        include: { author: { select: REVIEW_AUTHOR_SELECT } },
         orderBy: { createdAt: 'desc' }
       });
       if (reviews && reviews.length > 0) {
@@ -7569,6 +7836,7 @@ app.get('/api/reviews', async (req, res) => {
               : { id: r.author?.id, name: r.author?.name || 'Verified Peer', avatar: r.author?.avatar, isPublic: false }
           };
         });
+        setCachedRead(cacheKey, safeReviews, 30000);
         return res.json(safeReviews);
       }
     }
@@ -7586,6 +7854,7 @@ app.get('/api/reviews', async (req, res) => {
     }
     return r;
   });
+  setCachedRead(cacheKey, userRevs, 30000);
   res.json(userRevs);
 });
 
@@ -7644,6 +7913,7 @@ app.post('/api/reviews', requireAuth, async (req: any, res) => {
     targetUser.trustScore = parseFloat(avg.toFixed(2));
   }
 
+  invalidateReadCache(`reviews:target:${resolvedTargetId}`, 'reviews:summary:', 'champions:', 'peers:');
   io.emit('network-reviews-updated', inMemoryReviews);
   io.emit('network-peers-updated', getBroadcastPeers(inMemoryUsers));
 
@@ -7806,26 +8076,55 @@ app.get('/api/stats', async (_req, res) => {
 });
 
 // GET /api/community-champions — dynamically rank top active mentors & peer scholars
-app.get('/api/community-champions', async (req: any, res: any) => {
+app.get('/api/community-champions', async (_req: any, res: any) => {
+  const cacheKey = 'champions:top3';
+  const cached = getCachedRead<any[]>(cacheKey);
+  if (cached) {
+    return res.json(cached);
+  }
+
   try {
     if (process.env.DATABASE_URL && prisma) {
+      const whereClause: any = {
+        role: { not: 'admin' },
+        deletedAt: null,
+        isPublic: true
+      };
+      if (process.env.NODE_ENV !== 'test') {
+        whereClause.OR = [
+          { email: null },
+          {
+            AND: [
+              { NOT: { email: { endsWith: '@test.com' } } },
+              { NOT: { email: { endsWith: '@mindroot.test' } } },
+              { NOT: { email: { endsWith: '@invalid.mindroot.edu' } } }
+            ]
+          }
+        ];
+      }
       const users = await prisma.user.findMany({
-        where: {
-          role: { not: 'admin' },
-          deletedAt: null,
-          isPublic: true
-        },
-        include: {
+        where: whereClause,
+        select: {
+          id: true,
+          name: true,
+          role: true,
+          avatar: true,
+          trustScore: true,
+          rewardPoints: true,
           userSkills: { include: { skill: true } },
-          taughtSessions: { where: { status: { in: ['confirmed', 'completed', 'live'] } } },
-          learnedSessions: { where: { status: { in: ['confirmed', 'completed', 'live'] } } }
+          _count: {
+            select: {
+              taughtSessions: { where: { status: { in: ['confirmed', 'completed', 'live'] } } },
+              learnedSessions: { where: { status: { in: ['confirmed', 'completed', 'live'] } } }
+            }
+          }
         }
       });
 
       if (users && users.length > 0) {
         const ranked = users.map((u: any) => {
-          const taughtCount = u.taughtSessions?.length || 0;
-          const learnedCount = u.learnedSessions?.length || 0;
+          const taughtCount = u._count?.taughtSessions || 0;
+          const learnedCount = u._count?.learnedSessions || 0;
           const totalSessions = taughtCount + learnedCount;
           const teaches = (u.userSkills || []).filter((us: any) => us.type === 'teaches').map((us: any) => us.skill?.name).filter(Boolean);
           const primarySkill = teaches[0] || 'Peer';
@@ -7857,6 +8156,7 @@ app.get('/api/community-champions', async (req: any, res: any) => {
           badge: badges[idx] || `#${idx + 1}`
         }));
 
+        setCachedRead(cacheKey, top3, 300000);
         return res.json(top3);
       }
     }

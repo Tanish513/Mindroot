@@ -3,7 +3,7 @@ import { Button } from '../components/ui/Button';
 import { StatusBadge } from '../components/ui/StatusBadge';
 import { SkeletonCard } from '../components/ui/Skeleton';
 import { useAppStore } from '../store/useAppStore';
-import { api, onSessionsUpdated, onPeersUpdated, calculateSeatPrice, getCapacityDetails, getAuthItem } from '../lib/api';
+import { api, onSessionsUpdated, onPeersUpdated, calculateSeatPrice, getCapacityDetails, getAuthItem, isSocketConnected } from '../lib/api';
 import { clsx } from 'clsx';
 import { useNavigate } from 'react-router-dom';
 import { UpiPaymentModal, type UpiPaymentSession } from '../components/payment/UpiPaymentModal';
@@ -209,13 +209,18 @@ export function Schedule() {
     const unsubPeers = onPeersUpdated(() => {
       loadData();
     });
+    let lastPollAt = Date.now();
     const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      const minIntervalMs = isSocketConnected() ? 60000 : 25000;
+      if (Date.now() - lastPollAt < minIntervalMs) return;
+      lastPollAt = Date.now();
       if (typeof window !== 'undefined' && getAuthItem('mindroot_auth_token')) {
         api.getSessions()
           .then(setSessions)
           .catch(() => {});
       }
-    }, 15000);
+    }, 25000);
     return () => {
       unsubSessions();
       unsubPeers();

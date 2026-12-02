@@ -9,7 +9,8 @@ import {
   getSessionApproverId,
   shouldSendJoinReminder,
   onSessionRequestCreated,
-  onSessionStatusUpdated
+  onSessionStatusUpdated,
+  isSocketConnected
 
 } from '../lib/api';
 import { triggerNativeNotification, registerServiceWorker, requestNotificationPermission } from '../lib/notifications';
@@ -339,7 +340,14 @@ export function NotificationManager() {
 
     checkMessages();
     const unsub = onMessagesUpdated(() => checkMessages());
-    const interval = setInterval(checkMessages, 5000);
+    let lastMsgPollAt = Date.now();
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      const minIntervalMs = isSocketConnected() ? 60000 : 15000;
+      if (Date.now() - lastMsgPollAt < minIntervalMs) return;
+      lastMsgPollAt = Date.now();
+      checkMessages();
+    }, 15000);
 
     return () => {
       unsub();
@@ -481,7 +489,14 @@ export function NotificationManager() {
 
     checkLectureReminders();
     const unsub = onSessionsUpdated(() => checkLectureReminders());
-    const interval = setInterval(checkLectureReminders, 20000);
+    let lastSessionPollAt = Date.now();
+    const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      const minIntervalMs = isSocketConnected() ? 90000 : 30000;
+      if (Date.now() - lastSessionPollAt < minIntervalMs) return;
+      lastSessionPollAt = Date.now();
+      checkLectureReminders();
+    }, 30000);
 
     return () => {
       unsub();

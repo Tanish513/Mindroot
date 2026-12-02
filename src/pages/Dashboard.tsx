@@ -100,30 +100,18 @@ export function Dashboard() {
     };
   }, [currentUser, setCurrentUser]);
 
-  // Load reviews for peers to display truthful ratings / "New" badge
+  // Load reviews summary for peers in 1 batch query to display truthful ratings / "New" badge
   useEffect(() => {
     if (!peers || peers.length === 0) return;
     const peerIds = peers.slice(0, 15).map((p: any) => p.id).filter(Boolean);
-    Promise.all(
-      peerIds.map(async (id: string) => {
-        try {
-          const reviews = await api.getReviews(id);
-          if (Array.isArray(reviews) && reviews.length > 0) {
-            const sum = reviews.reduce((acc: number, r: any) => acc + (Number(r.rating) || 5), 0);
-            return { id, count: reviews.length, avgRating: sum / reviews.length };
-          }
-          return { id, count: 0, avgRating: 0 };
-        } catch {
-          return { id, count: 0, avgRating: 0 };
+    if (peerIds.length === 0) return;
+    api.getReviewsSummary(peerIds)
+      .then((summaryMap) => {
+        if (summaryMap && typeof summaryMap === 'object') {
+          setPeerReviewsMap(summaryMap);
         }
       })
-    ).then((results) => {
-      const map: Record<string, { count: number; avgRating: number }> = {};
-      for (const res of results) {
-        if (res) map[res.id] = { count: res.count, avgRating: res.avgRating };
-      }
-      setPeerReviewsMap(map);
-    });
+      .catch(() => {});
   }, [peers]);
 
   // Live Daily Streak & Weekly Calendar Calculation

@@ -5,6 +5,7 @@ import { Button } from '../components/ui/Button';
 import { EmptyState } from '../components/ui/EmptyState';
 import { UpiPaymentModal, type UpiPaymentSession } from '../components/payment/UpiPaymentModal';
 import { showAppToast } from '../components/NotificationManager';
+import { compressImageFileToDataUrl } from '../lib/imageCompression';
 
 
 export function Wallet() {
@@ -158,20 +159,19 @@ export function Wallet() {
     }
   };
 
-  const handleWalletQrUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleWalletQrUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
         showAppToast({ type: 'error', title: 'File Too Large', body: 'QR Code image exceeds 5MB. Please choose a smaller photo.' });
         return;
       }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === 'string') {
-          setPayoutAccount((prev: any) => ({ ...prev, upiQrImage: reader.result }));
-        }
-      };
-      reader.readAsDataURL(file);
+      try {
+        const compressed = await compressImageFileToDataUrl(file, { maxDim: 512, quality: 0.82 });
+        setPayoutAccount((prev: any) => ({ ...prev, upiQrImage: compressed }));
+      } catch {
+        showAppToast({ type: 'error', title: 'Upload Failed', body: 'Could not process QR image.' });
+      }
     }
   };
 

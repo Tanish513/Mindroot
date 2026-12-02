@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import clsx from 'clsx';
 import { Button } from '../components/ui/Button';
 import { Skeleton } from '../components/ui/Skeleton';
-import { api, getSessionApproverId, onSessionsUpdated, onSessionRequestCreated } from '../lib/api';
+import { api, getSessionApproverId, onSessionsUpdated, onSessionRequestCreated, isSocketConnected } from '../lib/api';
 import { useAppStore } from '../store/useAppStore';
 import { isValidPrice, calculateBatchPricing } from '../lib/pricing';
 import { showAppToast } from '../components/NotificationManager';
@@ -134,10 +134,15 @@ export function TeacherPortal() {
       });
     });
 
+    let lastPollAt = Date.now();
     const pollInterval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      const minIntervalMs = isSocketConnected() ? 60000 : 20000;
+      if (Date.now() - lastPollAt < minIntervalMs) return;
+      lastPollAt = Date.now();
       api.getSessions().then(setSessions).catch(() => {});
       api.getTransactions().then(setTransactions).catch(() => {});
-    }, 10000);
+    }, 20000);
 
     return () => {
       unsubUpdated();

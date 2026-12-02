@@ -6,6 +6,7 @@ import { useAppStore } from '../store/useAppStore';
 import { api } from '../lib/api';
 import { showAppToast } from '../components/NotificationManager';
 import { isValidPrice, roundPrice, calculateBatchPricing } from '../lib/pricing';
+import { compressImageFileToDataUrl } from '../lib/imageCompression';
 
 const PRESET_AVATARS = [
   'https://i.pravatar.cc/150?img=11',
@@ -246,55 +247,52 @@ export function Profile() {
     }
   };
 
-  const handleFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
         showAppToast({ type: 'error', title: 'Photo Too Large', body: 'Image size exceeds 5MB. Please choose a smaller photo.' });
         return;
       }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === 'string') {
-          setAvatar(reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
+      try {
+        const compressed = await compressImageFileToDataUrl(file, { maxDim: 256, quality: 0.78 });
+        setAvatar(compressed);
+      } catch {
+        showAppToast({ type: 'error', title: 'Upload Failed', body: 'Could not process image file.' });
+      }
     }
   };
 
-  const handleIdFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleIdFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
         showAppToast({ type: 'error', title: 'Document Too Large', body: 'ID document exceeds 5MB. Please choose a smaller file.' });
         return;
       }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === 'string') {
-          setOfficialIdDocument(reader.result);
-          setOfficialIdStatus('verified');
-        }
-      };
-      reader.readAsDataURL(file);
+      try {
+        const compressed = await compressImageFileToDataUrl(file, { maxDim: 900, quality: 0.75 });
+        setOfficialIdDocument(compressed);
+        setOfficialIdStatus('verified');
+      } catch {
+        showAppToast({ type: 'error', title: 'Upload Failed', body: 'Could not process ID document.' });
+      }
     }
   };
 
-  const handleQrFileUpload = (e: ChangeEvent<HTMLInputElement>) => {
+  const handleQrFileUpload = async (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
       if (file.size > 5 * 1024 * 1024) {
         showAppToast({ type: 'error', title: 'QR Image Too Large', body: 'QR Code image exceeds 5MB. Please choose a smaller photo.' });
         return;
       }
-      const reader = new FileReader();
-      reader.onloadend = () => {
-        if (typeof reader.result === 'string') {
-          setUpiQrImage(reader.result);
-        }
-      };
-      reader.readAsDataURL(file);
+      try {
+        const compressed = await compressImageFileToDataUrl(file, { maxDim: 512, quality: 0.82 });
+        setUpiQrImage(compressed);
+      } catch {
+        showAppToast({ type: 'error', title: 'Upload Failed', body: 'Could not process QR image.' });
+      }
     }
   };
 

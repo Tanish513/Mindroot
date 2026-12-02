@@ -5,7 +5,8 @@ import {
   onSessionRequestCreated, 
   onSessionStatusUpdated, 
   onSessionsUpdated,
-  getAuthItem
+  getAuthItem,
+  isSocketConnected
 } from '../lib/api';
 
 export function usePendingApprovals() {
@@ -36,8 +37,13 @@ export function usePendingApprovals() {
   useEffect(() => {
     fetchPending();
 
-    // 1. Refresh every 30 seconds over REST
+    // 1. Adaptive fallback refresh over REST (skip when tab hidden; slower when socket is connected)
+    let lastPollAt = Date.now();
     const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      const minIntervalMs = isSocketConnected() ? 90000 : 30000;
+      if (Date.now() - lastPollAt < minIntervalMs) return;
+      lastPollAt = Date.now();
       fetchPending();
     }, 30000);
 

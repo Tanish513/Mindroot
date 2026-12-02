@@ -615,6 +615,17 @@ export function resolveAttachmentUrl(url?: string | null): string {
   return base + cleanPath;
 }
 
+const inflightReadRequests = new Map<string, Promise<any>>();
+function dedupeInflightGet<T>(key: string, fetcher: () => Promise<T>): Promise<T> {
+  const existing = inflightReadRequests.get(key);
+  if (existing) return existing as Promise<T>;
+  const promise = fetcher().finally(() => {
+    inflightReadRequests.delete(key);
+  });
+  inflightReadRequests.set(key, promise);
+  return promise;
+}
+
 export const api = {
   getTurnCredentials: async (): Promise<{ iceServers: RTCIceServer[] } | null> => {
     try {
@@ -719,7 +730,7 @@ export const api = {
     return result || { success: true, id, isPublic };
   },
 
-  getPeers: async () => {
+  getPeers: async () => dedupeInflightGet('peers', async () => {
     let remotePeers: any[] = [];
     try {
       const r = await fetch(`${getBASE()}/api/peers`, { headers: getHeaders() });
@@ -848,9 +859,9 @@ export const api = {
     }
 
     return Array.from(allMap.values()).filter(p => p && p.isPublic !== false);
-  },
+  }),
 
-  getCommunityChampions: async (): Promise<any[]> => {
+  getCommunityChampions: async (): Promise<any[]> => dedupeInflightGet('champions', async () => {
     try {
       const r = await fetch(`${getBASE()}/api/community-champions`, { headers: getHeaders() });
       if (r.ok) {
@@ -897,7 +908,7 @@ export const api = {
     } catch {
       return [];
     }
-  },
+  }),
 
   deleteUser: async (id: string) => {
     try {
@@ -949,7 +960,7 @@ export const api = {
     }
   },
 
-  getPendingApprovalCount: async (): Promise<{ count: number; sessions: any[] }> => {
+  getPendingApprovalCount: async (): Promise<{ count: number; sessions: any[] }> => dedupeInflightGet('pending-count', async () => {
     try {
       const r = await fetch(`${getBASE()}/api/sessions/pending-count`, { headers: getHeaders() });
       if (r.ok) {
@@ -981,9 +992,9 @@ export const api = {
     } catch {
       return { count: 0, sessions: [] };
     }
-  },
+  }),
 
-  getSessions: async () => {
+  getSessions: async () => dedupeInflightGet('sessions', async () => {
     let remoteSessions: any[] = [];
     try {
       const r = await fetch(`${getBASE()}/api/sessions`, { headers: getHeaders() });
@@ -1029,7 +1040,7 @@ export const api = {
     }
 
     return resultList;
-  },
+  }),
 
   getTeacherBookedSlots: async (teacherId: string, from?: string, to?: string) => {
     try {
@@ -1100,14 +1111,14 @@ export const api = {
     };
   },
 
-  getTransactions: async (userId?: string) => {
+  getTransactions: async (userId?: string) => dedupeInflightGet(`tx:${userId || 'me'}`, async () => {
     try {
       const url = userId ? `${getBASE()}/api/transactions?userId=${userId}` : `${getBASE()}/api/transactions`;
       const r = await fetch(url, { headers: getHeaders() });
       if (r.ok) return await safeParse(r, []);
     } catch {}
     return [];
-  },
+  }),
 
   getStats: async () => {
     try {
@@ -1741,7 +1752,7 @@ export const api = {
   },
 
   // Message endpoints
-  getMessages: async (userId: string) => {
+  getMessages: async (userId: string) => dedupeInflightGet(`messages:${userId}`, async () => {
     let remoteMsgs: any[] = [];
     try {
       const r = await fetch(`${getBASE()}/api/messages?userId=${userId}`, { headers: getHeaders() });
@@ -1759,7 +1770,7 @@ export const api = {
 
     const all = Array.from(map.values());
     return all.filter(m => m.senderId === userId || m.receiverId === userId);
-  },
+  }),
 
   postMessage: async (data: NewMessageInput) => {
     let createdMsg: any = null;
@@ -1794,6 +1805,19 @@ export const api = {
   },
 
   // Review endpoints
+  getReviewsSummary: async (targetIds: string[]): Promise<Record<string, { count: number; avgRating: number }>> => {
+    const cleanIds = Array.from(new Set(targetIds.filter(Boolean))).slice(0, 50);
+    if (cleanIds.length === 0) return {};
+    const key = `reviews-summary:${cleanIds.slice().sort().join(',')}`;
+    return dedupeInflightGet(key, async () => {
+      try {
+        const r = await fetch(`${getBASE()}/api/reviews/summary?ids=${encodeURIComponent(cleanIds.join(','))}`, { headers: getHeaders() });
+        if (r.ok) return await safeParse(r, {});
+      } catch {}
+      return {};
+    });
+  },
+
   getReviews: async (targetId: string) => {
     try {
       const r = await fetch(`${getBASE()}/api/reviews?targetId=${targetId}`, { headers: getHeaders() });

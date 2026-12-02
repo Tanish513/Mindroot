@@ -2,7 +2,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { useLocation, useSearchParams, useNavigate } from 'react-router-dom';
 import { Button } from '../components/ui/Button';
 import { Avatar } from '../components/ui/Avatar';
-import { api, onPeersUpdated, onMessagesUpdated } from '../lib/api';
+import { api, onPeersUpdated, onMessagesUpdated, isSocketConnected } from '../lib/api';
 import { useAppStore } from '../store/useAppStore';
 import { AISkillMatchBanner } from '../components/chat/AISkillMatchBanner';
 import { UpiPaymentModal, type UpiPaymentSession } from '../components/payment/UpiPaymentModal';
@@ -96,8 +96,14 @@ export function Messages() {
         })
         .catch(console.error);
     });
-    // Setup message polling as fallback for multi-laptop sync
+    // Setup adaptive message polling as fallback when socket is disconnected or on idle visibility
+    let lastPollAt = Date.now();
     const interval = setInterval(() => {
+      if (typeof document !== 'undefined' && document.visibilityState !== 'visible') return;
+      const minIntervalMs = isSocketConnected() ? 30000 : 5000;
+      if (Date.now() - lastPollAt < minIntervalMs) return;
+      lastPollAt = Date.now();
+
       const activeUser = currentUser || { id: 'user-guest', name: 'Guest' };
       api.getMessages(activeUser.id)
         .then(data => {
@@ -119,7 +125,7 @@ export function Messages() {
           }
         })
         .catch(console.error);
-    }, 2000);
+    }, 5000);
     return () => {
       unsubPeers();
       unsubMsgs();
